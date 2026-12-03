@@ -4,7 +4,14 @@ import { SecurityEvent } from "../types";
 import { Button } from "../components/ui/Button";
 import { TextField } from "../components/ui/TextField";
 import { Select } from "../components/ui/Select";
+import { Badge, type BadgeTone } from "../components/ui/Badge";
 import styles from "./EventsPage.module.css";
+
+const severityTone: Record<SecurityEvent["severity"], BadgeTone> = {
+  HIGH: "high",
+  MEDIUM: "medium",
+  LOW: "low",
+};
 
 export default function EventsPage() {
   const [search, setSearch] = useState("");
@@ -22,11 +29,6 @@ export default function EventsPage() {
     return matchesSearch && matchesSeverity;
   });
 
-  const severityColor = (s: string) => {
-    if (s === "HIGH") return "var(--color-severity-high)";
-    if (s === "MEDIUM") return "var(--color-severity-medium)";
-    return "var(--color-severity-low)";
-  };
 
   return (
     <div className="page-container">
@@ -79,8 +81,8 @@ export default function EventsPage() {
               onClick={() => setSelectedEvent(event)}
               style={{ cursor: "pointer" }}
             >
-              <td style={{ color: severityColor(event.severity), fontWeight: 600 }}>
-                {event.severity}
+              <td>
+                <Badge tone={severityTone[event.severity]}>{event.severity}</Badge>
               </td>
               <td>{event.title}</td>
               <td style={{ fontFamily: "monospace", fontSize: 13 }}>
@@ -128,9 +130,7 @@ export default function EventsPage() {
           </div>
           <p>
             <strong>Severity:</strong>{" "}
-            <span style={{ color: severityColor(selectedEvent.severity) }}>
-              {selectedEvent.severity}
-            </span>
+            <Badge tone={severityTone[selectedEvent.severity]}>{selectedEvent.severity}</Badge>
           </p>
           <p>
             <strong>Description:</strong>

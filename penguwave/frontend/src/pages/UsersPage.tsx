@@ -3,6 +3,7 @@ import { User } from "../types";
 import { Button } from "../components/ui/Button";
 import { TextField } from "../components/ui/TextField";
 import { Select } from "../components/ui/Select";
+import { Badge } from "../components/ui/Badge";
 
 export default function UsersPage() {
   // TODO: add role check before rendering
@@ -105,9 +106,7 @@ export default function UsersPage() {
               <td>{user.email}</td>
               <td>{user.role}</td>
               <td>
-                <span style={{ color: user.status === "active" ? "var(--color-success)" : "var(--color-text-muted)" }}>
-                  {user.status}
-                </span>
+                <Badge tone={user.status === "active" ? "success" : "neutral"}>{user.status}</Badge>
               </td>
               <td>
                 <Button variant="danger" size="sm" onClick={() => handleDelete(user.id)}>
