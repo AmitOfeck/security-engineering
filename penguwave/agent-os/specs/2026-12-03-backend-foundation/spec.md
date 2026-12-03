@@ -81,7 +81,7 @@ All ids and enums are strings; all timestamps are `toISOString()` strings (D-28)
 Test names start with the AC id (`testing.md`).
 
 **Startup and configuration**
-- **AC-1** `npm run build`, `npm run lint`, `npm test` and `npm run test:e2e` pass on Node.js 22; `package.json` declares `engines.node` `>=22`.
+- **AC-1** `npm run build`, `npm run lint`, `npm test` and `npm run test:e2e` pass on Node.js 26; `package.json` declares `engines.node` `>=26` (D-35).
 - **AC-2** With an invalid config value (e.g. `DB_TYPE=mysql`) or a missing required one, the app does not start, and the error names the variable without printing any value.
 - **AC-3** On first start against an empty database, the migration creates all five tables; `synchronize` is off.
 

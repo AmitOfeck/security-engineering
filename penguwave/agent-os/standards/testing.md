@@ -3,7 +3,7 @@
 Tests prove the acceptance criteria of each spec, especially the negative ones. Sources: NestJS testing documentation, OWASP ASVS 5.0 (used as a checklist of what to test, not as a certification target).
 
 ## Tools and layout
-- Jest and supertest (D-1).
+- Vitest and supertest (D-36). Mocks use `vi.fn()`.
 - Unit tests sit next to the code as `*.spec.ts`. End-to-end tests live in `backend/test/` as `*.e2e-spec.ts`.
 - Commands: `npm run build`, `npm run lint`, `npm test`, `npm run test:e2e`. All must pass before every commit.
 

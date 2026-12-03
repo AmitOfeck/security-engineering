@@ -15,7 +15,7 @@ The architectural choices that shape the system most. Start here; each links to 
 | [D-32](#d-32-leaked-sample-passwords-are-blocked-by-the-length-rule-not-a-denylist) | Leaked sample passwords blocked by the length rule, without copying them into a denylist |
 
 ## D-1: Backend stack — NestJS, TypeScript, TypeORM, SQLite
-- **Decision:** NestJS (TypeScript) with TypeORM over SQLite. Tests with Jest and supertest.
+- **Decision:** NestJS (TypeScript) with TypeORM over SQLite. Tests with Jest and supertest. *(Amended by D-36: NestJS 12, Vitest instead of Jest.)*
 - **Why:** The frontend is TypeScript, so request and response types can be shared and checked at compile time. NestJS gives dedicated places for security: guards for authentication and authorization, and a global validation pipe that rejects unknown fields. Its fixed structure lets a reviewer find things quickly. SQLite is a single file with no setup, so the reviewer can run the project with one command, and data survives restarts. TypeORM issues parameterized queries by default.
 - **Alternatives:** Express (less structure, security checks easier to scatter); Python/FastAPI (two languages in one project); Postgres (closer to production but requires Docker to run).
 - **Database detail:** SQLite runs without Docker or any database server: the reviewer installs dependencies and runs the project. Chosen over Postgres in Docker Compose for the simplest possible reviewer experience.
@@ -191,6 +191,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** NestJS 11 requires Node.js 20 or later, and Node.js 18 no longer receives security updates.
 - **Alternatives:** An older NestJS version that still supports Node.js 18 (unsupported runtime for a security project).
 - **Trade-off:** A reviewer on Node.js 18 must upgrade; the README states it up front.
+- **Superseded by D-35:** Node.js 26 LTS.
 
 ## D-25: A public health endpoint is spec 1's only route
 - **Decision:** `GET /api/health` returns `{ "status": "ok" }`, with no version, database or environment details, and is explicitly marked public. The validation pipeline is tested through a controller that exists only in the test code.
@@ -254,3 +255,21 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** The banner asks to fix "bugs, security concerns, bad patterns" (B-8.1) and to improve "state management" (B-8.2). K1-K21 came from a security-focused review, so code-quality problems may be missing, and no spec owned state management.
 - **Alternatives:** Fix only K1-K21 (leaves bad patterns unexamined); review without a written standard (findings depend on taste and are hard for a reviewer to check).
 - **Trade-off:** More work in spec 5, and possibly more commits. The standard keeps the review bounded to stated rules.
+
+## D-35: Node.js 26 LTS
+- **Decision:** The backend requires Node.js 26 (`engines.node` `>=26`, `backend/.nvmrc`). Supersedes D-24.
+- **Why:** In December 2026, Node.js 26 is the Active LTS line; Node.js 22 is in maintenance. The NestJS 12 CLI needs Node.js 22.22 or later, and its installation fails with npm 10, which Node.js 22 ships; Node.js 26 ships npm 11.
+- **Alternatives:** Node.js 24 (maintenance LTS, also ships npm 11); Node.js 22 with a manual npm upgrade (an extra step for the reviewer on an older line).
+- **Trade-off:** Native modules (`better-sqlite3`, `argon2`) must support Node.js 26; checked when they are added (T8, T10). A reviewer on an older Node.js must upgrade.
+
+## D-36: NestJS 12, ESM, Vitest and oxlint
+- **Decision:** The backend uses NestJS 12, the current major version, with the toolchain its CLI generates: an ES module project, Vitest with supertest for tests, and oxlint (type-aware) for linting, plus Prettier. Amends D-1 (Jest) and D-24 (NestJS 11).
+- **Why:** The instructions ask for current, idiomatic NestJS. NestJS 12 packages are ESM only; Jest's ESM support is still experimental, while Vitest runs ESM natively and is what NestJS now scaffolds. Following the framework's defaults keeps the project familiar to anyone who generates a new NestJS app.
+- **Alternatives:** NestJS 11 with CommonJS, Jest and ESLint (still patched, but no longer the current version); NestJS 12 with Jest (fighting the framework's module format).
+- **Trade-off:** Relative imports need a `.js` suffix, and some older libraries assume CommonJS. Tests use `vi.fn()` instead of `jest.fn()`.
+
+## D-37: No vendor telemetry or agent files from the scaffold
+- **Decision:** The packages `@nestjs/observe` (application monitoring that sends traces, logs and metrics to a hosted service) and `@nestjs/mau` (a hosted deployment platform) are removed, together with the `deploy` script. The agent instruction files the CLI generated (`AGENTS.md`, `CLAUDE.md`, `.agents/skills/`, `.claude/skills/`) and its template README are removed.
+- **Why:** A security tool should not ship a dependency whose job is to send its data to a third party, and the assignment asks for few dependencies. The agent files tell coding agents to promote sign-ups and add external services; project instructions already live in `penguwave/CLAUDE.md`.
+- **Alternatives:** Keep Observe unlinked (it sends nothing until configured, but stays an unneeded dependency that is one setting away from sending data).
+- **Trade-off:** No hosted monitoring. The README describes shipping JSON logs to a central store instead (D-21).

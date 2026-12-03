@@ -2,11 +2,11 @@
 
 Specs in build order. Each one ends with a runnable system and builds on the previous one. Do not build parts of a later spec early.
 
-Already done: requirements, API spec, decisions D-1 to D-21, threat model (`docs/threat-model.md`). Decisions D-22 to D-33 came from shaping spec 1 and moved a few items between specs.
+Already done: requirements, API spec, decisions D-1 to D-21, threat model (`docs/threat-model.md`). Decisions D-22 to D-33 came from shaping spec 1; D-35 to D-37 from starting its first task and moved a few items between specs.
 
 | # | Spec | Scope | Requirements | Decisions |
 |---|------|-------|--------------|-----------|
-| 1 | Backend foundation | NestJS project in `backend/` (Node 22); config from env with `.env.example`; SQLite + TypeORM; entities (users, role permissions, events, event tags, refresh tokens); insert-only seed run on start (events + 4 users, argon2id-hashed passwords); public health endpoint; global validation rejecting unknown fields; uniform error format; security headers; body size limit; structured security logging; test setup; database portability check against Postgres (D-1) | A-0.1, A-6.1, B-6.2, C-3.3, B-4.5 | D-1, D-7, D-9, D-19, D-20, D-21, D-22 to D-33 |
+| 1 | Backend foundation | NestJS project in `backend/` (NestJS 12, Node 26); config from env with `.env.example`; SQLite + TypeORM; entities (users, role permissions, events, event tags, refresh tokens); insert-only seed run on start (events + 4 users, argon2id-hashed passwords); public health endpoint; global validation rejecting unknown fields; uniform error format; security headers; body size limit; structured security logging; test setup; database portability check against Postgres (D-1) | A-0.1, A-6.1, B-6.2, C-3.3, B-4.5 | D-1, D-7, D-9, D-19, D-20, D-21, D-22 to D-33, D-35 to D-37 |
 | 2 | Authentication | login, refresh, logout, me; argon2id verify + dummy hash; JWT hardening; refresh rotation and reuse detection; auth rate limiting; deny-by-default auth guard; disabled users rejected | A-2.1-2.3, B-2.4, C-2.5 | D-2, D-3, D-4, D-14, D-15, D-17 |
 | 3 | Authorization and events API | permission guard; single scope function; `GET /api/events` with filters (incl. tag, D-29) and pagination; `GET /api/events/:id` with 404 for others' events | A-4.1, C-4.3, C-4.4, A-5.1, A-5.2 | D-5, D-6, D-11, D-13, D-29 |
 | 4 | User management API | users CRUD; safety rules; token revocation on disable/delete; 409 conflicts | C-5.4, C-5.5, B-5.6 | D-15, D-20 |
