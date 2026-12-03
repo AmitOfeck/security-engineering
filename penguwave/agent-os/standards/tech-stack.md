@@ -12,7 +12,7 @@ Decisions behind these choices: `agent-os/product/decisions.md` (D-1, D-3, D-10)
 - **Database:** SQLite through TypeORM. Parameterized queries only; never interpolate input into SQL.
 - **Validation:** global `ValidationPipe` with `whitelist` and `forbidNonWhitelisted`; every request body and query is a DTO with class-validator rules.
 - **Auth:** short-lived JWT access token (Bearer) + rotating opaque refresh token in an `httpOnly` cookie, stored hashed.
-- **Passwords:** a slow, salted hash (argon2id or bcrypt; pick one in the auth spec and record it).
+- **Passwords:** argon2id (D-17).
 - **Authorization:** guards check permissions (never role names); one scope function builds ownership conditions for queries.
 - **Security middleware:** security headers and rate limiting on auth endpoints.
 - **Config:** environment variables via an untracked `.env`; `.env.example` is committed.

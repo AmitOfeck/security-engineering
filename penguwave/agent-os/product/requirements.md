@@ -124,6 +124,8 @@ Found by our own review of the provided code; the assignment does not list them 
 | K17 | No UI to change a user's role or status (contract has PATCH) | `frontend/src/pages/UsersPage.tsx` |
 | K18 | The welcome banner shows assignment instructions inside the product | `frontend/src/components/WelcomeBanner.tsx` |
 | K19 | Delete is an `<a href="#">` link rather than a button | `frontend/src/pages/UsersPage.tsx` |
+| K20 | User id inserted into the request path without encoding | `frontend/src/api.ts` |
+| K21 | No logout control anywhere in the UI | `frontend/src/components/Navbar.tsx` |
 
 The stylesheet is marked "intentionally basic styling", which suggests styling improvements are welcome under B-8.2.
 
@@ -137,4 +139,4 @@ Not defined anywhere; decided by us and recorded in `agent-os/product/decisions.
 - **G5** Only one paragraph of the email is known (the repository link). If the email contains anything else (deadline, contact, submission rules), add it under source **E**.
 
 ## Decisions
-All open decisions are resolved. See `agent-os/product/decisions.md` (D-1 to D-19).
+All open decisions are resolved. See `agent-os/product/decisions.md` (D-1 to D-21).

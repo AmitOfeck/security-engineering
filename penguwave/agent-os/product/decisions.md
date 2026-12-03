@@ -21,6 +21,7 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
   - New endpoint `POST /api/auth/refresh` (contract deviation, documented).
   - Logout identifies the session by the refresh cookie, not the access token, so it works even after a page reload has dropped the in-memory access token (as in the contract, logout needs no Bearer header). It revokes the token family, clears the cookie, and always returns 200.
   - On page reload the frontend calls refresh to get a new access token.
+  - JWT hardening: signing secret from the environment (random, at least 32 bytes), algorithm pinned to HS256 on both sign and verify, `exp` and `iat` required, malformed tokens rejected with 401.
 - **Why:** A widely used, long-term pattern that scales to multiple services, since access tokens can be verified without a database lookup. Keeping the access token in memory and the refresh token in an `httpOnly` cookie means injected JavaScript cannot steal a long-lived credential.
 - **Alternatives:** Server-side session cookie (simplest and instantly revocable, but ties every request to session storage); a long-lived JWT alone (cannot be revoked before expiry).
 - **Trade-off:** More moving parts: refresh flow, rotation, reuse detection. A disabled user's access token would otherwise stay valid for up to 15 minutes; the auth guard therefore loads the user on each request (needed anyway for permissions, D-6), so disabling a user or changing a role takes effect immediately.
@@ -33,6 +34,7 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
 
 ## D-5: Event visibility — non-admins see only their own events
 - **Decision:** Admins read all events. Other roles read only events whose `userId` matches their own id. Reading another user's event by id returns 404, not 403.
+- **Assumption:** An event's `userId` is the analyst the event is assigned to, not the person the event is about. (If it were the subject, owner-based access would tip off an insider under investigation.)
 - **Why:** The assignment requires that users cannot access data belonging to other users, and events are the only user-owned data. Returning 404 avoids revealing that the event exists.
 - **Alternatives:** All authenticated users see all events (simpler, but leaves the requirement untested).
 - **Trade-off:** Seed users must carry the ids used in the mock data (see D-19).
@@ -114,7 +116,7 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
 - **Trade-off:** The original instructions are visible only in the git history and the requirements document.
 
 ## D-17: Password policy — length over composition
-- **Decision:** Passwords must be 12 to 128 characters. No composition rules (no forced symbols or digits). Passwords are never truncated.
+- **Decision:** Passwords must be 12 to 128 characters. No composition rules (no forced symbols or digits). Passwords are hashed with argon2id, which, unlike bcrypt, does not silently truncate input at 72 bytes. A login for an unknown email still verifies against a dummy hash, so response time does not reveal whether the account exists (D-15).
 - **Why:** Current NIST guidance favors length over composition rules, which push users toward predictable patterns. The upper limit protects the slow hash from very large inputs.
 - **Alternatives:** Minimum 8 characters; composition rules; checking against a breached-password list (noted in the README as a production addition).
 - **Trade-off:** Long minimums can annoy users; acceptable for an internal security tool.
@@ -139,3 +141,15 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
 - **Why:** The mock events are owned by `usr-001` to `usr-003`, so seed users need those ids for ownership filtering (D-5) to show real results. The emails and roles follow the sample users in the provided code. In that code the viewer is disabled; here the viewer is active so it can log in and demonstrate "own events only", and a separate disabled user demonstrates that disabled accounts cannot log in.
 - **Alternatives:** Keep the viewer disabled as in the sample (then nobody can demonstrate viewer access); rewrite the mock data's owner ids.
 - **Trade-off:** Seed ids use a different format from API-created ids. Harmless, since ids are opaque strings.
+
+## D-20: Deleting a user keeps their events; ids are never reused
+- **Decision:** Deleting a user removes the account and revokes its tokens. Events it owned stay in the database, visible only to admins (`events:read:all`). User ids are random UUIDs (or the fixed seed ids) and are never reused, so a new account can never inherit someone else's events.
+- **Why:** Security events are incident records and must not disappear when an analyst leaves. Reused or sequential ids would silently hand one person's events to another.
+- **Alternatives:** Soft-delete users; block deleting a user who still owns events; reassign events on delete.
+- **Trade-off:** Orphaned events need an admin to handle them. Reassignment is not built (no source asks for it).
+
+## D-21: Security events are logged as structured JSON
+- **Decision:** Login success and failure, refresh-token reuse, permission denials and every user-management action are logged as one JSON line each (time, actor id, action, target id, IP, result) to standard output. Passwords, tokens and request bodies are never logged.
+- **Why:** A security tool needs a record of who did what. JSON encoding escapes newlines and control characters, so attacker-controlled strings cannot forge log lines. Standard output is what container platforms collect.
+- **Alternatives:** An append-only audit table in the database; tamper-evident (hash-chained) audit storage.
+- **Trade-off:** Logs are not queryable in the app and not tamper-evident. The README describes shipping them to a central store in production.
