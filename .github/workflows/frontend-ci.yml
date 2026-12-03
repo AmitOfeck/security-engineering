@@ -1,0 +1,56 @@
+# Frontend CI (D-58): lint, build with type-check, component tests, dependency audit.
+name: Frontend CI
+
+on:
+  pull_request:
+    paths:
+      - 'penguwave/frontend/**'
+      - '.github/workflows/frontend-ci.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'penguwave/frontend/**'
+      - '.github/workflows/frontend-ci.yml'
+
+# Least privilege: the token can only read the repository.
+permissions:
+  contents: read
+
+# A newer push to the same branch cancels the older run.
+concurrency:
+  group: frontend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: penguwave/frontend
+    steps:
+      # Actions are pinned to full commit SHAs; Dependabot keeps them current.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The frontend declares no Node.js version yet (K34, spec 6); use the project's runtime (D-35).
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: penguwave/frontend/package-lock.json
+
+      # Exact versions from the lock file.
+      - run: npm ci
+      - run: npm run lint
+      # `tsc -b` type-checks before the Vite build.
+      - run: npm run build
+      - run: npm test
+
+      # Report only until K13 is fixed in spec 6; then this step blocks, as in the backend CI.
+      - run: npm audit --omit=dev --audit-level=high
+        continue-on-error: true
+      # Full report including dev tooling, for information only.
+      - run: npm audit
+        continue-on-error: true
