@@ -4,6 +4,9 @@ import { Global, Injectable, Logger, Module } from '@nestjs/common';
 export type SecurityEventName =
   | 'auth.login'
   | 'auth.refresh_reuse'
+  | 'auth.logout'
+  | 'auth.rate_limited'
+  | 'auth.token_rejected'
   | 'access.denied'
   | 'user.create'
   | 'user.update'

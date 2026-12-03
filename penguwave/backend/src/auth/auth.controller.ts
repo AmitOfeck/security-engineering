@@ -1,0 +1,108 @@
+import {
+  Body,
+  Controller,
+  Cookies,
+  HttpCode,
+  Ip,
+  Post,
+  Res,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { HttpAdapterHost } from '@nestjs/core';
+import type { Response } from 'express';
+import { REFRESH_COOKIE, REFRESH_COOKIE_PATH } from './auth.constants.js';
+import { Public } from './auth.decorators.js';
+import { AuthService, type SessionTokens } from './auth.service.js';
+import { LoginDto } from './login.dto.js';
+
+/** The refresh cookie's attributes (D-3, D-66). `Secure` is never optional. */
+const COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: true,
+  sameSite: 'strict',
+  path: REFRESH_COOKIE_PATH,
+} as const;
+
+interface SessionResponse {
+  token: string;
+  user: { id: string; email: string; role: string };
+}
+
+@Controller('auth')
+export class AuthController {
+  constructor(
+    private readonly auth: AuthService,
+    private readonly adapterHost: HttpAdapterHost,
+  ) {}
+
+  @Public()
+  @Post('login')
+  @HttpCode(200)
+  async login(
+    @Body() body: LoginDto,
+    @Ip() ip: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<SessionResponse> {
+    const session = await this.auth.login(body.email, body.password, ip);
+    if (!session) {
+      throw new UnauthorizedException('Invalid email or password');
+    }
+    return this.respond(session, res);
+  }
+
+  @Public()
+  @Post('refresh')
+  @HttpCode(200)
+  async refresh(
+    @Cookies(REFRESH_COOKIE) token: string | undefined,
+    @Ip() ip: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<SessionResponse> {
+    const session = token ? await this.auth.refresh(token, ip) : null;
+    if (!session) {
+      this.clearCookie(res);
+      throw new UnauthorizedException('Authentication required');
+    }
+    return this.respond(session, res);
+  }
+
+  /** Always succeeds, so logging out works even with a stale cookie (D-3). */
+  @Public()
+  @Post('logout')
+  @HttpCode(200)
+  async logout(
+    @Cookies(REFRESH_COOKIE) token: string | undefined,
+    @Ip() ip: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<{ message: string }> {
+    await this.auth.logout(token, ip);
+    this.clearCookie(res);
+    return { message: 'Logged out' };
+  }
+
+  private respond(session: SessionTokens, res: Response): SessionResponse {
+    const { refreshToken, user } = session;
+    const maxAge = Math.max(
+      0,
+      Math.round((refreshToken.expiresAt.getTime() - Date.now()) / 1000),
+    );
+    this.adapterHost.httpAdapter.setCookie(
+      res,
+      REFRESH_COOKIE,
+      refreshToken.token,
+      { ...COOKIE_OPTIONS, maxAge },
+    );
+    return {
+      token: session.accessToken,
+      user: { id: user.id, email: user.email, role: user.role },
+    };
+  }
+
+  private clearCookie(res: Response): void {
+    this.adapterHost.httpAdapter.clearCookie(
+      res,
+      REFRESH_COOKIE,
+      COOKIE_OPTIONS,
+    );
+  }
+}
