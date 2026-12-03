@@ -43,7 +43,7 @@ One task = one commit. After every task the backend builds and starts, and `npm 
   Verify: e2e — 11 kB body → 413; `{"a":` → 400 with JSON body, no HTML, no stack trace.
   Commit: `security: limit request body size and handle malformed JSON`
 
-- [ ] **T7: Security headers, no caching, no CORS**
+- [x] **T7: Security headers, no caching, no CORS**
   `helmet` defaults, `Cache-Control: no-store` on every response, CORS left disabled.
   Dependency: `helmet`.
   ACs: AC-21, AC-22.
