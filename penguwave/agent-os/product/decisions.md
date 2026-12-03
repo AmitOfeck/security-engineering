@@ -18,7 +18,7 @@ The architectural choices that shape the system most. Start here; each links to 
 | [D-52](#d-52-server-state-in-tanstack-query-authentication-in-react-context) | Server data in TanStack Query, authentication in one Context; the cache is cleared on logout |
 | [D-54](#d-54-event-filters-live-in-the-url-query-string) | Event filters live in the URL, validated when read, so reload, Back and shared links keep the view |
 | [D-63](#d-63-three-rate-limits-on-authentication) | Login limited per IP, per IP and email, and per email, without locking accounts, so guessing is slowed and nobody can lock a user out cheaply |
-| [D-64](#d-64-the-access-token-is-tied-to-its-session) | The access token is tied to its session, so logout and stolen-token detection end access immediately |
+| [D-64](#d-64-the-access-token-is-tied-to-its-session) | The access token carries its session id and the guard checks it on every request, so logout, stolen-token detection and revoking a user's sessions end access at once, not up to 15 minutes later |
 | [D-66](#d-66-the-refresh-token-lives-only-in-a-hardened-cookie) | Refresh token only in an `httpOnly` cookie, not `localStorage`: scripts cannot read it, other sites cannot send it, it goes only to `/api/auth`, and our code never handles it |
 
 ## D-1: Backend stack — NestJS, TypeScript, TypeORM, SQLite
