@@ -2,6 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import {
   USERS,
+  expectLogFreeOf,
   login,
   logout,
   nextIp,
@@ -33,6 +34,13 @@ describe('Rate limits on authentication (e2e, real limits)', () => {
   });
 
   afterEach(async () => {
+    // AC-47: no password or login email reaches the log, even when blocked.
+    expectLogFreeOf(logger, [
+      ...Object.values(USERS).flatMap((u) => [u.password, u.email]),
+      'test-only-wrong-pw',
+      'nobody@penguwave.io',
+      'target@penguwave.io',
+    ]);
     await app.close();
   });
 
@@ -163,6 +171,10 @@ describe('Rate limits on authentication (e2e, real limits)', () => {
         expect(logged).toHaveLength(1);
         expect(logged[0]).not.toContain(forged);
         expect(logged[0]).toMatch(/127\.0\.0\.1/);
+        // AC-47: the built app's output holds no seed password either.
+        for (const user of Object.values(USERS)) {
+          expect(built.output()).not.toContain(user.password);
+        }
       } finally {
         built.stop();
       }
