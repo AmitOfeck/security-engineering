@@ -6,6 +6,7 @@ import { TextField } from "../components/ui/TextField";
 import { Select } from "../components/ui/Select";
 import { Badge, type BadgeTone } from "../components/ui/Badge";
 import { Table } from "../components/ui/Table";
+import { EmptyState } from "../components/ui/EmptyState";
 import styles from "./EventsPage.module.css";
 
 const severityTone: Record<SecurityEvent["severity"], BadgeTone> = {
@@ -30,12 +31,11 @@ export default function EventsPage() {
     return matchesSearch && matchesSeverity;
   });
 
-
   return (
     <div className="page-container">
       <h1>Security Events</h1>
 
-      <div style={{ marginBottom: 16, display: "flex", gap: 12, alignItems: "center" }}>
+      <div className={styles.toolbar}>
         <TextField
           label="Search events"
           hideLabel
@@ -80,19 +80,19 @@ export default function EventsPage() {
             <tr
               key={event.id}
               onClick={() => setSelectedEvent(event)}
-              style={{ cursor: "pointer" }}
+              className={styles.clickableRow}
             >
               <td>
                 <Badge tone={severityTone[event.severity]}>{event.severity}</Badge>
               </td>
               <td>{event.title}</td>
-              <td style={{ fontFamily: "monospace", fontSize: 13 }}>
+              <td className={styles.mono}>
                 {event.assetHostname}
               </td>
-              <td style={{ fontFamily: "monospace", fontSize: 13 }}>
+              <td className={styles.mono}>
                 {event.sourceIp}
               </td>
-              <td style={{ fontSize: 13 }}>
+              <td>
                 {new Date(event.timestamp).toLocaleString()}
               </td>
             </tr>
@@ -100,9 +100,9 @@ export default function EventsPage() {
         </tbody>
       </Table>
 
-      {filtered.length === 0 && <p style={{ color: "var(--color-text-muted)" }}>No events found.</p>}
+      {filtered.length === 0 && <EmptyState>No events found.</EmptyState>}
 
-      <div style={{ marginTop: 12 }}>
+      <div className={styles.actions}>
         <Button
           size="sm"
           onClick={() => {
@@ -123,7 +123,7 @@ export default function EventsPage() {
       {/* Inline event detail */}
       {selectedEvent && (
         <div className="event-detail">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div className={styles.detailHeader}>
             <h2>{selectedEvent.title}</h2>
             <Button size="sm" onClick={() => setSelectedEvent(null)}>
               Close

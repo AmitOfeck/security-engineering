@@ -1,0 +1,32 @@
+.page {
+  text-align: center;
+  padding: var(--space-8) var(--space-5);
+}
+
+.art {
+  display: inline-block;
+  text-align: left;
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-tight);
+}
+
+.code {
+  font-size: var(--font-size-display);
+  margin: var(--space-5) 0 var(--space-3);
+  color: var(--color-text);
+}
+
+.lead {
+  font-size: var(--font-size-xl);
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-2);
+}
+
+.hint {
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-7);
+}
+
+.link {
+  color: var(--color-primary);
+}

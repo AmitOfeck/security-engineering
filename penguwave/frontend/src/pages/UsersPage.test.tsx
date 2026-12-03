@@ -30,4 +30,13 @@ describe("UsersPage", () => {
 
     expect(screen.queryByText("viewer@penguwave.io")).toBeNull();
   });
+
+  it("AC-16: shows an empty state when no users are left", async () => {
+    const user = userEvent.setup();
+    render(<UsersPage />);
+    for (const button of screen.getAllByRole("button", { name: "Delete" })) {
+      await user.click(button);
+    }
+    expect(screen.getByRole("status")).toHaveTextContent("No users.");
+  });
 });

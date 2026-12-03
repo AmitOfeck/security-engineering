@@ -62,12 +62,12 @@ describe("EventsPage", () => {
     vi.useRealTimers();
   });
 
-  it("AC-17: filters events by severity", async () => {
+  it("AC-16, AC-17: filters by severity and shows the empty state", async () => {
     const user = userEvent.setup();
     render(<EventsPage />);
     await user.selectOptions(screen.getByRole("combobox", { name: "Severity" }), "LOW");
     expect(screen.queryByText("Hostile event")).toBeNull();
-    expect(screen.getByText("No events found.")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("No events found.");
   });
 
   it("AC-17: lists events in a named table and opens the detail view on click", async () => {

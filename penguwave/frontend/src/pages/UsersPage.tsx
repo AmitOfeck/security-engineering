@@ -5,6 +5,8 @@ import { TextField } from "../components/ui/TextField";
 import { Select } from "../components/ui/Select";
 import { Badge } from "../components/ui/Badge";
 import { Table } from "../components/ui/Table";
+import { EmptyState } from "../components/ui/EmptyState";
+import styles from "./UsersPage.module.css";
 
 export default function UsersPage() {
   // TODO: add role check before rendering
@@ -46,7 +48,7 @@ export default function UsersPage() {
 
   return (
     <div className="page-container">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+      <div className={styles.header}>
         <h1>User Management</h1>
         <Button variant="primary" onClick={() => setShowForm(!showForm)}>
           {showForm ? "Cancel" : "Add User"}
@@ -54,10 +56,10 @@ export default function UsersPage() {
       </div>
 
       {showForm && (
-        <div style={{ border: "1px solid #ddd", padding: 16, marginBottom: 20, background: "#fafafa" }}>
-          <h3 style={{ marginBottom: 12 }}>New User</h3>
+        <div className={styles.form}>
+          <h3 className={styles.formTitle}>New User</h3>
           <form onSubmit={handleAddUser}>
-            <div style={{ marginBottom: 8 }}>
+            <div className={styles.formRow}>
               <TextField
                 label="Email"
                 type="email"
@@ -67,7 +69,7 @@ export default function UsersPage() {
                 required
               />
             </div>
-            <div style={{ marginBottom: 8 }}>
+            <div className={styles.formRow}>
               <TextField
                 label="Password"
                 type="password"
@@ -78,7 +80,7 @@ export default function UsersPage() {
                 required
               />
             </div>
-            <div style={{ marginBottom: 12 }}>
+            <div className={styles.formRow}>
               <Select label="Role" value={newRole} onChange={(e) => setNewRole(e.target.value)}>
                 <option value="admin">Admin</option>
                 <option value="analyst">Analyst</option>
@@ -119,7 +121,7 @@ export default function UsersPage() {
         </tbody>
       </Table>
 
-      {users.length === 0 && <p style={{ color: "var(--color-text-muted)" }}>No users.</p>}
+      {users.length === 0 && <EmptyState>No users.</EmptyState>}
     </div>
   );
 }
