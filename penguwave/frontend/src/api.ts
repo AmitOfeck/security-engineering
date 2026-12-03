@@ -40,7 +40,7 @@ export async function createUser(user: { email: string; password: string; role: 
 
 export async function deleteUser(id: string) {
   const token = localStorage.getItem("token");
-  const res = await fetch(`${API_BASE}/users/${id}`, {
+  const res = await fetch(`${API_BASE}/users/${encodeURIComponent(id)}`, {
     method: "DELETE",
     headers: { Authorization: `Bearer ${token}` },
   });
