@@ -100,7 +100,8 @@ export default function EventsPage() {
             a.href = url;
             a.download = "penguwave_events_export.json";
             a.click();
-            URL.revokeObjectURL(url);
+            // Revoke after the click has been handled, or the download can fail
+            setTimeout(() => URL.revokeObjectURL(url), 0);
           }}
           style={{ fontSize: 13 }}
         >

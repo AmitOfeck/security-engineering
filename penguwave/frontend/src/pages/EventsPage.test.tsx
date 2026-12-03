@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import EventsPage from "./EventsPage";
 
@@ -39,5 +39,26 @@ describe("EventsPage", () => {
       "Showing results for: <b>x</b> (0 events)"
     );
     expect(container.querySelector("b")).toBeNull();
+  });
+
+  it("AC-9: revokes the export URL only after the download starts", () => {
+    vi.useFakeTimers();
+    const createObjectURL = vi.fn(() => "blob:test");
+    const revokeObjectURL = vi.fn();
+    const original = { createObjectURL: URL.createObjectURL, revokeObjectURL: URL.revokeObjectURL };
+    Object.assign(URL, { createObjectURL, revokeObjectURL });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+    render(<EventsPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Export Events (JSON)" }));
+
+    expect(click).toHaveBeenCalledOnce();
+    expect(revokeObjectURL).not.toHaveBeenCalled();
+    vi.runAllTimers();
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:test");
+
+    click.mockRestore();
+    Object.assign(URL, original);
+    vi.useRealTimers();
   });
 });
