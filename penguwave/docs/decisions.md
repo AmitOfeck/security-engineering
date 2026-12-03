@@ -1,3 +1,82 @@
 # Decision log
 
 Every non-trivial decision, with its reason and trade-off. Format: see `agent-os/standards/documentation.md`.
+
+## D-1: Backend stack — NestJS, TypeScript, TypeORM, SQLite
+- **Decision:** NestJS (TypeScript) with TypeORM over SQLite. Tests with Jest and supertest.
+- **Why:** The frontend is TypeScript, so request and response types can be shared and checked at compile time. NestJS gives dedicated places for security: guards for authentication and authorization, and a global validation pipe that rejects unknown fields. Its fixed structure lets a reviewer find things quickly. SQLite is a single file with no setup, so the reviewer can run the project with one command, and data survives restarts. TypeORM issues parameterized queries by default.
+- **Alternatives:** Express (less structure, security checks easier to scatter); Python/FastAPI (two languages in one project); Postgres (closer to production but requires Docker to run).
+- **Trade-off:** NestJS is heavier than a minimal framework. Accepted because its structure is familiar to the author and maps directly onto the security requirements. SQLite does not suit concurrent production load; the README describes moving to Postgres for production, which TypeORM supports without code changes.
+
+## D-2: Authentication implemented in-house, no external identity provider
+- **Decision:** Implement login, sessions and password storage in the backend.
+- **Why:** The assignment says "Implement a login system" and lets us design the mechanism. Delegating to an external identity provider would skip what is being evaluated.
+- **Alternatives:** An external provider (e.g. an OIDC server). Mentioned in the README as the production direction for an organization with single sign-on.
+- **Trade-off:** We own password hashing, rate limiting and token handling, so they must be done carefully.
+
+## D-3: Access token + refresh token
+- **Decision:**
+  - **Access token:** short-lived (15 minutes) signed JWT, returned in the login response body (matches the contract), kept in frontend memory only, sent as `Authorization: Bearer`.
+  - **Refresh token:** random opaque value in an `httpOnly`, `Secure`, `SameSite=Strict` cookie scoped to the refresh path. Stored hashed in the database. Rotated on every use; reuse of an old token revokes the whole token family.
+  - New endpoint `POST /api/auth/refresh` (contract deviation, documented). Logout revokes the refresh token.
+  - On page reload the frontend calls refresh to get a new access token.
+- **Why:** A widely used, long-term pattern that scales to multiple services, since access tokens can be verified without a database lookup. Keeping the access token in memory and the refresh token in an `httpOnly` cookie means injected JavaScript cannot steal a long-lived credential.
+- **Alternatives:** Server-side session cookie (simplest and instantly revocable, but ties every request to session storage); a long-lived JWT alone (cannot be revoked before expiry).
+- **Trade-off:** More moving parts: refresh flow, rotation, reuse detection. A disabled user's access token would otherwise stay valid for up to 15 minutes; the auth guard therefore loads the user on each request (needed anyway for permissions, D-6), so disabling a user or changing a role takes effect immediately.
+
+## D-4: Email as the login identifier
+- **Decision:** Users log in with email and password.
+- **Why:** The contract and the existing UI both use email. The assignment's "username" is satisfied by email acting as the username.
+- **Alternatives:** A separate username field, which would require changing the contract and UI for no security benefit.
+- **Trade-off:** None significant.
+
+## D-5: Event visibility — non-admins see only their own events
+- **Decision:** Admins read all events. Other roles read only events whose `userId` matches their own id. Reading another user's event by id returns 404, not 403.
+- **Why:** The assignment requires that users cannot access data belonging to other users, and events are the only user-owned data. Returning 404 avoids revealing that the event exists.
+- **Alternatives:** All authenticated users see all events (simpler, but leaves the requirement untested).
+- **Trade-off:** Seed users must carry the ids used in the mock data (`usr-001`, `usr-002`, `usr-003`).
+
+## D-6: Permissions are data; enforcement lives in one place
+- **Decision:**
+  - Code checks permissions, never role names. Permissions are a small fixed list, e.g. `users:manage`, `events:read:all`, `events:read:own`.
+  - The mapping from role to permissions is stored in the database and seeded.
+  - One scope function turns the user's permissions into a query condition. Both the event list and the event-by-id query go through it, so they cannot diverge.
+- **Why:** Adding users or changing what a role may do is a data change, not a code change. A single enforcement point is easy to review and to test.
+- **Alternatives:** Hard-coded role checks in each endpoint (simpler, but every permission change means editing and redeploying code, and checks can drift apart).
+- **Trade-off:** Adding a new kind of capability still needs code, since the permission must be checked somewhere. Slightly more structure than strictly needed for three roles.
+
+## D-7: Events stored in the database, seeded from the JSON file
+- **Decision:** A seed step loads `mock_events.json` into an `events` table. It is idempotent: running it again does not create duplicates.
+- **Why:** Ownership filtering (D-5) belongs in the query itself, not in code after loading everything. The banner allows serving events "from your own storage".
+- **Alternatives:** Read the JSON file on each request and filter in memory (fewer parts, but filtering after fetching is exactly the pattern that leaks data when someone forgets the filter).
+- **Trade-off:** One extra seed step, run automatically on first start.
+
+## D-8: Analyst and viewer have the same permissions for now
+- **Decision:** Both roles get `events:read:own`. The difference is documented as reserved for future features.
+- **Why:** No source defines a difference. Inventing a feature to create one adds scope nobody asked for. Because permissions are data (D-6), differentiating them later is a seed change.
+- **Alternatives:** Viewer cannot export (requires moving export to the server); viewer sees a list without details.
+- **Trade-off:** The `viewer` role does not demonstrate anything distinct yet.
+
+## D-9: First admin and demo users come from environment variables
+- **Decision:** The seed creates the admin and demo users with passwords read from a local, untracked `.env` file. The repository contains only `.env.example` with placeholders. The seed refuses to run if a password is missing.
+- **Why:** The provided code had hard-coded passwords (K1). Replacing them with different hard-coded passwords would repeat the flaw.
+- **Alternatives:** Generate random passwords and print them once on first run.
+- **Trade-off:** The reviewer fills in `.env` before the first run; the README explains it in one step.
+
+## D-10: Vite dev proxy for the API
+- **Decision:** In development, the frontend calls `/api` and Vite proxies it to the backend on port 3001.
+- **Why:** The browser sees a single origin, so the refresh cookie works with `SameSite=Strict` and no CORS configuration is needed in development.
+- **Alternatives:** Cross-origin calls with CORS and credentials enabled.
+- **Trade-off:** Production needs the same single-origin setup (a reverse proxy), described in the README.
+
+## D-11: No generic query builder for events
+- **Decision:** The events endpoint accepts a closed list of parameters (severity, search text, page, page size), validated and passed as query parameters.
+- **Why:** Three filters do not justify a generic dynamic query layer. The assignment warns against over-engineering.
+- **Alternatives:** A generic filter/sort/paginate builder driven by the request body.
+- **Trade-off:** A new filter requires a small code change.
+
+## D-12: Bonus tasks treated as non-existent
+- **Decision:** No bonus tasks are implemented on the assumption they exist.
+- **Why:** The banner mentions bonus tasks in the README, but none exist in the README or the repository history.
+- **Alternatives:** Ask the recruiter.
+- **Trade-off:** If they existed, they are missed. Worth a one-line question to the recruiter.

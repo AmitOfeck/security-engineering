@@ -8,6 +8,7 @@ This folder is a self-contained project: a secure backend for an existing React 
 
 ## Where things are
 - `frontend/` — the provided React + Vite app. It is intentionally insecure; fixing it is part of the work.
+- `backend/` — the NestJS backend we build (see `agent-os/standards/tech-stack.md`).
 - `frontend/docs/api_contract.md` — the expected API.
 - `frontend/data/mock_events.json` — the 50 mock security events.
 - `agent-os/product/` — mission and the exact requirements. Source of truth.

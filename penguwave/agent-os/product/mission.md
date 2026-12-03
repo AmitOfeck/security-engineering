@@ -14,9 +14,11 @@ A reviewer who is a software engineer but not necessarily a security specialist.
 4. Every decision is written down with its reason and trade-off.
 
 ## Users and roles
-- **admin** — manages users; sees events.
-- **analyst** — works with security events.
-- **viewer** — read-only access (exact scope to be decided).
+- **admin** — manages users; reads all events.
+- **analyst** — reads their own events.
+- **viewer** — currently the same as analyst; reserved for future differentiation (D-8).
+
+Permissions are data, not code: roles map to permissions in the database (D-6).
 
 ## Out of scope
 - Real deployment (documented only).

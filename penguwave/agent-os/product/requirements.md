@@ -1,20 +1,29 @@
 # Requirements
 
-Source of truth for what must be delivered. Requirements come from three sources; IDs are used by specs to trace coverage.
+Source of truth for what must be delivered. IDs are used by specs to trace coverage.
 
-- **A** — the assignment document
-- **C** — the API contract (`frontend/docs/api_contract.md`); response shapes are suggestions, deviations must be documented
-- **B** — the welcome banner in the app (`frontend/src/components/WelcomeBanner.tsx`)
+## Sources
+| Code | Source | Location |
+|------|--------|----------|
+| **A** | Assignment document, Part 2, tasks 1-7 | Not in the repo (received by email) |
+| **C** | API contract. Shapes and status codes are suggestions; deviations must be documented | `frontend/docs/api_contract.md` |
+| **B** | Welcome banner shown in the app | `frontend/src/components/WelcomeBanner.tsx` (lines 22-55) |
+| **H** | Hints left in the code | `frontend/src/pages/UsersPage.tsx` (lines 5-11) |
+| **M** | Mock data, 50 events | `frontend/data/mock_events.json` |
+
+Not treated as requirements: closed pull requests in the upstream starter repository.
 
 ## General
 - **A-0.1** Implement the backend and make the system functional. Any language, framework, or database.
 - **A-0.2** The frontend may be modified as needed.
+- **A-0.3** Understandable to a software engineer who is not a security specialist. Document decisions and assumptions. Avoid over-engineering.
+- **B-0.4** The backend serves the API defined in the contract.
 
 ## Task 1 — Threat thinking (before coding)
-- **A-1.1** About half a page: what could go wrong, what an attacker might try, what we protect against. Deliverable: `docs/threat-model.md`.
+- **A-1.1** About half a page: what could go wrong, what an attacker might try, what we protect against. Deliverable: `docs/threat-model.md`. (Also in banner.)
 
 ## Task 2 — Authentication
-- **A-2.1** Log in with username and password. (Contract and UI use email; see open decisions.)
+- **A-2.1** Implement a login system with username and password. The mechanism is ours to design. (Contract and UI use email: D-4.)
 - **A-2.2** Users remain authenticated across pages.
 - **A-2.3** Unauthenticated users cannot access protected pages.
 - **B-2.4** Logout and session management.
@@ -24,12 +33,14 @@ Source of truth for what must be delivered. Requirements come from three sources
 - **A-3.1** Backend handles login, manages users, exposes protected endpoints.
 - **A-3.2** The frontend communicates with the backend.
 - **C-3.3** Consistent error shape `{ "error": "..." }` and status codes 200/201/400/401/403/404/500.
+- **B-3.4** Replace ALL mock data in the frontend with API calls: the events page AND the hard-coded users on the users page.
 
 ## Task 4 — Events
 - **A-4.1** Endpoint that reads the mock event data and returns it to authenticated users only.
 - **A-4.2** The events page loads its data from the backend (not from the bundled JSON).
 - **C-4.3** `GET /api/events` and `GET /api/events/:id` (404 when missing).
 - **C-4.4** Pagination optional.
+- **B-4.5** Events may be served from the mock file or from our own storage.
 
 ## Task 5 — Authorization
 - **A-5.1** Users cannot access data belonging to other users.
@@ -37,6 +48,8 @@ Source of truth for what must be delivered. Requirements come from three sources
 - **A-5.3** Explain how the system prevents this.
 - **C-5.4** User management endpoints (`GET/POST /api/users`, `PATCH/DELETE /api/users/:id`) require admin; others get 403.
 - **C-5.5** Passwords are never included in any response.
+- **B-5.6** User management is full CRUD with role-based access control.
+- **H-5.7** Roles in use: `admin`, `analyst`, `viewer`. A user can have status `active` or `disabled` (the sample viewer is disabled).
 
 ## Task 6 — Storage
 - **A-6.1** User information is stored persistently.
@@ -73,13 +86,11 @@ Found during initial review. Each fix is its own commit.
 | K13 | Dependencies with known vulnerabilities (incl. `vite`, `react-router-dom`) | `frontend/package.json` |
 | K14 | Users link shown to everyone; delete without confirmation | `frontend/src/components/Navbar.tsx`, `frontend/src/pages/UsersPage.tsx` |
 
-## Open decisions
-To be settled in `/shape-spec` and recorded in `docs/decisions.md`.
+## Gaps in the sources
+Not defined anywhere; decided by us and recorded in `docs/decisions.md`.
+- **G1** Bonus tasks: the banner points to "bonus tasks" in the README, but none exist in the README or the repository history. Treated as non-existent (D-12).
+- **G2** Analyst vs. viewer permissions are undefined (D-8).
+- **G3** Event ownership: events carry a `userId`; visibility rules are undefined (D-5).
 
-- **O1** Session mechanism and where the client keeps it (cookie vs. bearer token).
-- **O2** Event ownership: events carry a `userId`. Do analysts see only their own events, or all events?
-- **O3** Difference between analyst and viewer permissions.
-- **O4** Events stored in the database or served from the JSON file.
-- **O5** Login identifier: email (as in contract and UI) instead of username.
-- **O6** Backend language, framework, and database.
-- **O7** Bootstrapping the first admin without hard-coded credentials.
+## Decisions
+All open decisions are resolved. See `docs/decisions.md` (D-1 to D-12).
