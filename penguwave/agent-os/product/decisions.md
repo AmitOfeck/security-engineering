@@ -2,6 +2,18 @@
 
 Every non-trivial decision, with its reason and trade-off. Format: see `agent-os/standards/documentation.md`.
 
+## Key decisions
+The architectural choices that shape the system most. Start here; each links to its full entry below.
+
+| Decision | In one line |
+|---|---|
+| [D-1](#d-1-backend-stack--nestjs-typescript-typeorm-sqlite) | SQLite so the reviewer needs no Docker, with code that switches to Postgres by configuration only |
+| [D-3](#d-3-access-token--refresh-token) | Short-lived access token in memory, rotating refresh token in an `httpOnly` cookie |
+| [D-5](#d-5-event-visibility--non-admins-see-only-their-own-events) | Non-admins see only their own events; another user's event returns 404, not 403 |
+| [D-6](#d-6-permissions-are-data-enforcement-lives-in-one-place) | Permissions are data, checked in one place, never by role name |
+| [D-29](#d-29-event-tags-in-a-separate-table-filterable-by-tag) | Tags in a relational table so they can be filtered in SQL on both databases |
+| [D-32](#d-32-leaked-sample-passwords-are-blocked-by-the-length-rule-not-a-denylist) | Leaked sample passwords blocked by the length rule, without copying them into a denylist |
+
 ## D-1: Backend stack — NestJS, TypeScript, TypeORM, SQLite
 - **Decision:** NestJS (TypeScript) with TypeORM over SQLite. Tests with Jest and supertest.
 - **Why:** The frontend is TypeScript, so request and response types can be shared and checked at compile time. NestJS gives dedicated places for security: guards for authentication and authorization, and a global validation pipe that rejects unknown fields. Its fixed structure lets a reviewer find things quickly. SQLite is a single file with no setup, so the reviewer can run the project with one command, and data survives restarts. TypeORM issues parameterized queries by default.
