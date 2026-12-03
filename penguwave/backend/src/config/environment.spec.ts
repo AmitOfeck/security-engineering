@@ -80,8 +80,8 @@ describe('validateEnvironment', () => {
     expect(errorOf({ DB_TYPE: 'sqlite', DB_PATH: '' })).toContain('DB_PATH');
   });
 
-  it('AC-8: rejects seed passwords of 11 and 129 characters without printing them', () => {
-    const short = 'a'.repeat(11);
+  it('AC-3: rejects seed passwords of 14 and 129 characters without printing them', () => {
+    const short = 'a'.repeat(14);
     const long = 'b'.repeat(129);
     for (const value of [short, long]) {
       const message = errorOf({ ...sqlite, SEED_ADMIN_PASSWORD: value });
@@ -90,9 +90,9 @@ describe('validateEnvironment', () => {
     }
   });
 
-  it('AC-8: accepts seed passwords of 12 and 128 characters', () => {
+  it('AC-3: accepts seed passwords of 15 and 128 characters', () => {
     expect(() =>
-      validateEnvironment({ ...sqlite, SEED_VIEWER_PASSWORD: 'c'.repeat(12) }),
+      validateEnvironment({ ...sqlite, SEED_VIEWER_PASSWORD: 'c'.repeat(15) }),
     ).not.toThrow();
     expect(() =>
       validateEnvironment({ ...sqlite, SEED_VIEWER_PASSWORD: 'd'.repeat(128) }),

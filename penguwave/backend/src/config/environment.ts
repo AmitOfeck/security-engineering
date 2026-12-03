@@ -107,25 +107,25 @@ export class Environment {
   SEED_EVENTS_FILE: string = '../frontend/data/mock_events.json';
 
   // Seed passwords are optional here: the seed requires one only when it
-  // creates that user (D-26). When present they must meet D-17.
+  // creates that user (D-26). When present they must be 15-128 characters (D-17, D-60).
   @IsOptional()
   @IsString()
-  @Length(12, 128)
+  @Length(15, 128)
   SEED_ADMIN_PASSWORD?: string;
 
   @IsOptional()
   @IsString()
-  @Length(12, 128)
+  @Length(15, 128)
   SEED_ANALYST_PASSWORD?: string;
 
   @IsOptional()
   @IsString()
-  @Length(12, 128)
+  @Length(15, 128)
   SEED_VIEWER_PASSWORD?: string;
 
   @IsOptional()
   @IsString()
-  @Length(12, 128)
+  @Length(15, 128)
   SEED_DISABLED_PASSWORD?: string;
 
   // Signs access tokens (D-3, D-68). Generate with `openssl rand -base64 32`.
