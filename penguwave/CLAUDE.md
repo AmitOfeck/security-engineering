@@ -11,7 +11,7 @@ This folder is a self-contained project: a secure backend for an existing React 
 - `backend/` — the NestJS backend we build (see `agent-os/standards/tech-stack.md`).
 - `frontend/docs/api_contract.md` — the expected API.
 - `frontend/data/mock_events.json` — the 50 mock security events.
-- `agent-os/product/` — mission, exact requirements, and the decision log. Source of truth.
+- `agent-os/product/` — mission, requirements, API spec, decision log, and the spec roadmap. Source of truth.
 - `agent-os/standards/` — rules every change follows. Index in `agent-os/standards/index.md`.
 - `agent-os/specs/` — one folder per spec.
 - `docs/` — documents written only for reviewers (e.g. the threat model). Created when first needed.
