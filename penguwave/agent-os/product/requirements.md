@@ -127,7 +127,7 @@ Found by our own review of the provided code; the assignment does not list them 
 | K20 | User id inserted into the request path without encoding | `frontend/src/api.ts` |
 | K21 | No logout control anywhere in the UI | `frontend/src/components/Navbar.tsx` |
 
-Spec 5 starts with a second, systematic review of the frontend against `agent-os/standards/frontend.md` (bugs, security and bad patterns, as B-8.1 asks). New findings continue from K22 (D-34).
+Spec 5a starts with a second, systematic review of the frontend against `agent-os/standards/frontend.md` (bugs, security and bad patterns, as B-8.1 asks). New findings continue from K22 (D-34).
 
 The stylesheet is marked "intentionally basic styling", which suggests styling improvements are welcome under B-8.2.
 

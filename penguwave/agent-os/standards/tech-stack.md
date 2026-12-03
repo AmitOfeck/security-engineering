@@ -1,10 +1,12 @@
 # Tech stack
 
-Decisions behind these choices: `agent-os/product/decisions.md` (D-1, D-3, D-10).
+Decisions behind these choices: `agent-os/product/decisions.md` (D-1, D-3, D-10, D-39 to D-41).
 
 ## Frontend (given)
 - React 19, Vite, TypeScript, react-router-dom. Located in `frontend/`.
 - Keep the existing stack. Do not add a UI framework or state library unless a spec justifies it.
+- Styling: plain CSS. Design tokens are CSS custom properties; base components in `src/components/ui/` use CSS Modules and typed variants (D-39, D-40).
+- Tests: Vitest and React Testing Library for the base components (D-41).
 - In development, API calls go to `/api` and Vite proxies them to the backend (single origin).
 
 ## Backend

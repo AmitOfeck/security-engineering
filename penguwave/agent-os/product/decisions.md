@@ -13,6 +13,7 @@ The architectural choices that shape the system most. Start here; each links to 
 | [D-6](#d-6-permissions-are-data-enforcement-lives-in-one-place) | Permissions are data, checked in one place, never by role name |
 | [D-29](#d-29-event-tags-in-a-separate-table-filterable-by-tag) | Tags in a relational table so they can be filtered in SQL on both databases |
 | [D-32](#d-32-leaked-sample-passwords-are-blocked-by-the-length-rule-not-a-denylist) | Leaked sample passwords blocked by the length rule, without copying them into a denylist |
+| [D-39](#d-39-a-small-base-component-library-with-variants-and-design-tokens) | A small base component library with typed variants and design tokens, built only for what the pages need |
 
 ## D-1: Backend stack — NestJS, TypeScript, TypeORM, SQLite
 - **Decision:** NestJS (TypeScript) with TypeORM over SQLite. Tests with Jest and supertest. *(Amended by D-36: NestJS 12, Vitest instead of Jest.)*
@@ -273,3 +274,27 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** A security tool should not ship a dependency whose job is to send its data to a third party, and the assignment asks for few dependencies. The agent files tell coding agents to promote sign-ups and add external services; project instructions already live in `penguwave/CLAUDE.md`.
 - **Alternatives:** Keep Observe unlinked (it sends nothing until configured, but stays an unneeded dependency that is one setting away from sending data).
 - **Trade-off:** No hosted monitoring. The README describes shipping JSON logs to a central store instead (D-21).
+
+## D-38: Spec 5 splits by dependency on the API; 5a runs in parallel with specs 2-4
+- **Decision:** Spec 5 becomes two specs. **5a** holds the frontend work that does not need the new API: the code review against `frontend.md` (D-34), the K items that can be fixed without the API (at least K4, K5, K8, K16, K18, K19, K20; the 5a shape confirms the list), and the base component library (D-39 to D-41). It may run at the same time as specs 2 to 4. **5b** holds everything that needs the API: login gate and token handling, events and users pages from the API, the remaining K items, and moving `mock_events.json` (D-33). It starts after spec 4. This is the one exception to the roadmap rule "do not build parts of a later spec early".
+- **Why:** About half of spec 5 has no dependency on the backend, so waiting for spec 4 wastes time. Splitting by dependency, rather than into "app shell" and "pages" as first planned, means each part ends with a runnable system: 5a still runs on the mock data, and 5b switches to the API only when every endpoint exists. The events page keeps importing the JSON until 5b, because removing it earlier would leave the page empty (K6).
+- **Alternatives:** Keep spec 5 whole, after spec 4 (simplest order, but slower); split into 5a "auth and app shell" and 5b "pages" (both parts need the API, so neither can start early).
+- **Trade-off:** Specs 2 to 4 may still move items between specs (as D-22 to D-33 did), so a 5a change may need a small adjustment in 5b. Two frontend specs instead of one.
+
+## D-39: A small base component library with variants and design tokens
+- **Decision:** Shared UI pieces live in `frontend/src/components/ui/` as a small base component library. Each component has typed variants (for example `Button` with `variant: 'primary' | 'secondary' | 'danger'` and `size`), and all colors, spacing, radii and font sizes come from design tokens. The first set is only what the required pages need: `Button`, `TextField`, `Select`, `Badge` (event severity), `Table`, `ConfirmDialog`, and loading, error and empty states. A component is added when a page needs it, not in advance. Built in 5a; the pages are rebuilt on top of it in 5b, together with the switch to the API, rather than refactored twice.
+- **Why:** Several required fixes are really missing building blocks: delete as a button (K19), confirmation before destructive actions (K14), labelled fields and password inputs (K2, `frontend.md`), loading, error and empty states (F10), colored severity (F2). Building each once, correctly, means every page gets them right and a reviewer checks the rule in one place. Tokens replace the hard-coded colors in the "intentionally basic" stylesheet. Because the library serves required items, it is not an extra under B-8.2, and its size stays bounded by A-0.5.
+- **Alternatives:** Fix each page in place without shared components (fewer files, but the same fix repeated and easy to miss on the next page); a full design system with many components built ahead of use (over-engineered for four pages).
+- **Trade-off:** One more folder and a few small files before the pages benefit. Pages rebuilt in 5b change more lines at once, so K fixes made in 5a stay in their own commits first.
+
+## D-40: Plain CSS with tokens as custom properties; no UI framework or styling library
+- **Decision:** Tokens are CSS custom properties in `frontend/src/styles/tokens.css`. Component styles use CSS Modules, which Vite supports without any dependency. Variants map to class names through a typed lookup object. Interactive pieces use native elements, such as `<dialog>` for `ConfirmDialog` (focus handling and Escape to close are built in). No Tailwind, no class-variance-authority, no headless UI library such as Radix.
+- **Why:** The tech-stack standard keeps the given stack unless a spec justifies a new library, and the assignment asks for few dependencies (K13 already lists vulnerable ones). The variant and token patterns of those libraries are easy to follow with plain CSS and TypeScript at this size.
+- **Alternatives:** Tailwind with class-variance-authority (common in larger design systems, but adds build tooling and a utility-class vocabulary for a handful of components); Radix primitives (strong accessibility, but several packages for one dialog and a few selects).
+- **Trade-off:** Accessibility of custom pieces is our responsibility; native elements cover most of it. Without a utility framework, layout styles are written by hand.
+
+## D-41: No Storybook; components are covered by tests
+- **Decision:** No Storybook. Each base component has Vitest and React Testing Library tests for its variants, its accessibility basics (role, label, keyboard) and its states. A short README in `frontend/src/components/ui/` lists the components and their variants.
+- **Why:** For fewer than ten components, Storybook adds a second build, several dependencies and configuration to maintain, while tests give the reviewer the same overview and also fail when a component breaks. Vitest is already the project's test runner (D-36).
+- **Alternatives:** Storybook (visual catalog, useful for a larger library or a design team); no component tests (faster, but the rules in D-39 would be unchecked).
+- **Trade-off:** No visual catalog to browse; the pages themselves show the components.

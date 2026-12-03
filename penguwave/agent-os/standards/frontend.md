@@ -1,6 +1,6 @@
 # Frontend Standard
 
-How code in `frontend/` is written. Complements `security.md` and `tech-stack.md`. It is also the checklist for the spec 5 code review (D-34). Sources: React documentation, OWASP Cross Site Scripting Prevention and HTML5 Security Cheat Sheets, OWASP ASVS 5.0 (V3 web frontend security).
+How code in `frontend/` is written. Complements `security.md` and `tech-stack.md`. It is also the checklist for the spec 5a code review (D-34, D-38). Sources: React documentation, OWASP Cross Site Scripting Prevention and HTML5 Security Cheat Sheets, OWASP ASVS 5.0 (V3 web frontend security).
 
 ## Tooling
 - Keep the given stack: React 19, Vite, TypeScript, react-router-dom. No new UI framework or state library unless a spec justifies it.
@@ -26,6 +26,14 @@ How code in `frontend/` is written. Complements `security.md` and `tech-stack.md
 ## Secrets and logging
 - Nothing secret in client code: everything in the bundle, including `VITE_` variables, is public.
 - No `console.log` in committed code. Never log passwords, tokens or user data.
+
+## Base components and tokens (D-39 to D-41)
+- Buttons, form fields, selects, badges, tables, dialogs and loading, error and empty states come from `src/components/ui/`. Pages compose them and do not restyle them.
+- Each base component has typed variants (`variant`, `size`) with defaults, mapped to class names through a lookup object. It forwards native attributes and accepts `className`.
+- Colors, spacing, radii and font sizes come from tokens in `src/styles/tokens.css` (CSS custom properties). No hard-coded colors or pixel sizes in component styles.
+- Component styles use CSS Modules. No Tailwind, class-variance-authority or headless UI library; prefer native elements (`<button>`, `<dialog>`, `<label>`).
+- A component joins the library when a page needs it, not in advance.
+- Every base component has Vitest and React Testing Library tests for its variants, accessible role and label, and keyboard use. `src/components/ui/README.md` lists the components and their variants.
 
 ## Components and UX
 - Pages in `src/pages/`, shared pieces in `src/components/`. A component that grows past one screen is split.

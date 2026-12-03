@@ -37,7 +37,7 @@ A runnable NestJS backend that stores users, permissions, events and refresh tok
 | `DB_TYPE` | `sqlite` or `postgres`, required |
 | `DB_PATH` | SQLite file path, required when `sqlite` (default suggestion `data/penguwave.sqlite`, gitignored) |
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | required when `postgres` |
-| `SEED_EVENTS_FILE` | path to the events JSON, default `../frontend/data/mock_events.json`; the file moves into `backend/` in spec 5 (D-33) |
+| `SEED_EVENTS_FILE` | path to the events JSON, default `../frontend/data/mock_events.json`; the file moves into `backend/` in spec 5b (D-33, D-38) |
 | `SEED_ADMIN_PASSWORD`, `SEED_ANALYST_PASSWORD`, `SEED_VIEWER_PASSWORD`, `SEED_DISABLED_PASSWORD` | optional in config; required by the seed only when it creates that user, 12-128 characters (D-17, D-26) |
 
 Secrets have no defaults. Error messages name the variable, never its value.
@@ -118,4 +118,4 @@ Test names start with the AC id (`testing.md`).
 - **AC-27** `backend/.env.example` lists every variable above with placeholders only; `git status` shows no `.env` or database file after a full run.
 
 ## Out of scope
-Authentication endpoints, guards and rate limiting (spec 2); events API and tag filter (spec 3); user management (spec 4); frontend changes (spec 5); full README and one-command start of both apps (spec 6).
+Authentication endpoints, guards and rate limiting (spec 2); events API and tag filter (spec 3); user management (spec 4); frontend changes (specs 5a and 5b); full README and one-command start of both apps (spec 6).

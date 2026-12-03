@@ -11,7 +11,7 @@ Decisions served: D-1, D-7, D-9, D-19, D-20, D-21, and new D-22 to D-32.
 - Login, refresh, logout, me; password verification and the dummy hash; JWT; auth guard; rate limiting (spec 2).
 - Permission guard, scope function, events endpoints, tag filter endpoint (spec 3).
 - User management endpoints (spec 4).
-- Any frontend change (spec 5). README beyond what spec 1 needs to run (spec 6).
+- Any frontend change (specs 5a and 5b). README beyond what spec 1 needs to run (spec 6).
 
 ## Attacker-controlled input
 - Request bodies, query strings, headers and cookies on any endpoint.
@@ -24,7 +24,7 @@ Decisions served: D-1, D-7, D-9, D-19, D-20, D-21, and new D-22 to D-32.
 | Oversized or deeply nested body exhausts the server | Global 10 kB JSON limit, 413 in the uniform error shape (D-27) |
 | Extra fields (`"role": "admin"`, `__proto__`) for mass assignment | Global `ValidationPipe` with `whitelist` and `forbidNonWhitelisted` (D-1) |
 | Errors leak stack traces or database messages | One exception filter; non-HTTP errors become a generic 500 (`backend.md`) |
-| Malformed or hostile mock data | Seed validates every event (fields, severity enum, lengths, IPs, tag format) and fails clearly; text is stored as is, rendering is protected in spec 5 (D-18) |
+| Malformed or hostile mock data | Seed validates every event (fields, severity enum, lengths, IPs, tag format) and fails clearly; text is stored as is, rendering is protected in spec 5a (D-18) |
 | Weak or leaked seed passwords | Seed requires 12-128 characters (D-17). The three leaked sample passwords are all shorter than 12, so they are rejected by the same rule; no denylist (D-9, D-26, D-32) |
 | Forged log lines | Logged values are JSON fields, never concatenated (D-21, D-30) |
 | Server fingerprinting, MIME sniffing, framing | `helmet` defaults; `X-Powered-By` removed |
