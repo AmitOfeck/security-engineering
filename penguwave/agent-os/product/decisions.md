@@ -241,4 +241,10 @@ The architectural choices that shape the system most. Start here; each links to 
   - A denylist of the three passwords in the seed code. Rejected: it copies the leaked secrets into a second place in the codebase, and adds code that the length rule already covers.
   - A denylist stored as hashes. Rejected: extra mechanism for three values that are already blocked.
   - Checking every password against a breached-password service (for example Have I Been Pwned's k-anonymity API), as NIST 800-63B recommends. Not built: it adds an external dependency at startup. Noted in the README as the production direction.
-- **Trade-off:** The protection holds only while the leaked passwords stay shorter than the minimum length. If the minimum were lowered below 8 characters, they would be accepted again. A spec 1 test checks that passwords shorter than 12 characters are rejected, which covers all three.
+- **Trade-off:** The protection holds only while the leaked passwords stay shorter than the minimum length. If the minimum were lowered to 8 characters or fewer, at least one of them would be accepted again. A spec 1 test checks that passwords shorter than 12 characters are rejected, which covers all three.
+
+## D-33: The seed reads the events file from the frontend folder until spec 5
+- **Decision:** In spec 1 the seed reads `frontend/data/mock_events.json` where it is today (configurable through `SEED_EVENTS_FILE`). In spec 5, when the frontend stops importing the file (K6), it moves into `backend/` with `git mv` and the default path is updated.
+- **Why:** The events page imports the file directly; moving it now would break the frontend build, and every spec must leave the system runnable. After spec 5 the seed data belongs only to the backend and never reaches the browser.
+- **Alternatives:** Copy the file into `backend/` now (two copies that can drift apart until spec 5).
+- **Trade-off:** Until spec 5 the backend reads a file from the frontend folder.
