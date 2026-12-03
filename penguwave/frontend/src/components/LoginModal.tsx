@@ -12,7 +12,7 @@ export default function LoginModal({ onClose }: LoginModalProps) {
     e.preventDefault();
 
     // Try to call backend (will fail if no backend running)
-    fetch("http://localhost:3001/api/auth/login", {
+    fetch("/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password }),
