@@ -1,0 +1,56 @@
+# Backend CI (D-51): build, lint, tests on SQLite and Postgres, dependency audit.
+name: Backend CI
+
+on:
+  pull_request:
+    paths:
+      - 'penguwave/backend/**'
+      - '.github/workflows/backend-ci.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'penguwave/backend/**'
+      - '.github/workflows/backend-ci.yml'
+
+# Least privilege: the token can only read the repository.
+permissions:
+  contents: read
+
+# A newer push to the same branch cancels the older run.
+concurrency:
+  group: backend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: penguwave/backend
+    steps:
+      # Actions are pinned to full commit SHAs; Dependabot keeps them current.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: penguwave/backend/.nvmrc
+          cache: npm
+          cache-dependency-path: penguwave/backend/package-lock.json
+
+      # Exact versions from the lock file; install scripts follow allowScripts (D-43).
+      - run: npm ci
+      - run: npm run build
+      - run: npm run lint
+      - run: npm test
+      - run: npm run test:e2e
+      # Same command as on a developer machine: a throwaway Postgres container (D-45).
+      - run: npm run test:e2e:postgres
+
+      # Fails only for high or critical findings in production dependencies.
+      - run: npm audit --omit=dev --audit-level=high
+      # Full report including dev tooling, for information only.
+      - run: npm audit
+        continue-on-error: true
