@@ -1,0 +1,22 @@
+# Dependency updates (D-46): weekly, grouped, and only for releases at least 7 days old.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /penguwave/backend
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      backend-dependencies:
+        patterns: ['*']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns: ['*']
