@@ -15,6 +15,8 @@ The architectural choices that shape the system most. Start here; each links to 
 | [D-32](#d-32-leaked-sample-passwords-are-blocked-by-the-length-rule-not-a-denylist) | Leaked sample passwords blocked by the length rule, without copying them into a denylist |
 | [D-39](#d-39-a-small-base-component-library-with-variants-and-design-tokens) | A small base component library with typed variants and design tokens, built only for what the pages need |
 | [D-51](#d-51-backend-ci-on-github-actions-with-a-hardened-workflow-and-dependabot) | CI runs every check on SQLite and Postgres, with a read-only token, SHA-pinned actions and delayed dependency updates |
+| [D-52](#d-52-server-state-in-tanstack-query-authentication-in-react-context) | Server data in TanStack Query, authentication in one Context; the cache is cleared on logout |
+| [D-54](#d-54-event-filters-live-in-the-url-query-string) | Event filters live in the URL, validated when read, so reload, Back and shared links keep the view |
 
 ## D-1: Backend stack — NestJS, TypeScript, TypeORM, SQLite
 - **Decision:** NestJS (TypeScript) with TypeORM over SQLite. Tests with Jest and supertest. *(Amended by D-36: NestJS 12, Vitest instead of Jest.)*
@@ -364,3 +366,43 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** The checks that run locally after every task now run on a clean machine for every change, so a passing build no longer depends on one laptop, and the Postgres check (D-1) runs on every change instead of by hand. The CI runs third-party code (dependencies and actions), so it gets the least privilege it needs: a tag can be moved to other code, a commit SHA cannot. Failing on every audit finding, including tooling that never reaches production, would teach people to ignore the check. Dependabot keeps the pinned versions from going stale (K13); the waiting period skips releases that are pulled back soon after publishing, a common sign of a compromised package.
 - **Alternatives:** No CI (checks depend on discipline); CI inside spec 2 (mixes delivery tooling with authentication); actions pinned by tag (simpler, but trusts whoever controls the tag); a Postgres service container (less like the local command); code scanning such as CodeQL (more run time and false positives than this project size justifies).
 - **Trade-off:** Each run takes a few minutes and builds the native modules. SHA pins are unreadable without the version comment and need Dependabot to stay current. The repository-level `.github/` is outside `penguwave/`, because GitHub reads workflows only there.
+
+## D-52: Server state in TanStack Query, authentication in React Context
+- **Decision:** From spec 5b, data from the API (events, users, the current user) is fetched and cached with TanStack Query. Authentication state lives in one React Context in `src/auth/`. Short-lived UI state (an open dialog, a form being typed) stays in the component or its hook. No Redux.
+  - On logout, on a failed refresh and when another user logs in, the whole query cache is cleared, so one user never sees data cached for another.
+  - The cache lives in memory only; it is never persisted to `localStorage` or `sessionStorage`.
+  - The access token is not stored in the query cache; it stays in the auth module's memory (D-3).
+  - After a change (edit role or status, add or delete a user), the affected queries are invalidated and refetched instead of patched by hand.
+- **Why:** The banner asks to improve state management (B-8.2). Almost all state in this app is a copy of server data, and TanStack Query handles exactly that: loading and error states (F10), caching, refetching after a change, and cancelling stale requests. Authentication is the one piece of app-wide client state, and a Context is enough for it. This separates server state from UI state, without the setup of a full store. It is one dependency, justified here as `tech-stack.md` requires.
+- **Alternatives:** React only, with hand-written hooks using `useState` and `useEffect` (no dependency, but loading, errors, races and refetching are written by hand for every call); Redux Toolkit with RTK Query (the same server-state ideas plus a global store, slices and more setup, which three pages without shared client state do not need, A-0.5).
+- **Trade-off:** One new dependency to keep updated. Cached data must be cleared deliberately on logout, which is a rule to follow and test, not something the library does by itself.
+
+## D-53: Authentication state is a typed union, not separate flags
+- **Decision:** The auth Context exposes one value: `{ status: 'loading' }` while the refresh on page load runs, `{ status: 'authenticated', user }` after it succeeds, and `{ status: 'anonymous' }` otherwise. The route guard and the navbar switch on `status`. The same pattern is used for any other state with more than two flags.
+- **Why:** With separate `isLoading`, `isAuthenticated` and `user` values, impossible combinations can exist (authenticated with no user, or loading and authenticated at once), and the guard could briefly let a page render before the refresh finishes. A union makes each state explicit, and TypeScript only allows reading `user` when the status is `authenticated`.
+- **Alternatives:** Separate boolean flags (simpler to write, but allow invalid combinations).
+- **Trade-off:** Code checks `status` before using `user`, a little more verbose than reading a flag.
+
+## D-54: Event filters live in the URL query string
+- **Decision:** The events page keeps its search term, severity, tag and page in the query string (`/events?severity=HIGH&search=...`) through `useSearchParams`. Values are parsed and validated when read: an unknown severity or an invalid page falls back to the default, and the search term is cut to the API's 200-character limit. Changing a filter resets the page to 1.
+- **Why:** Reloading the page, the Back button and a shared link keep what the analyst was looking at. The same values are already sent to the API in its query string (D-11), so the URL shows nothing new.
+- **Alternatives:** Component state (the current behavior; filters are lost on reload and navigation).
+- **Trade-off:** Search terms appear in the browser history. Accepted, because the user who typed them is the one who sees the history, and the API request already carries them.
+
+## D-55: Timestamps are shown in UTC, with a label
+- **Decision:** One helper, `formatTimestamp`, formats every timestamp from the API (ISO-8601 UTC, D-28) as UTC with an explicit label, for example `2025-02-18 14:32:01 UTC`, using `Intl.DateTimeFormat` with `timeZone: 'UTC'`. No component formats a date by itself, and the client never shifts time zones by hand.
+- **Why:** Security analysts compare event times with logs from other systems, which are usually in UTC. One fixed zone removes doubt when two analysts in different time zones discuss the same event. Today the page calls `toLocaleString()`, which shows a different time for each viewer and no zone at all.
+- **Alternatives:** The browser's local time (easier to read for one person, ambiguous between people); UTC with local time in a tooltip (both, at the cost of more code).
+- **Trade-off:** A user who thinks in local time converts mentally.
+
+## D-56: Thin components; logic lives in hooks
+- **Decision:** From spec 5b, data fetching, changes, filtering, computed values and multi-step form flows live in hooks inside the feature folder (for example `src/features/events/useEvents.ts`, `useEventFilters.ts`). Components mostly render what the hooks return. Visual state, such as whether a dialog is open, may stay in the component. One concern per hook.
+- **Why:** The events page is already longer than one screen (K30). Moving logic into hooks keeps components readable, lets the logic be tested without rendering, and gives a reviewer one place to check, for example, that the cache is cleared on logout (D-52).
+- **Alternatives:** Logic inside the components (fewer files, but long components that are harder to test).
+- **Trade-off:** More small files per feature.
+
+## D-57: Feedback after changes with our own Toast component
+- **Decision:** After a change (add, edit, delete a user), the app shows a short message through a small `Toast` component in `src/components/ui/`, built with tokens like the other base components (D-39, D-40). Success messages use `role="status"` (read politely by screen readers) and errors use `role="alert"`. A Context provides one `showToast` function; the toasts disappear after a few seconds and can be closed. Messages are plain text and never contain data from the server's error beyond its `error` string. Built in spec 5b, with the first change that needs it.
+- **Why:** Without feedback, a user cannot tell whether a change worked, and silent failures look like success. Building it ourselves keeps it consistent with the other base components and adds no dependency (D-40).
+- **Alternatives:** Messages inside the page next to the form (the minimum, but easy to miss after a delete); a toast library such as Sonner (more features, another dependency and its own styling).
+- **Trade-off:** We write and test the timing, stacking and accessibility ourselves. Done after the required items, as B-8.2 extras are (A-0.5).
