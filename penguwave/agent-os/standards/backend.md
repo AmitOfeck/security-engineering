@@ -34,7 +34,10 @@ How backend code in `backend/` is written. Complements `security.md` (what must 
 - Unknown routes return `404 { "error": "Not found" }`.
 
 ## Access control
-- Authentication is enforced by a global guard (from spec 2). A route is public only when it is explicitly marked public.
+- Authentication is enforced by one global guard (`APP_GUARD`) on every route. A route is public only with the `@Public()` decorator. An e2e test lists the public routes and fails when a new one appears.
+- The guard verifies the token, loads the user, and rejects a missing, disabled or deleted user with 401 `Authentication required`. Controllers read the current user with `@CurrentUser()`, which holds the user loaded from the database, never the token payload.
+- Rate limiting uses `@nestjs/throttler` on the authentication routes. All limits are configured in one place.
+- Express `trust proxy` comes from configuration and is never `true`. Client IPs for rate limiting and logs are read from `req.ip`.
 - Authorization checks permissions, never role names (D-6).
 
 ## Database

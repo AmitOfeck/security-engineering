@@ -1,7 +1,10 @@
 import { Controller, Get, type INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { CapturingLogger, createTestApp } from './test-app.js';
+import { Public } from '../src/auth/auth.decorators.js';
 
+// Test-only route for the request pipeline; no token needed.
+@Public()
 @Controller('test-errors')
 class ThrowingController {
   @Get()

@@ -10,7 +10,7 @@ Written before any backend code. Each defense links to its reasoning (D-n) in [`
 | **Malicious event content** | Get a script into a logged event; the app renders it as HTML in an admin's browser. | Show event text as plain text (D-18); block injected scripts with a browser policy. |
 | **Stolen session** | Read a token from page scripts; forge a request from another site; keep working after being disabled. | Short-lived token in memory; long-lived token in a cookie scripts can't read and other sites can't send; instant revocation (D-3, D-10). |
 | **Access beyond your role** | Open another analyst's event, call the admin API, or send `"role": "admin"`. | Server-side permission checks; ownership filtered in the database query; unexpected fields rejected (D-1, D-5, D-6). |
-| **Password guessing** | Try common passwords; learn which emails exist. | Rate limits, one identical error, slow hashing, 12+ characters (D-14, D-15, D-17). |
+| **Password guessing** | Try common passwords; learn which emails exist. | Rate limits, one identical error, slow hashing, 15+ characters (D-14, D-15, D-17, D-60, D-63). |
 | **Leaked secrets** | Find passwords in logs, the console, or git. | No secrets in code or logs (D-9, D-21). |
 | **Admin mistakes or abuse** | Remove the last admin; change roles without a trace. | Safety rules (D-15); log every admin action (D-21). |
 | **Injection and overload** | SQL through search; huge requests. | Parameterized queries; size limits (D-1, D-11). |

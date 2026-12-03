@@ -17,6 +17,9 @@ The architectural choices that shape the system most. Start here; each links to 
 | [D-51](#d-51-backend-ci-on-github-actions-with-a-hardened-workflow-and-dependabot) | CI runs every check on SQLite and Postgres, with a read-only token, SHA-pinned actions and delayed dependency updates |
 | [D-52](#d-52-server-state-in-tanstack-query-authentication-in-react-context) | Server data in TanStack Query, authentication in one Context; the cache is cleared on logout |
 | [D-54](#d-54-event-filters-live-in-the-url-query-string) | Event filters live in the URL, validated when read, so reload, Back and shared links keep the view |
+| [D-63](#d-63-three-rate-limits-on-authentication) | Login limited per IP, per IP and email, and per email, without locking accounts, so guessing is slowed and nobody can lock a user out cheaply |
+| [D-64](#d-64-the-access-token-is-tied-to-its-session) | The access token carries its session id and the guard checks it on every request, so logout, stolen-token detection and revoking a user's sessions end access at once, not up to 15 minutes later |
+| [D-66](#d-66-the-refresh-token-lives-only-in-a-hardened-cookie) | Refresh token only in an `httpOnly` cookie, not `localStorage`: scripts cannot read it, other sites cannot send it, it goes only to `/api/auth`, and our code never handles it |
 
 ## D-1: Backend stack — NestJS, TypeScript, TypeORM, SQLite
 - **Decision:** NestJS (TypeScript) with TypeORM over SQLite. Tests with Jest and supertest. *(Amended by D-36: NestJS 12, Vitest instead of Jest.)*
@@ -48,6 +51,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** A widely used, long-term pattern that scales to multiple services, since access tokens can be verified without a database lookup. Keeping the access token in memory and the refresh token in an `httpOnly` cookie means injected JavaScript cannot steal a long-lived credential.
 - **Alternatives:** Server-side session cookie (simplest and instantly revocable, but ties every request to session storage); a long-lived JWT alone (cannot be revoked before expiry).
 - **Trade-off:** More moving parts: refresh flow, rotation, reuse detection. A disabled user's access token would otherwise stay valid for up to 15 minutes; the auth guard therefore loads the user on each request (needed anyway for permissions, D-6), so disabling a user or changing a role takes effect immediately.
+- **Amended in spec 2:** session limits (D-61), concurrent refresh (D-62), access token tied to its session (D-64), cookie prefix (D-66), origin check (D-67), JWT type, issuer and audience (D-68).
 
 ## D-4: Email as the login identifier
 - **Decision:** Users log in with email and password. Emails are stored and compared lowercased, maximum 254 characters (the practical limit for an email address).
@@ -144,6 +148,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** Current NIST guidance favors length over composition rules, which push users toward predictable patterns. The upper limit protects the slow hash from very large inputs.
 - **Alternatives:** Minimum 8 characters; composition rules; checking against a breached-password list (noted in the README as a production addition).
 - **Trade-off:** Long minimums can annoy users; acceptable for an internal security tool.
+- **Amended by D-60:** minimum raised to 15 characters.
 
 ## D-18: Event descriptions are rendered as plain text
 - **Decision:** Descriptions are displayed as text, never parsed as HTML. Line breaks are preserved with CSS.
@@ -418,3 +423,103 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** One commit per task produced many small commits that a reviewer has to read one by one; a group is one coherent step of the story (for example "request pipeline"). Security fixes stay separate so each one can be found, reviewed and reverted on its own.
 - **Alternatives:** One commit per task (the rule until now); strictly one commit per group, security fixes included and named only in the commit body.
 - **Trade-off:** Fewer, larger commits: a bisect lands on a group rather than a single task, and a group's commit needs a body that lists its tasks.
+
+## D-60: Minimum password length is 15 characters
+- **Decision:** Passwords must be 15 to 128 characters (was 12 to 128). Applies to seed passwords now (spec 2 changes spec 1's configuration rule) and to passwords created through the API in spec 4. Login does not check the policy, only the 128-character maximum. Amends D-17.
+- **Why:** NIST SP 800-63B-4 (August 2025, §3.1.1.2) requires at least 15 characters when a password is the only factor, and the OWASP Authentication Cheat Sheet calls shorter passwords weak without MFA. PenguWave has no MFA (threat model, out of scope). The leaked sample passwords stay blocked (D-32).
+- **Alternatives:** Keep 12 (D-17 as written; below current NIST guidance for password-only login).
+- **Trade-off:** Longer passwords for users; the seed rule and its tests change. A local database seeded earlier keeps its passwords (insert-only seed, D-26).
+
+## D-61: Sessions end after 1 hour idle or 8 hours in total
+- **Decision:** A session is one refresh-token family, started at login. Each refresh token expires at `min(issued + 1 hour, sessionExpiresAt)`, where `sessionExpiresAt` is login time + 8 hours and is copied to every rotated token (new column, one migration). The server checks both; the cookie lifetime only mirrors them. A user may have any number of sessions (one per login).
+- **Why:** NIST SP 800-63B-4 sets at most 1 hour of inactivity and 24 hours overall at AAL2; the OWASP Session Management Cheat Sheet suggests 4 to 8 hours absolute for an office application; ASVS 5.0 (7.3.1, 7.3.2) requires both limits to be set and documented. An active user refreshes every 15 minutes, so the idle limit only ends sessions that were left alone. NIST also says cookie expiry must not be relied on, so the limits live on the server.
+- **Alternatives:** 1 hour idle and 24 hours total (NIST's ceiling); no idle limit and 7 days total (convenient, weak for a security tool). Limiting concurrent sessions (adds rules nobody asked for).
+- **Trade-off:** Analysts log in again every working day and after an hour away.
+
+## D-62: Concurrent refreshes are handled by the client; the server stays strict
+- **Decision:** The server treats any reuse of a rotated refresh token as theft and revokes the session (D-3). Spec 5b serializes refresh across tabs with the browser's Web Locks API (`navigator.locks`): because tabs share the cookie jar, a waiting tab sends the already-rotated cookie.
+- **Why:** Two tabs refreshing at the same moment send the same cookie, and the second request looks exactly like reuse. RFC 9700 gives no guidance on this race. Coordinating in the client removes the race without weakening reuse detection.
+- **Alternatives:** A server grace window (an old token reused within about 10 seconds gets a new sibling; works with any client but lets a stolen token through inside the window and adds state); no handling (opening two tabs at once can log the user out).
+- **Trade-off:** If a refresh response is lost on the network, the next refresh is treated as reuse and the user must log in again (fails safe). Correctness depends on 5b implementing the lock.
+
+## D-63: Three rate limits on authentication
+- **Decision:** With `@nestjs/throttler` (in-memory storage):
+  - per IP on login, refresh and logout: 20 requests per minute;
+  - on login per IP and email: 5 attempts per 15 minutes;
+  - on login per email, from all IPs: 100 attempts per hour.
+  A blocked request gets `429 { "error": "Too many requests" }` with `Retry-After`, the same whether the email exists. No permanent account lock. Rate-limit hits are logged (D-70). Amends D-14 with thresholds.
+- **Why:** Per-IP limits alone do nothing against guessing spread over many addresses (OWASP Credential Stuffing Prevention). The IP+email limit stops guessing from one source without letting anyone else lock a user out. The per-email limit enforces NIST's ceiling of 100 failed attempts per account (800-63B-4 §3.2.2) and is the only lever for a targeted lockout: it costs an attacker 100 requests an hour and is logged. ASVS 6.1.1 asks that this be documented.
+- **Alternatives:** Per IP only (simplest, weakest); a failure counter in the database with account lockout (classic, needs a migration, makes targeted lockout easy).
+- **Trade-off:** The throttler counts attempts, not failures; at these numbers a real user never notices. In-memory counters reset on restart and are per instance; production would use a shared store (README).
+
+## D-64: The access token is tied to its session
+- **Decision:** The access token carries `sid`, the id of its refresh-token family. The global guard, which already loads the user on every request (D-3), also checks that the session has not been revoked. Logout and reuse detection therefore end access immediately, and so does revoking a user's sessions in spec 4.
+- **Why:** ASVS 5.0 (7.4.1, L1) and NIST SP 800-63B-4 (§5.1) expect logout to invalidate the session on the server. A purely stateless JWT would stay valid for up to 15 minutes after logout. The extra cost is one indexed lookup next to the user lookup the guard already does.
+- **Alternatives:** Keep the access token stateless and document the 15-minute window as accepted risk; a denylist of token ids (more state for the same result).
+- **Trade-off:** Access tokens are no longer verifiable without the database, which D-3 listed as a benefit for multiple services. Accepted, because the guard needs the database anyway for user status and permissions (D-6).
+
+## D-65: Authentication built on @nestjs/jwt and our own guard
+- **Decision:** Tokens are signed and verified with `@nestjs/jwt` (official, wraps `jsonwebtoken`). One global guard (`APP_GUARD`) with a `@Public()` decorator and a `@CurrentUser()` parameter decorator, written in the project.
+- **Why:** It is the smallest official building block, and the guard stays short enough for a reviewer to read in full, which suits D-2 (we design and own the mechanism).
+- **Alternatives:** Passport with `@nestjs/passport` (a strategy layer for a single strategy); the new official `@nestjs/authentication` (version 0.1.8, first released September 2026, still pre-1.0, hashes with scrypt instead of argon2id (D-17), and covers far more than needed: TOTP, OIDC, magic links). Worth revisiting once it is stable.
+- **Trade-off:** We maintain the guard and its tests ourselves.
+
+## D-66: The refresh token lives only in a hardened cookie
+- **Decision:** The refresh token is kept only in a cookie named `__Secure-refresh_token`, with `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/api/auth` and `Max-Age` equal to the token's remaining lifetime. It is never placed in `localStorage`, `sessionStorage` or a response body. `Secure` is always set; there is no setting to turn it off. Cookies are read and written with NestJS 12.6's built-in support; no `cookie-parser`. Details D-3 left open.
+- **Why:**
+  - Page scripts cannot read an `HttpOnly` cookie, so an XSS bug cannot steal the long-lived credential. Anything in `localStorage` is readable by every script on the page (the provided frontend did this, K9).
+  - `SameSite=Strict` stops other sites from making the browser send it.
+  - `Path=/api/auth` sends it only to refresh and logout, never with ordinary API calls.
+  - The browser attaches it; our frontend code never reads, stores or sends it, so it cannot leak it by mistake.
+  - The `__Secure-` prefix, required by ASVS 5.0 (3.3.1, L1), stops a cookie without `Secure` (set over plain HTTP or by a sibling subdomain) from taking its place. `__Host-` would require `Path=/` (rfc6265bis §4.1.3.2), which would send the token with every request.
+  - Chromium 156 and Firefox accept `Secure` and prefixed cookies on `http://localhost` (tested in spec 2), so development needs no exception.
+- **Alternatives:** The refresh token in `localStorage` or `sessionStorage` (readable by any injected script); `__Host-` with `Path=/` (NIST's preference; the token travels with every API call); no prefix (fails ASVS L1); a flag to drop `Secure` in development (one setting away from an insecure production).
+- **Trade-off:** Cookies need CSRF protection (D-67). Safari added `Secure` cookies on loopback only in 2026 (WebKit, April); an older Safari cannot keep the cookie on `http://localhost`. Documented in the README.
+
+## D-67: Origin check on state-changing requests, in addition to SameSite
+- **Decision:** The app enables NestJS 12.6's built-in `app.enableCsrfProtection()`, which rejects cross-site state-changing requests using Fetch Metadata (`Sec-Fetch-Site`) with an `Origin`/`Host` fallback. `SameSite=Strict` stays. Refresh and logout accept POST only.
+- **Why:** Refresh and logout are authenticated by the cookie alone. OWASP and ASVS 5.0 (3.5.1, L1) treat `SameSite` as defense in depth, not a complete CSRF defense (for example, sibling subdomains count as same-site). The built-in check needs no dependency and no token handling in the frontend.
+- **Alternatives:** `SameSite=Strict` only (D-3 as written); a required custom header such as `X-Requested-With` (works, but every client must remember it); a synchronizer token (state and frontend plumbing for two endpoints).
+- **Trade-off:** A reverse proxy must keep the `Host` header or the public origin must be configured as trusted; the README notes it.
+
+## D-68: Access tokens carry an explicit type, issuer and audience
+- **Decision:** Access tokens have header `typ: at+jwt` and claims `sub` (user id), `sid` (D-64), `iss: penguwave`, `aud: penguwave-api`, `iat` and `exp` (15 minutes). Verification pins `algorithms: ['HS256']`, the issuer and the audience, and checks `typ`. The token carries no role or status. Extends D-3's JWT hardening.
+- **Why:** RFC 8725 (§3.8, §3.9, §3.11) and ASVS 5.0 (9.2.2, 9.2.3) require issuer, audience and type checks, so a token minted for another purpose or service with the same key cannot be used as an access token.
+- **Alternatives:** Only `exp` and `iat` (D-3 as written; enough for one service today).
+- **Trade-off:** A few more lines in signing and verification.
+
+## D-69: Proxy trust comes from configuration and is never "trust everything"
+- **Decision:** An optional `TRUST_PROXY` variable sets Express's `trust proxy` to `loopback` or a hop count. Not set means no proxy is trusted and `req.ip` is the socket address. `true` is rejected at startup. Spec 5b sets `xfwd: true` on the Vite proxy so the backend sees the browser's address in development.
+- **Why:** Rate limits (D-63) and security logs (D-21) depend on the client IP. Behind a proxy every request otherwise shares the proxy's address; trusting every `X-Forwarded-For` header would let a client choose its own IP and escape the limits.
+- **Alternatives:** Always trust (spoofable); never trust (all users share one limit behind a proxy).
+- **Trade-off:** One more setting to get right in production; the README explains it.
+
+## D-70: Authentication events in the security log
+- **Decision:** Logged through the security-log service (D-21): login success and failure, refresh-token reuse, logout, rate-limit hits, and access tokens rejected for a bad signature, algorithm, type or claims. Not logged: successful refreshes and missing or expired tokens.
+- **Why:** These are the events an investigator needs: who got in, who tried, and signs of token theft or forgery. Refreshes happen every 15 minutes per user and expired tokens are routine; logging them would bury the signal.
+- **Alternatives:** Log every authentication outcome including refreshes (complete but noisy); log only login and reuse (D-21's minimum; misses forgery attempts and lockout attacks).
+- **Trade-off:** A refresh made with a stolen but not yet reused token leaves no log line until reuse is detected.
+
+## D-71: Expired sessions are deleted at login
+- **Decision:** Each successful login deletes refresh tokens whose session has passed its absolute expiry (D-61). Revoked tokens are kept until then, because reuse detection needs them.
+- **Why:** The table stays bounded (at most one working day of rotations per session) without a scheduler or a new dependency.
+- **Alternatives:** A scheduled job with `@nestjs/schedule` (a dependency for one query); never delete (the table grows forever); delete revoked tokens at once (reuse of an old token would no longer be detected).
+- **Trade-off:** If nobody logs in, old rows stay until the next login. Harmless: they are expired and hashed.
+
+## D-72: One users module owns user data
+- **Decision:** Spec 3 adds a `UsersModule` with a `UsersService` (for example `findById`, `findByEmail`) and exports only the service. Other modules, `auth` first, read and change users through it and no longer register the `User` entity themselves. The seed stays the one exception, because it writes the initial rows of every table.
+- **Why:** Today `AuthModule` reads the `users` table directly. Spec 4 adds user management (disable, role change, delete, token revocation); if both modules touched the table, the rules for a user would be split across two places. A comparable larger codebase that let this happen ended up with two user services in two modules.
+- **Alternatives:** Keep direct repository access in each module (fewer files now, rules drift apart later); a shared database library for all entities (suits several services sharing one database; we have one service).
+- **Trade-off:** One more module and service before spec 3's own features.
+
+## D-73: Backend modules get subfolders when they grow
+- **Decision:** A backend module stays flat while it is small. Once it has more than ten source files, its files go into subfolders by kind: `controllers/`, `services/`, `guards/`, `decorators/`, `dto/`, `entities/`. The module file stays at the module root. Spec 3 moves `auth/` (13 files after spec 2) and records the rule in `backend.md`.
+- **Why:** In a flat folder of a dozen files, guards, services and DTOs are hard to tell apart at a glance; grouping by kind is the usual NestJS layout in larger projects. A fixed threshold avoids folders holding a single file in small modules.
+- **Alternatives:** Subfolders in every module from the start (empty or one-file folders, extra path depth for little gain); stay flat everywhere (fine today, harder to scan as `auth` gains authorization).
+- **Trade-off:** Moving files changes import paths; done in one commit in spec 3 so the diff is only moves.
+
+## D-74: No barrel files in the backend either
+- **Decision:** Backend code imports the file that defines what it uses, as in the frontend (D-50). Modules have no `index.ts` that re-exports their contents. What a module shares with others is stated by its NestJS `exports`.
+- **Why:** One rule for the whole project. NestJS modules already declare their public providers, and with ESM `.js` import paths a barrel adds a file per module and makes import cycles easier to create.
+- **Alternatives:** An `index.ts` per backend module listing what others may import (a clear public surface, used in a comparable larger codebase; the bundle-size reason behind D-50 does not apply on the server).
+- **Trade-off:** Nothing stops a module from importing another module's internal file; reviews catch it.

@@ -151,15 +151,15 @@ describe('Seed: users across restarts (e2e)', { timeout: 30_000 }, () => {
     }
   });
 
-  it('AC-8: the built app refuses an 11-character seed password, naming the variable only', async () => {
+  it('AC-3 (spec 2): the built app refuses a 14-character seed password, naming the variable only', async () => {
     const env = await tempDbEnv();
     const { exitCode, output } = await runBuiltApp(
-      { ...env, ...testPasswords, SEED_VIEWER_PASSWORD: 'elevenchars' },
+      { ...env, ...testPasswords, SEED_VIEWER_PASSWORD: 'fourteen-chars' },
       15_000,
       STARTED,
     );
     expect(exitCode).not.toBe(0);
     expect(output).toContain('SEED_VIEWER_PASSWORD');
-    expect(output).not.toContain('elevenchars');
+    expect(output).not.toContain('fourteen-chars');
   });
 });

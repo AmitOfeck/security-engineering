@@ -1,5 +1,7 @@
+import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
+import type { Environment } from './config/environment.js';
 
 /** Largest accepted JSON body (D-27). The biggest real request is under 1 kB. */
 export const JSON_BODY_LIMIT = '10kb';
@@ -35,6 +37,10 @@ export function configureApp(app: NestExpressApplication): void {
   app.use(helmet());
   // API responses hold sensitive data; browsers and proxies must not store them.
   app.use(noStore);
+  // Rejects cross-site state-changing requests (Fetch Metadata, with an
+  // Origin/Host fallback). The refresh cookie is already SameSite=Strict;
+  // this is the second check OWASP and ASVS 3.5.1 ask for (D-67).
+  app.enableCsrfProtection();
   // CORS stays disabled: the frontend reaches the API from the same origin (D-10).
   // After the header middleware, so parser errors carry the headers too.
   app.useBodyParser('json', {
@@ -42,4 +48,15 @@ export function configureApp(app: NestExpressApplication): void {
     reviver: rejectPrototypeKeys,
   });
   app.setGlobalPrefix('api');
+  // Client IPs feed rate limits and security logs. Only a configured proxy
+  // may supply them through X-Forwarded-For; never every proxy (D-69).
+  const trustProxy = app
+    .get<ConfigService<Environment, true>>(ConfigService)
+    .get('TRUST_PROXY', { infer: true });
+  if (trustProxy) {
+    app.set(
+      'trust proxy',
+      trustProxy === 'loopback' ? 'loopback' : Number(trustProxy),
+    );
+  }
 }

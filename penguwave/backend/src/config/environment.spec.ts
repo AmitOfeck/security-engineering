@@ -1,7 +1,16 @@
-import { validateEnvironment } from './environment.js';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { KNOWN_VARIABLES, validateEnvironment } from './environment.js';
 
-const sqlite = { DB_TYPE: 'sqlite', DB_PATH: 'data/test.sqlite' };
+// 32 bytes, base64. A test-only value, never used to sign anything real.
+const secret = Buffer.alloc(32, 7).toString('base64');
+const sqlite = {
+  DB_TYPE: 'sqlite',
+  DB_PATH: 'data/test.sqlite',
+  JWT_SECRET: secret,
+};
 const postgres = {
+  JWT_SECRET: secret,
   DB_TYPE: 'postgres',
   DB_HOST: 'localhost',
   DB_PORT: '5432',
@@ -71,8 +80,8 @@ describe('validateEnvironment', () => {
     expect(errorOf({ DB_TYPE: 'sqlite', DB_PATH: '' })).toContain('DB_PATH');
   });
 
-  it('AC-8: rejects seed passwords of 11 and 129 characters without printing them', () => {
-    const short = 'a'.repeat(11);
+  it('AC-3: rejects seed passwords of 14 and 129 characters without printing them', () => {
+    const short = 'a'.repeat(14);
     const long = 'b'.repeat(129);
     for (const value of [short, long]) {
       const message = errorOf({ ...sqlite, SEED_ADMIN_PASSWORD: value });
@@ -81,12 +90,69 @@ describe('validateEnvironment', () => {
     }
   });
 
-  it('AC-8: accepts seed passwords of 12 and 128 characters', () => {
+  it('AC-3: accepts seed passwords of 15 and 128 characters', () => {
     expect(() =>
-      validateEnvironment({ ...sqlite, SEED_VIEWER_PASSWORD: 'c'.repeat(12) }),
+      validateEnvironment({ ...sqlite, SEED_VIEWER_PASSWORD: 'c'.repeat(15) }),
     ).not.toThrow();
     expect(() =>
       validateEnvironment({ ...sqlite, SEED_VIEWER_PASSWORD: 'd'.repeat(128) }),
     ).not.toThrow();
+  });
+
+  describe('JWT_SECRET', () => {
+    it('AC-1: is required', () => {
+      const { JWT_SECRET: _omitted, ...rest } = sqlite;
+      expect(errorOf(rest)).toContain('JWT_SECRET');
+      expect(errorOf({ ...rest, JWT_SECRET: '' })).toContain('JWT_SECRET');
+    });
+
+    it('AC-1: rejects a value that is not base64, without printing it', () => {
+      const value = 'not base64 at all, a passphrase!';
+      const message = errorOf({ ...sqlite, JWT_SECRET: value });
+      expect(message).toContain('JWT_SECRET');
+      expect(message).not.toContain(value);
+    });
+
+    it('AC-1: rejects a key shorter than 32 bytes, without printing it', () => {
+      const value = Buffer.alloc(31, 1).toString('base64');
+      const message = errorOf({ ...sqlite, JWT_SECRET: value });
+      expect(message).toContain('JWT_SECRET');
+      expect(message).not.toContain(value);
+    });
+
+    it('AC-1: accepts a 32-byte key', () => {
+      expect(validateEnvironment(sqlite).JWT_SECRET).toBe(secret);
+    });
+  });
+
+  describe('TRUST_PROXY', () => {
+    it.each(['true', '*', '0', '6', 'yes', '10.0.0.1'])(
+      'AC-2: rejects %s',
+      (value) => {
+        expect(errorOf({ ...sqlite, TRUST_PROXY: value })).toContain(
+          'TRUST_PROXY',
+        );
+      },
+    );
+
+    it.each(['loopback', '1', '5'])('AC-2: accepts %s', (value) => {
+      expect(
+        validateEnvironment({ ...sqlite, TRUST_PROXY: value }).TRUST_PROXY,
+      ).toBe(value);
+    });
+
+    it('AC-2: is optional', () => {
+      expect(validateEnvironment(sqlite).TRUST_PROXY).toBeUndefined();
+    });
+  });
+
+  it('AC-4: .env.example lists every variable the backend reads', () => {
+    const example = readFileSync(
+      join(import.meta.dirname, '..', '..', '.env.example'),
+      'utf8',
+    );
+    for (const name of KNOWN_VARIABLES) {
+      expect(example).toMatch(new RegExp(`^#? ?${name}=`, 'm'));
+    }
   });
 });

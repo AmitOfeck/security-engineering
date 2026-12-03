@@ -5,10 +5,13 @@ import {
   IsInt,
   IsNotEmpty,
   IsOptional,
+  IsBase64,
   IsString,
   Length,
+  Matches,
   Max,
   Min,
+  ValidateBy,
   ValidateIf,
   validateSync,
 } from 'class-validator';
@@ -16,7 +19,7 @@ import {
 const DB_TYPES = ['sqlite', 'postgres'] as const;
 export type DbType = (typeof DB_TYPES)[number];
 
-const KNOWN_VARIABLES = new Set([
+export const KNOWN_VARIABLES = new Set([
   'PORT',
   'DB_TYPE',
   'DB_PATH',
@@ -30,7 +33,26 @@ const KNOWN_VARIABLES = new Set([
   'SEED_ANALYST_PASSWORD',
   'SEED_VIEWER_PASSWORD',
   'SEED_DISABLED_PASSWORD',
+  'JWT_SECRET',
+  'TRUST_PROXY',
 ]);
+
+/** Smallest accepted signing key for HS256 (RFC 8725 §3.5, D-3). */
+export const MIN_JWT_SECRET_BYTES = 32;
+
+/** A base64 value that decodes to at least `bytes` bytes. */
+function DecodesToAtLeast(bytes: number) {
+  return ValidateBy({
+    name: 'decodesToAtLeast',
+    validator: {
+      validate: (value: unknown) =>
+        typeof value === 'string' &&
+        Buffer.from(value, 'base64').length >= bytes,
+      defaultMessage: (args) =>
+        `${args?.property} must decode to at least ${bytes} random bytes`,
+    },
+  });
+}
 
 const isSqlite = (env: Environment) => env.DB_TYPE === 'sqlite';
 const isPostgres = (env: Environment) => env.DB_TYPE === 'postgres';
@@ -85,26 +107,39 @@ export class Environment {
   SEED_EVENTS_FILE: string = '../frontend/data/mock_events.json';
 
   // Seed passwords are optional here: the seed requires one only when it
-  // creates that user (D-26). When present they must meet D-17.
+  // creates that user (D-26). When present they must be 15-128 characters (D-17, D-60).
   @IsOptional()
   @IsString()
-  @Length(12, 128)
+  @Length(15, 128)
   SEED_ADMIN_PASSWORD?: string;
 
   @IsOptional()
   @IsString()
-  @Length(12, 128)
+  @Length(15, 128)
   SEED_ANALYST_PASSWORD?: string;
 
   @IsOptional()
   @IsString()
-  @Length(12, 128)
+  @Length(15, 128)
   SEED_VIEWER_PASSWORD?: string;
 
   @IsOptional()
   @IsString()
-  @Length(12, 128)
+  @Length(15, 128)
   SEED_DISABLED_PASSWORD?: string;
+
+  // Signs access tokens (D-3, D-68). Generate with `openssl rand -base64 32`.
+  @IsString()
+  @IsBase64()
+  @DecodesToAtLeast(MIN_JWT_SECRET_BYTES)
+  JWT_SECRET: string;
+
+  // Which proxy may set the client address (D-69). Never "trust everything".
+  @IsOptional()
+  @Matches(/^(loopback|[1-5])$/, {
+    message: 'TRUST_PROXY must be "loopback" or a hop count from 1 to 5',
+  })
+  TRUST_PROXY?: string;
 }
 
 /**
