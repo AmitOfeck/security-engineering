@@ -282,7 +282,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Trade-off:** Specs 2 to 4 may still move items between specs (as D-22 to D-33 did), so a 5a change may need a small adjustment in 5b. Two frontend specs instead of one.
 
 ## D-39: A small base component library with variants and design tokens
-- **Decision:** Shared UI pieces live in `frontend/src/components/ui/` as a small base component library. Each component has typed variants (for example `Button` with `variant: 'primary' | 'secondary' | 'danger'` and `size`), and all colors, spacing, radii and font sizes come from design tokens. The first set is only what the required pages need: `Button`, `TextField`, `Select`, `Badge` (event severity), `Table`, `ConfirmDialog`, and loading, error and empty states. A component is added when a page needs it, not in advance. Built in 5a; the pages are rebuilt on top of it in 5b, together with the switch to the API, rather than refactored twice.
+- **Decision:** Shared UI pieces live in `frontend/src/components/ui/` as a small base component library. Each component has typed variants (for example `Button` with `variant: 'primary' | 'secondary' | 'danger'` and `size`), and all colors, spacing, radii and font sizes come from design tokens. The first set is only what the required pages need: `Button`, `TextField`, `Select`, `Badge` (event severity), `Table`, `ConfirmDialog`, and loading, error and empty states. A component is added when a page needs it, not in advance. Built in 5a; the pages are rebuilt on top of it in 5b, together with the switch to the API, rather than refactored twice. *(Amended by D-47: pages switch to each component in 5a; `ConfirmDialog` and the loading and error states move to 5b.)*
 - **Why:** Several required fixes are really missing building blocks: delete as a button (K19), confirmation before destructive actions (K14), labelled fields and password inputs (K2, `frontend.md`), loading, error and empty states (F10), colored severity (F2). Building each once, correctly, means every page gets them right and a reviewer checks the rule in one place. Tokens replace the hard-coded colors in the "intentionally basic" stylesheet. Because the library serves required items, it is not an extra under B-8.2, and its size stays bounded by A-0.5.
 - **Alternatives:** Fix each page in place without shared components (fewer files, but the same fix repeated and easy to miss on the next page); a full design system with many components built ahead of use (over-engineered for four pages).
 - **Trade-off:** One more folder and a few small files before the pages benefit. Pages rebuilt in 5b change more lines at once, so K fixes made in 5a stay in their own commits first.
@@ -322,3 +322,27 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** D-1 requires checking, not assuming, that the code runs on Postgres by configuration alone. A container needs nothing installed or changed on the machine beyond Docker, and a reviewer can repeat it with one command. The app and the default run stay on SQLite.
 - **Alternatives:** A local Postgres installation (changes the developer's own database setup); skipping the check and stating it is unverified.
 - **Trade-off:** Needs Docker for this optional check. The tests that restart the built app as a separate process still use SQLite files, so startup and restart behaviour is verified on SQLite only.
+
+## D-46: Spec 5a fixes every known issue that needs no API
+- **Decision:** Spec 5a fixes the required K4, K5, K8, K16, K18, K19 and K20, plus K2 (no password column, masked password field), K22 (lint error), K23 (strict unused-code checks), K28 (contrast) and K32 (export download). Each fix is its own commit. K1, K10 and K14 stay in 5b.
+- **Why:** None of these needs the backend, and each makes the app safer or the build honest now. K22 and K23 must come first, because `frontend.md` requires lint and build to pass before every commit. K1 and K10 remove the hard-coded users and the `password` field, which 5b replaces with API data anyway. Removing them in 5a would split K10 across two specs.
+- **Alternatives:** Only the required list (K2, K28 and K32 would wait for no reason); also K1, part of K10 and the K14 confirmation on the mock users page (more commits in 5a, and K10 and K14 split across two specs).
+- **Trade-off:** The hard-coded sample passwords stay in the source until 5b. The app is not deployed in between, and the passwords are already public in the starter repository.
+
+## D-47: Pages switch to each base component as soon as it is built
+- **Decision:** In spec 5a, each base component is built and the current pages switch to it in the same commit. Spec 5b then changes the data source, not the markup. The 5a set is `Button`, `TextField`, `Select`, `Badge`, `Table` and `EmptyState`. `ConfirmDialog` and the loading and error states are built in 5b, the first spec that uses them. Amends D-39, which planned to build all of them in 5a and rebuild the pages in 5b.
+- **Why:** `frontend.md` says a component joins the library when a page needs it. A component with no consumer cannot be checked in the running app, and can drift from what the pages need. Moving the pages now also fixes most of K24 (inline styles) and K25 (unlabelled fields) in 5a.
+- **Alternatives:** Keep D-39 as written: build every component in 5a and leave the pages until 5b (the components sit unused for three specs).
+- **Trade-off:** The mock pages are restyled in 5a and get their data logic replaced in 5b, so the same files change twice. The second change is about data, not markup, so the overlap is small.
+
+## D-48: Design tokens keep the current look and fix only failing contrast
+- **Decision:** `tokens.css` turns the colors, spacing, radii and font sizes already in `App.css` into custom properties. Only colors that fail WCAG AA contrast (4.5:1 for normal text) change: the orange severity color and the `#999` grey text (K28).
+- **Why:** The fixes and components are the point of 5a; a visual redesign is not required and costs design time (A-0.5). Contrast failures are an accessibility bug, so they are fixed.
+- **Alternatives:** A new palette and spacing scale for a security operations tool (looks better, but is a separate design project).
+- **Trade-off:** The app keeps its "intentionally basic" look. A later redesign only needs to change the token values.
+
+## D-49: Frontend test tools: Vitest, React Testing Library, user-event, jest-dom, jsdom
+- **Decision:** The frontend's dev dependencies gain `vitest`, `@testing-library/react`, `@testing-library/user-event`, `@testing-library/jest-dom` and `jsdom`, with an `npm test` script.
+- **Why:** D-41 replaces Storybook with component tests, and `frontend.md` requires tests for variants, accessible role and label, and keyboard use. Vitest matches the backend (D-36). `user-event` sends real key presses, which keyboard tests need. `jest-dom` gives readable checks such as `toHaveAccessibleName`.
+- **Alternatives:** Without `user-event` and `jest-dom` (two fewer packages, but keyboard tests would fire synthetic events and checks would be harder to read); `happy-dom` instead of `jsdom` (faster, but less complete).
+- **Trade-off:** Five dev dependencies. None of them reaches the production bundle.

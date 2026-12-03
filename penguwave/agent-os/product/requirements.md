@@ -126,8 +126,21 @@ Found by our own review of the provided code; the assignment does not list them 
 | K19 | Delete is an `<a href="#">` link rather than a button | `frontend/src/pages/UsersPage.tsx` |
 | K20 | User id inserted into the request path without encoding | `frontend/src/api.ts` |
 | K21 | No logout control anywhere in the UI | `frontend/src/components/Navbar.tsx` |
+| K22 | `npm run lint` fails: `setState` called inside an effect | `frontend/src/App.tsx` |
+| K23 | `noUnusedLocals` and `noUnusedParameters` turned off | `frontend/tsconfig.app.json` |
+| K24 | Inline styles with hard-coded colors and pixel sizes | `frontend/src/pages/*`, `frontend/src/components/*` |
+| K25 | Labels not linked to their inputs; search box and severity filter have no label | `frontend/src/pages/*`, `frontend/src/components/LoginModal.tsx` |
+| K26 | Event rows open only by mouse, not by keyboard | `frontend/src/pages/EventsPage.tsx` |
+| K27 | Login modal is a plain `div`: no dialog role, Escape key or focus handling; close button has no accessible name | `frontend/src/components/LoginModal.tsx` |
+| K28 | Text contrast below WCAG AA (orange severity, `#999` grey) | `frontend/src/pages/*`, `frontend/src/App.css` |
+| K29 | API functions return untyped JSON; `role` and `status` typed as `string` | `frontend/src/api.ts`, `frontend/src/types.ts` |
+| K30 | Events page longer than one screen; detail view not its own component | `frontend/src/pages/EventsPage.tsx` |
+| K31 | Active nav link computed by hand, without `aria-current` | `frontend/src/components/Navbar.tsx` |
+| K32 | Export revokes the download URL immediately after `click()` | `frontend/src/pages/EventsPage.tsx` |
+| K33 | No Content Security Policy for the frontend | deployment (`frontend/index.html`, reverse proxy) |
+| K34 | No Node.js version declared; Vite 7 needs 22.12 or later | `frontend/package.json` |
 
-Spec 5a starts with a second, systematic review of the frontend against `agent-os/standards/frontend.md` (bugs, security and bad patterns, as B-8.1 asks). New findings continue from K22 (D-34).
+Spec 5a starts with a second, systematic review of the frontend against `agent-os/standards/frontend.md` (bugs, security and bad patterns, as B-8.1 asks). New findings continue from K22 (D-34). That review found K22 to K34; which spec fixes each is in the spec 5a shape.
 
 The stylesheet is marked "intentionally basic styling", which suggests styling improvements are welcome under B-8.2.
 
@@ -141,4 +154,4 @@ Not defined anywhere; decided by us and recorded in `agent-os/product/decisions.
 - **G5** Only one paragraph of the email is known (the repository link). If the email contains anything else (deadline, contact, submission rules), add it under source **E**.
 
 ## Decisions
-All open decisions are resolved. See `agent-os/product/decisions.md` (D-1 to D-45).
+All open decisions are resolved. See `agent-os/product/decisions.md` (D-1 to D-49).

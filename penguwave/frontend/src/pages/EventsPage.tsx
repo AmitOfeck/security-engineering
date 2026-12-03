@@ -1,6 +1,19 @@
 import { useState } from "react";
 import mockEvents from "../../data/mock_events.json";
 import { SecurityEvent } from "../types";
+import { Button } from "../components/ui/Button";
+import { TextField } from "../components/ui/TextField";
+import { Select } from "../components/ui/Select";
+import { Badge, type BadgeTone } from "../components/ui/Badge";
+import { Table } from "../components/ui/Table";
+import { EmptyState } from "../components/ui/EmptyState";
+import styles from "./EventsPage.module.css";
+
+const severityTone: Record<SecurityEvent["severity"], BadgeTone> = {
+  HIGH: "high",
+  MEDIUM: "medium",
+  LOW: "low",
+};
 
 export default function EventsPage() {
   const [search, setSearch] = useState("");
@@ -18,48 +31,41 @@ export default function EventsPage() {
     return matchesSearch && matchesSeverity;
   });
 
-  const severityColor = (s: string) => {
-    if (s === "HIGH") return "red";
-    if (s === "MEDIUM") return "orange";
-    return "green";
-  };
-
   return (
     <div className="page-container">
       <h1>Security Events</h1>
 
-      <div style={{ marginBottom: 16, display: "flex", gap: 12, alignItems: "center" }}>
-        <input
-          type="text"
+      <div className={styles.toolbar}>
+        <TextField
+          label="Search events"
+          hideLabel
+          type="search"
           placeholder="Search events..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          style={{ width: "100%", maxWidth: 400 }}
+          className={styles.search}
         />
-        <select
+        <Select
+          label="Severity"
+          hideLabel
           value={severityFilter}
           onChange={(e) => setSeverityFilter(e.target.value)}
-          style={{ width: 140 }}
+          className={styles.severity}
         >
           <option value="ALL">All Severities</option>
           <option value="HIGH">High</option>
           <option value="MEDIUM">Medium</option>
           <option value="LOW">Low</option>
-        </select>
+        </Select>
       </div>
 
       {search && (
         <p>
-          <span
-            dangerouslySetInnerHTML={{
-              __html: "Showing results for: <strong>" + search + "</strong>",
-            }}
-          />
-          {" "}({filtered.length} events)
+          Showing results for: <strong>{search}</strong> ({filtered.length} events)
         </p>
       )}
 
-      <table>
+      <Table caption="Security events" hideCaption>
         <thead>
           <tr>
             <th>Severity</th>
@@ -74,30 +80,31 @@ export default function EventsPage() {
             <tr
               key={event.id}
               onClick={() => setSelectedEvent(event)}
-              style={{ cursor: "pointer" }}
+              className={styles.clickableRow}
             >
-              <td style={{ color: severityColor(event.severity), fontWeight: 600 }}>
-                {event.severity}
+              <td>
+                <Badge tone={severityTone[event.severity]}>{event.severity}</Badge>
               </td>
               <td>{event.title}</td>
-              <td style={{ fontFamily: "monospace", fontSize: 13 }}>
+              <td className={styles.mono}>
                 {event.assetHostname}
               </td>
-              <td style={{ fontFamily: "monospace", fontSize: 13 }}>
+              <td className={styles.mono}>
                 {event.sourceIp}
               </td>
-              <td style={{ fontSize: 13 }}>
+              <td>
                 {new Date(event.timestamp).toLocaleString()}
               </td>
             </tr>
           ))}
         </tbody>
-      </table>
+      </Table>
 
-      {filtered.length === 0 && <p style={{ color: "#999" }}>No events found.</p>}
+      {filtered.length === 0 && <EmptyState>No events found.</EmptyState>}
 
-      <div style={{ marginTop: 12 }}>
-        <button
+      <div className={styles.actions}>
+        <Button
+          size="sm"
           onClick={() => {
             const blob = new Blob([JSON.stringify(filtered, null, 2)], { type: "application/json" });
             const url = URL.createObjectURL(blob);
@@ -105,38 +112,32 @@ export default function EventsPage() {
             a.href = url;
             a.download = "penguwave_events_export.json";
             a.click();
-            URL.revokeObjectURL(url);
+            // Revoke after the click has been handled, or the download can fail
+            setTimeout(() => URL.revokeObjectURL(url), 0);
           }}
-          style={{ fontSize: 13 }}
         >
           Export Events (JSON)
-        </button>
+        </Button>
       </div>
 
       {/* Inline event detail */}
       {selectedEvent && (
         <div className="event-detail">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div className={styles.detailHeader}>
             <h2>{selectedEvent.title}</h2>
-            <button onClick={() => setSelectedEvent(null)} style={{ cursor: "pointer" }}>
+            <Button size="sm" onClick={() => setSelectedEvent(null)}>
               Close
-            </button>
+            </Button>
           </div>
           <p>
             <strong>Severity:</strong>{" "}
-            <span style={{ color: severityColor(selectedEvent.severity) }}>
-              {selectedEvent.severity}
-            </span>
+            <Badge tone={severityTone[selectedEvent.severity]}>{selectedEvent.severity}</Badge>
           </p>
           <p>
             <strong>Description:</strong>
           </p>
-          {/* render rich text descriptions */}
-          <div
-            ref={(el) => {
-              if (el) el.innerHTML = selectedEvent.description;
-            }}
-          />
+          {/* Plain text only: event text often quotes attacker content (D-18) */}
+          <p className="event-description">{selectedEvent.description}</p>
           <p>
             <strong>Asset:</strong> {selectedEvent.assetHostname} ({selectedEvent.assetIp})
           </p>

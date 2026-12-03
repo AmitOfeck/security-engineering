@@ -19,5 +19,9 @@ export default defineConfig([
       ecmaVersion: 2020,
       globals: globals.browser,
     },
+    rules: {
+      // frontend.md: no console output in committed code; it once leaked passwords (K8)
+      'no-console': 'error',
+    },
   },
 ])

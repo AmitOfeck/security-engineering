@@ -1,0 +1,25 @@
+.badge {
+  font-weight: var(--font-weight-semibold);
+}
+
+.high {
+  color: var(--color-severity-high);
+}
+
+.medium {
+  color: var(--color-severity-medium);
+}
+
+.low {
+  color: var(--color-severity-low);
+}
+
+.success {
+  color: var(--color-success);
+  font-weight: normal;
+}
+
+.neutral {
+  color: var(--color-text-muted);
+  font-weight: normal;
+}
