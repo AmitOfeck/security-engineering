@@ -505,3 +505,21 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** The table stays bounded (at most one working day of rotations per session) without a scheduler or a new dependency.
 - **Alternatives:** A scheduled job with `@nestjs/schedule` (a dependency for one query); never delete (the table grows forever); delete revoked tokens at once (reuse of an old token would no longer be detected).
 - **Trade-off:** If nobody logs in, old rows stay until the next login. Harmless: they are expired and hashed.
+
+## D-72: One users module owns user data
+- **Decision:** Spec 3 adds a `UsersModule` with a `UsersService` (for example `findById`, `findByEmail`) and exports only the service. Other modules, `auth` first, read and change users through it and no longer register the `User` entity themselves. The seed stays the one exception, because it writes the initial rows of every table.
+- **Why:** Today `AuthModule` reads the `users` table directly. Spec 4 adds user management (disable, role change, delete, token revocation); if both modules touched the table, the rules for a user would be split across two places. A comparable larger codebase that let this happen ended up with two user services in two modules.
+- **Alternatives:** Keep direct repository access in each module (fewer files now, rules drift apart later); a shared database library for all entities (suits several services sharing one database; we have one service).
+- **Trade-off:** One more module and service before spec 3's own features.
+
+## D-73: Backend modules get subfolders when they grow
+- **Decision:** A backend module stays flat while it is small. Once it has more than ten source files, its files go into subfolders by kind: `controllers/`, `services/`, `guards/`, `decorators/`, `dto/`, `entities/`. The module file stays at the module root. Spec 3 moves `auth/` (13 files after spec 2) and records the rule in `backend.md`.
+- **Why:** In a flat folder of a dozen files, guards, services and DTOs are hard to tell apart at a glance; grouping by kind is the usual NestJS layout in larger projects. A fixed threshold avoids folders holding a single file in small modules.
+- **Alternatives:** Subfolders in every module from the start (empty or one-file folders, extra path depth for little gain); stay flat everywhere (fine today, harder to scan as `auth` gains authorization).
+- **Trade-off:** Moving files changes import paths; done in one commit in spec 3 so the diff is only moves.
+
+## D-74: No barrel files in the backend either
+- **Decision:** Backend code imports the file that defines what it uses, as in the frontend (D-50). Modules have no `index.ts` that re-exports their contents. What a module shares with others is stated by its NestJS `exports`.
+- **Why:** One rule for the whole project. NestJS modules already declare their public providers, and with ESM `.js` import paths a barrel adds a file per module and makes import cycles easier to create.
+- **Alternatives:** An `index.ts` per backend module listing what others may import (a clear public surface, used in a comparable larger codebase; the bundle-size reason behind D-50 does not apply on the server).
+- **Trade-off:** Nothing stops a module from importing another module's internal file; reviews catch it.
