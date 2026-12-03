@@ -30,4 +30,14 @@ describe("EventsPage", () => {
     expect(screen.getByText(payload, { selector: ".event-description" })).toBeInTheDocument();
     expect(container.querySelector("img")).toBeNull();
   });
+
+  it("AC-3: renders the search term as text", async () => {
+    const { container } = render(<EventsPage />);
+    await userEvent.type(screen.getByPlaceholderText("Search events..."), "<b>x</b>");
+
+    expect(screen.getByText(/Showing results for:/)).toHaveTextContent(
+      "Showing results for: <b>x</b> (0 events)"
+    );
+    expect(container.querySelector("b")).toBeNull();
+  });
 });
