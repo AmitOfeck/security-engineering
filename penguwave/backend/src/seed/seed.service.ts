@@ -9,11 +9,57 @@ import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { DataSource, type EntityManager, In } from 'typeorm';
 import type { Environment } from '../config/environment.js';
+import { hashPassword } from '../auth/password.js';
 import { EventTag } from '../events/event-tag.entity.js';
 import { SecurityEvent } from '../events/event.entity.js';
 import { ROLE_PERMISSIONS } from '../users/permissions.js';
 import { RolePermission } from '../users/role-permission.entity.js';
+import { type Role, User, type UserStatus } from '../users/user.entity.js';
 import { SeedEventDto } from './seed-event.dto.js';
+
+type PasswordVariable =
+  | 'SEED_ADMIN_PASSWORD'
+  | 'SEED_ANALYST_PASSWORD'
+  | 'SEED_VIEWER_PASSWORD'
+  | 'SEED_DISABLED_PASSWORD';
+
+/** The seed users of D-19. Ids match the owners in the mock events (D-5). */
+const SEED_USERS: {
+  id: string;
+  email: string;
+  role: Role;
+  status: UserStatus;
+  passwordVariable: PasswordVariable;
+}[] = [
+  {
+    id: 'usr-001',
+    email: 'admin@penguwave.io',
+    role: 'admin',
+    status: 'active',
+    passwordVariable: 'SEED_ADMIN_PASSWORD',
+  },
+  {
+    id: 'usr-002',
+    email: 'analyst@penguwave.io',
+    role: 'analyst',
+    status: 'active',
+    passwordVariable: 'SEED_ANALYST_PASSWORD',
+  },
+  {
+    id: 'usr-003',
+    email: 'viewer@penguwave.io',
+    role: 'viewer',
+    status: 'active',
+    passwordVariable: 'SEED_VIEWER_PASSWORD',
+  },
+  {
+    id: 'usr-004',
+    email: 'disabled@penguwave.io',
+    role: 'analyst',
+    status: 'disabled',
+    passwordVariable: 'SEED_DISABLED_PASSWORD',
+  },
+];
 
 /**
  * Seeds the database on every start, after migrations (D-31). Insert-only: it
@@ -38,12 +84,44 @@ export class SeedService implements OnApplicationBootstrap {
     await this.dataSource.transaction(async (manager) => {
       const permissions = await seedPermissions(manager);
       const added = await seedEvents(manager, events);
+      const users = await this.seedUsers(manager);
       this.logger.log({
         seed: 'done',
         permissionsAdded: permissions,
         eventsAdded: added,
+        usersAdded: users,
       });
     });
+  }
+
+  /**
+   * Creates missing seed users. A password is required only for a user that
+   * is created now (D-26); its length was already checked with the rest of
+   * the configuration (D-17, D-32). Existing users are never changed.
+   */
+  private async seedUsers(manager: EntityManager): Promise<number> {
+    const repo = manager.getRepository(User);
+    let added = 0;
+    for (const { passwordVariable, ...user } of SEED_USERS) {
+      if (await repo.existsBy({ id: user.id })) {
+        continue;
+      }
+      const password = this.config.get(passwordVariable, { infer: true });
+      if (!password) {
+        throw new Error(
+          `${passwordVariable} is required to create seed user ${user.id}`,
+        );
+      }
+      const now = new Date().toISOString();
+      await repo.insert({
+        ...user,
+        passwordHash: await hashPassword(password),
+        createdAt: now,
+        updatedAt: now,
+      });
+      added++;
+    }
+    return added;
   }
 }
 

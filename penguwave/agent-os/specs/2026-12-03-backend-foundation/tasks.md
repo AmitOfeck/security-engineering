@@ -65,7 +65,7 @@ One task = one commit. After every task the backend builds and starts, and `npm 
   Verify: e2e — 50 events, 151 tag rows, expected permission rows; second start adds nothing; one test per invalid-record case (bad severity, unknown key, invalid IP, invalid tag, missing field) fails startup and writes no event; stored timestamps match the format.
   Commit: `feat: seed role permissions and validated events`
 
-- [ ] **T10: Seed users with argon2id**
+- [x] **T10: Seed users with argon2id**
   The four D-19 users, created only if missing; password required only on creation, 12-128 characters; argon2id hash.
   Dependency: `argon2`.
   ACs: AC-4 (users), AC-5, AC-6, AC-7, AC-8, AC-9.
