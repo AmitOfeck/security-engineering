@@ -19,9 +19,15 @@ The API we implement. Based on the provided contract (`frontend/docs/api_contrac
 | 401 | Not authenticated (missing, invalid or expired token) | C |
 | 403 | Authenticated but not permitted | C |
 | 404 | Resource not found, or not visible to this user | C, **Δ** D-5 |
+| 413 | Request body too large (limit 10 kB) | **Δ** D-27 |
 | 409 | Conflict: duplicate email, or would remove the last active admin | **Δ** D-14 |
 | 429 | Too many requests (rate limit on auth endpoints) | **Δ** D-14 |
 | 500 | Server error; no internal details in the body | C |
+
+## Health
+
+### `GET /api/health` — public (**Δ** new endpoint, D-25)
+- **200:** `{ "status": "ok" }`. No version, database or environment details.
 
 ## Authentication
 
@@ -45,10 +51,12 @@ The API we implement. Based on the provided contract (`frontend/docs/api_contrac
 ## Events
 All event endpoints require authentication. Visibility: `events:read:all` sees every event; `events:read:own` sees only events whose owner is the caller (D-5, D-6).
 
+Timestamps are ISO-8601 UTC strings with milliseconds, e.g. `2025-02-18T14:32:01.000Z` (D-28).
+
 Event shape (contract): `{ "id", "timestamp", "severity", "title", "description", "assetHostname", "assetIp", "sourceIp", "tags" }`. The owner id is not returned (D-13).
 
 ### `GET /api/events`
-- **Query (optional, **Δ** D-11):** `severity` ∈ `HIGH|MEDIUM|LOW`; `search` (max 200 chars, matches title, description, asset hostname); `page` ≥ 1; `pageSize` 1-100.
+- **Query (optional, **Δ** D-11):** `severity` ∈ `HIGH|MEDIUM|LOW`; `search` (max 200 chars, matches title, description, asset hostname); `page` ≥ 1; `pageSize` 1-100; `tag` (one tag, exact match, **Δ** D-29).
 - **200:** array of events visible to the caller, newest first (D-11). With `page`/`pageSize`, the response is `{ "items": [...], "total": n, "page": p, "pageSize": s }` (**Δ** D-11; pagination is optional in the contract, C-4.4).
 - **400:** invalid query parameter.
 

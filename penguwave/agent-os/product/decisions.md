@@ -87,6 +87,7 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
 - **Why:** Three filters do not justify a generic dynamic query layer. The assignment warns against over-engineering. Limits on search length and page size stop a single request from forcing an expensive query. Keeping the plain array as the default stays compatible with the contract.
 - **Alternatives:** A generic filter/sort/paginate builder driven by the request body.
 - **Trade-off:** A new filter requires a small code change.
+- **Amended by D-29:** a `tag` parameter is added to the closed list.
 
 ## D-12: Bonus tasks treated as non-existent
 - **Decision:** No bonus tasks are implemented on the assumption they exist.
@@ -160,3 +161,63 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
 - **Why:** A security tool needs a record of who did what. JSON encoding escapes newlines and control characters, so attacker-controlled strings cannot forge log lines. Standard output is what container platforms collect.
 - **Alternatives:** An append-only audit table in the database; tamper-evident (hash-chained) audit storage.
 - **Trade-off:** Logs are not queryable in the app and not tamper-evident. The README describes shipping them to a central store in production.
+
+## D-22: The seed hashes passwords in spec 1
+- **Decision:** The argon2id hashing function arrives in spec 1, because the seed creates users with passwords. Password verification and the dummy hash (D-17) stay in spec 2.
+- **Why:** A seed that stores users needs hashed passwords from day one; storing plain text even temporarily would contradict D-9 and D-17.
+- **Alternatives:** Seed users only in spec 2 (spec 1 would have no users to show persistence).
+- **Trade-off:** Spec 1 adds the `argon2` dependency one spec early.
+
+## D-23: Each spec adds its own environment variables
+- **Decision:** `backend/.env.example` is created in spec 1 with spec 1's variables. Every later spec adds the variables it introduces. Spec 6 only checks that the file is complete.
+- **Why:** Spec 1 already reads configuration from the environment; the project must be runnable after every spec.
+- **Alternatives:** Write the whole file in spec 6, as the roadmap first said.
+- **Trade-off:** None significant.
+
+## D-24: Node.js 22 LTS
+- **Decision:** The project requires Node.js 22 LTS, declared in `package.json` `engines`. This deviates from the starter README's "Node.js 18+" (R-C2).
+- **Why:** NestJS 11 requires Node.js 20 or later, and Node.js 18 no longer receives security updates.
+- **Alternatives:** An older NestJS version that still supports Node.js 18 (unsupported runtime for a security project).
+- **Trade-off:** A reviewer on Node.js 18 must upgrade; the README states it up front.
+
+## D-25: A public health endpoint is spec 1's only route
+- **Decision:** `GET /api/health` returns `{ "status": "ok" }`, with no version, database or environment details, and is explicitly marked public. The validation pipeline is tested through a controller that exists only in the test code.
+- **Why:** The global pipeline (validation, errors, body limit, headers) needs a route to be tested. A health check is also what a production platform probes.
+- **Alternatives:** No route until spec 2 (the pipeline would ship untested).
+- **Trade-off:** One extra public route, returning nothing sensitive.
+
+## D-26: The seed is insert-only
+- **Decision:** The seed creates missing records and never updates existing ones. A seed user's password is read and checked (12-128 characters, D-17) only when that user is created. If a required password is missing at that moment, startup fails with a clear message.
+- **Why:** Running the seed on every start (D-31) must not reset passwords or undo changes made through the API. The length rule also rejects the leaked sample passwords, which are all shorter than 12 characters (D-9).
+- **Alternatives:** Update existing users from `.env` on every start (silently overwrites admin changes).
+- **Trade-off:** Changing a seed user's password in `.env` after the first start has no effect; delete the local database to reseed.
+
+## D-27: JSON request body limit of 10 kB
+- **Decision:** JSON bodies are limited to 10 kB. Larger bodies get `413 { "error": "Payload too large" }`. 413 is a documented deviation from the contract's status list.
+- **Why:** The largest legitimate body (creating a user) is under 1 kB. A small limit stops memory and parsing abuse before validation runs.
+- **Alternatives:** Express's default of 100 kB; 1 MB.
+- **Trade-off:** Any future endpoint with larger bodies needs its own limit.
+
+## D-28: Timestamps stored as ISO-8601 UTC strings
+- **Decision:** Every timestamp is stored as a string in the exact format of JavaScript's `toISOString()` (`2025-02-18T14:32:01.000Z`). Event timestamps from the mock file are normalized to this format.
+- **Why:** Date column types behave differently in SQLite and Postgres (text versus a native type with time-zone conversion in the driver). One fixed-width UTC string format is identical in both, and string order equals time order, so sorting and comparisons work without conversion (D-1).
+- **Alternatives:** A native timestamp column (driver-dependent time-zone handling); integer epoch milliseconds (not human-readable).
+- **Trade-off:** API responses include milliseconds, unlike the mock data. Still valid ISO-8601.
+
+## D-29: Event tags in a separate table, filterable by tag
+- **Decision:** Tags are stored in an `event_tags (eventId, tag)` table with an index on `tag`. Spec 3 adds an optional `tag` query parameter to `GET /api/events`, filtered with an `EXISTS` subquery so rows are not duplicated and paging stays correct. Tags of a page are loaded with one extra query. This amends D-11's closed list of parameters.
+- **Why:** Filtering by tag is a natural analyst action and falls under "improve the application" (B-8.2). Doing it in SQL needs a relational table: JSON columns would require database-specific functions (breaking D-1) or fragile text matching.
+- **Alternatives:** A JSON column (simplest read, no efficient tag filter); a comma-separated column (breaks on commas).
+- **Trade-off:** One extra table, and one extra query per page to load tags. A small deviation from the contract, which defines no event filters.
+
+## D-30: Security logging through NestJS's built-in JSON logger
+- **Decision:** The app uses NestJS 11's `ConsoleLogger` in JSON mode for all logs. A small security-log service writes D-21's fixed fields through it.
+- **Why:** It produces one JSON line per entry, with escaping, without a new dependency.
+- **Alternatives:** `pino` through `nestjs-pino` (excellent, but an extra dependency for this scale); writing to standard output by hand.
+- **Trade-off:** Fewer features than a dedicated logging library (no log levels per module, no transports). Not needed here.
+
+## D-31: Migrations and seed run on every start
+- **Decision:** On startup the app runs pending migrations, then the insert-only seed (D-26).
+- **Why:** The reviewer runs one command and gets a working system (D-7). Because the seed never overwrites, running it every time is safe.
+- **Alternatives:** Separate manual commands (an extra step for the reviewer).
+- **Trade-off:** In production, migrations would run as a separate deployment step; the README notes this.
