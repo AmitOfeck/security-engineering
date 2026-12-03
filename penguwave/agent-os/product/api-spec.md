@@ -7,7 +7,8 @@ The API we implement. Based on the provided contract (`frontend/docs/api_contrac
 - JSON in and out. Every error body is `{ "error": "<human-readable message>" }` (C-3.3).
 - Unknown body fields are rejected with 400 (D-1).
 - Authentication: `Authorization: Bearer <access token>` on every endpoint except login, refresh and logout, which use the refresh cookie instead (D-3).
-- The refresh cookie is `httpOnly`, `Secure`, `SameSite=Strict`, with path `/api/auth`, so it reaches refresh and logout and nothing else (D-3).
+- The refresh cookie is `__Secure-refresh_token`: `httpOnly`, `Secure`, `SameSite=Strict`, with path `/api/auth`, so it reaches refresh and logout and nothing else (D-3, D-66). A session ends after 1 hour without a refresh or 8 hours after login (D-61).
+- Cross-site state-changing requests are rejected with 403 by an origin check (D-67).
 - Authorization is by permission, not role name (D-6).
 
 ## Status codes
@@ -21,7 +22,7 @@ The API we implement. Based on the provided contract (`frontend/docs/api_contrac
 | 404 | Resource not found, or not visible to this user | C, **Δ** D-5 |
 | 413 | Request body too large (limit 10 kB) | **Δ** D-27 |
 | 409 | Conflict: duplicate email, or would remove the last active admin | **Δ** D-14 |
-| 429 | Too many requests (rate limit on auth endpoints) | **Δ** D-14 |
+| 429 | Too many requests (rate limit on auth endpoints): `{ "error": "Too many requests" }` with `Retry-After` | **Δ** D-14, D-63 |
 | 500 | Server error; no internal details in the body | C |
 
 ## Health
@@ -74,7 +75,7 @@ User shape: `{ "id", "email", "role", "status" }`; `role` ∈ `admin|analyst|vie
 
 ### `POST /api/users`
 - **Body:** `{ "email": string, "password": string, "role": "admin"|"analyst"|"viewer" }`
-- **Validation:** valid email, max 254 chars, stored lowercased (D-4); password per D-17; role from the list.
+- **Validation:** valid email, max 254 chars, stored lowercased (D-4); password per D-17 and D-60 (15-128 characters); role from the list.
 - **201:** the created user, status `active`.
 - **400:** validation error. **409:** email already exists (D-14).
 
