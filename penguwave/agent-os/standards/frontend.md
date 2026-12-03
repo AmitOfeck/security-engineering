@@ -5,7 +5,7 @@ How code in `frontend/` is written. Complements `security.md` and `tech-stack.md
 ## Tooling
 - Keep the given stack: React 19, Vite, TypeScript, react-router-dom, plus TanStack Query from spec 5b (D-52). No other UI framework or state library unless a spec justifies it.
 - TypeScript `strict`, plus `noUnusedLocals` and `noUnusedParameters`. No `any`; data from the network is typed at the API boundary.
-- `npm run lint` and `npm run build` (which type-checks) pass before every commit.
+- `npm run lint` and `npm run build` (which type-checks) pass before every commit. CI runs them and `npm test` on every pull request (D-58).
 
 ## Talking to the API
 - `src/api.ts` (from spec 5b, `src/api/client.ts`, D-50) is the only place that calls `fetch`. Components call its functions, never `fetch` directly.
