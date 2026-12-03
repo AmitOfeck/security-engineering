@@ -37,6 +37,10 @@ export function configureApp(app: NestExpressApplication): void {
   app.use(helmet());
   // API responses hold sensitive data; browsers and proxies must not store them.
   app.use(noStore);
+  // Rejects cross-site state-changing requests (Fetch Metadata, with an
+  // Origin/Host fallback). The refresh cookie is already SameSite=Strict;
+  // this is the second check OWASP and ASVS 3.5.1 ask for (D-67).
+  app.enableCsrfProtection();
   // CORS stays disabled: the frontend reaches the API from the same origin (D-10).
   // After the header middleware, so parser errors carry the headers too.
   app.useBodyParser('json', {
