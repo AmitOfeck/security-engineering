@@ -1,7 +1,6 @@
 const API_URL = "http://localhost:3001";
 
 export async function login(email: string, password: string) {
-  console.log("Login attempt:", email, password);
   const res = await fetch(`${API_URL}/api/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
