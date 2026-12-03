@@ -346,3 +346,14 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** D-41 replaces Storybook with component tests, and `frontend.md` requires tests for variants, accessible role and label, and keyboard use. Vitest matches the backend (D-36). `user-event` sends real key presses, which keyboard tests need. `jest-dom` gives readable checks such as `toHaveAccessibleName`.
 - **Alternatives:** Without `user-event` and `jest-dom` (two fewer packages, but keyboard tests would fire synthetic events and checks would be harder to read); `happy-dom` instead of `jsdom` (faster, but less complete).
 - **Trade-off:** Five dev dependencies. None of them reaches the production bundle.
+
+## D-50: From spec 5b, the frontend is organized by feature
+- **Decision:** Spec 5b moves the frontend from a flat layout (`pages/`, `components/`, one `api.ts`) to folders by feature:
+  - `src/api/`: `client.ts` (the only `fetch`, status checks, one refresh on 401) and one file per resource (`auth.ts`, `events.ts`, `users.ts`).
+  - `src/auth/`: the in-memory token, the auth state and hook, the route guard and the login dialog.
+  - `src/features/events/` and `src/features/users/`: each page with its own components and hooks (for example `EventsTable`, `EventDetail`, `useEvents`).
+  - `src/components/ui/` and `src/styles/` stay as they are.
+  No barrel `index.ts` files: code imports the file that defines what it uses. Until 5b the current layout stays, and files move when 5b rewrites them, not in a separate move.
+- **Why:** In 5b each page gains API calls, loading and error states, hooks and split-out components (K30), and authentication gains several pieces of its own. Keeping what belongs to one feature in one folder makes each area easy to find and review. Splitting `api.ts` by resource keeps the rule "only the API layer calls `fetch`" (`frontend.md`) while the file grows.
+- **Alternatives:** Keep the flat layout (fine for today's three pages, but `pages/` and `api.ts` would mix several concerns after 5b); a full module structure with `api/`, `components/`, `hooks/` and constants inside every module and barrel files everywhere (suits a large dashboard with many teams, over-engineered for three pages, and barrels can pull whole modules into the first bundle); move the files now (the pages are rewritten in 5b anyway, so they would move twice).
+- **Trade-off:** 5b commits change paths as well as code, so a few diffs show as moved files. Two folder levels for a small app.
