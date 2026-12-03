@@ -413,3 +413,8 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Alternatives:** Fix K13 now (pulls spec 6 work forward into frontend code another spec is changing); a blocking audit now (permanently red until spec 6); one workflow with two jobs (path filters per job need extra tooling).
 - **Trade-off:** Until spec 6, a new vulnerable frontend dependency would not fail the run; it shows only in the audit output and in Dependabot PRs. Spec 6 must remove `continue-on-error` from the production audit step.
 
+## D-59: At least one commit per task group; security fixes stay separate
+- **Decision:** From spec 2 on, `tasks.md` still lists small tasks with a Verify step each, but commits follow the task groups (the headings in `tasks.md`): at least one commit per group, more when a group would make one commit too large to review. A fix for a specific security issue (for example a K finding) is still its own commit. Build, lint and tests still pass before every commit. Earlier commits are not rewritten.
+- **Why:** One commit per task produced many small commits that a reviewer has to read one by one; a group is one coherent step of the story (for example "request pipeline"). Security fixes stay separate so each one can be found, reviewed and reverted on its own.
+- **Alternatives:** One commit per task (the rule until now); strictly one commit per group, security fixes included and named only in the commit body.
+- **Trade-off:** Fewer, larger commits: a bisect lands on a group rather than a single task, and a group's commit needs a body that lists its tasks.
