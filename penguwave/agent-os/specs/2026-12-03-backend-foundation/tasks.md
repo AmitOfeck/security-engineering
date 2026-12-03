@@ -31,7 +31,7 @@ One task = one commit. After every task the backend builds and starts, and `npm 
   Verify: e2e tests for health, unknown route, and a thrown error from a test-only route (body has no stack; log has details).
   Commit: `feat: return every error in one uniform shape`
 
-- [ ] **T5: Strict global validation**
+- [x] **T5: Strict global validation**
   Global `ValidationPipe` (`whitelist`, `forbidNonWhitelisted`, `transform`); validation messages joined into one string. Test-only controller with a small DTO, registered only in e2e tests.
   ACs: AC-15, AC-16, AC-20.
   Verify: e2e — unknown field → 400 naming it; `__proto__` key → 400; wrong type and too-long string → 400 with one string message.
