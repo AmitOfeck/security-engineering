@@ -25,7 +25,7 @@ One task = one commit. After every task the backend builds and starts, and `npm 
 
 ## Request pipeline
 
-- [ ] **T4: Uniform errors, health endpoint, e2e setup**
+- [x] **T4: Uniform errors, health endpoint, e2e setup**
   Global exception filter (`APP_FILTER`): HTTP errors keep status and message; anything else → 500 generic, details logged; unknown route → 404 `Not found`. `GET /api/health` → `{ "status": "ok" }`. `test:e2e` script and a helper that boots the real `AppModule`.
   ACs: AC-13, AC-14, AC-19, AC-20 (partial).
   Verify: e2e tests for health, unknown route, and a thrown error from a test-only route (body has no stack; log has details).
