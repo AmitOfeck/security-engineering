@@ -22,6 +22,15 @@ Applies to every change in this project. When a rule is broken on purpose, recor
 - Every protected operation checks both identity (authentication) and permission (authorization), including object ownership.
 - Deny by default: a new endpoint is protected unless explicitly marked public.
 
+## Tokens and cookies
+Sources: RFC 8725, OWASP JSON Web Token and Session Management Cheat Sheets, OWASP ASVS 5.0 (V3.3, V3.5, V7, V9).
+- Access tokens are JWTs signed with HS256 only. The algorithm is pinned on both sign and verify, so `alg: none` and algorithm switching are rejected. `exp`, `iat`, `iss`, `aud` and `typ` are set and checked.
+- A token carries identifiers only. Role, permissions and status are read from the database on every request.
+- The signing secret is at least 32 random bytes from the environment, validated at startup. Never a password, never reused for another purpose.
+- Refresh tokens are at least 256 random bits from `crypto.randomBytes`. Only a SHA-256 hash is stored, and tokens are looked up by that hash.
+- Cookies that hold credentials are `HttpOnly`, `Secure` and `SameSite=Strict`, with the narrowest `Path`, a `__Secure-` prefix and an explicit lifetime. Their values are never readable by scripts and never logged.
+- State-changing requests authenticated by a cookie are also checked for origin (Fetch Metadata with an `Origin` fallback). `SameSite` is defense in depth, not the only control.
+
 ## Dependencies
 - Prefer few, well-known dependencies. Pin versions through the lock file.
 - Run the ecosystem's audit tool before finishing a spec and note unresolved findings.
