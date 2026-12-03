@@ -1,5 +1,7 @@
+import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
+import type { Environment } from './config/environment.js';
 
 /** Largest accepted JSON body (D-27). The biggest real request is under 1 kB. */
 export const JSON_BODY_LIMIT = '10kb';
@@ -42,4 +44,15 @@ export function configureApp(app: NestExpressApplication): void {
     reviver: rejectPrototypeKeys,
   });
   app.setGlobalPrefix('api');
+  // Client IPs feed rate limits and security logs. Only a configured proxy
+  // may supply them through X-Forwarded-For; never every proxy (D-69).
+  const trustProxy = app
+    .get<ConfigService<Environment, true>>(ConfigService)
+    .get('TRUST_PROXY', { infer: true });
+  if (trustProxy) {
+    app.set(
+      'trust proxy',
+      trustProxy === 'loopback' ? 'loopback' : Number(trustProxy),
+    );
+  }
 }

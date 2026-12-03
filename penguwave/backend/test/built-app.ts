@@ -16,7 +16,13 @@ export function runBuiltApp(
 ): Promise<{ exitCode: number | null; output: string }> {
   return new Promise((resolve) => {
     const child = spawn(process.execPath, [mainJs], {
-      env: { PATH: process.env.PATH ?? '', NODE_ENV: 'test', ...env },
+      env: {
+        PATH: process.env.PATH ?? '',
+        NODE_ENV: 'test',
+        // The per-run test key from setup-env.ts; a test may override it.
+        JWT_SECRET: process.env.JWT_SECRET ?? '',
+        ...env,
+      },
     });
     let output = '';
     child.stdout.on('data', (chunk: Buffer) => {
