@@ -3,6 +3,7 @@ import mockEvents from "../../data/mock_events.json";
 import { SecurityEvent } from "../types";
 import { Button } from "../components/ui/Button";
 import { TextField } from "../components/ui/TextField";
+import { Select } from "../components/ui/Select";
 import styles from "./EventsPage.module.css";
 
 export default function EventsPage() {
@@ -41,16 +42,18 @@ export default function EventsPage() {
           onChange={(e) => setSearch(e.target.value)}
           className={styles.search}
         />
-        <select
+        <Select
+          label="Severity"
+          hideLabel
           value={severityFilter}
           onChange={(e) => setSeverityFilter(e.target.value)}
-          style={{ width: 140 }}
+          className={styles.severity}
         >
           <option value="ALL">All Severities</option>
           <option value="HIGH">High</option>
           <option value="MEDIUM">Medium</option>
           <option value="LOW">Low</option>
-        </select>
+        </Select>
       </div>
 
       {search && (

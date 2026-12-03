@@ -61,4 +61,12 @@ describe("EventsPage", () => {
     Object.assign(URL, original);
     vi.useRealTimers();
   });
+
+  it("AC-17: filters events by severity", async () => {
+    const user = userEvent.setup();
+    render(<EventsPage />);
+    await user.selectOptions(screen.getByRole("combobox", { name: "Severity" }), "LOW");
+    expect(screen.queryByText("Hostile event")).toBeNull();
+    expect(screen.getByText("No events found.")).toBeInTheDocument();
+  });
 });

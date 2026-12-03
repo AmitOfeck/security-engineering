@@ -2,3 +2,7 @@
   flex: 1;
   max-width: var(--field-width-lg);
 }
+
+.severity {
+  width: var(--field-width-sm);
+}

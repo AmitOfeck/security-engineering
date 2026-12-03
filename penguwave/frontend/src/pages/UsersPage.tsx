@@ -2,6 +2,7 @@ import { useState } from "react";
 import { User } from "../types";
 import { Button } from "../components/ui/Button";
 import { TextField } from "../components/ui/TextField";
+import { Select } from "../components/ui/Select";
 
 export default function UsersPage() {
   // TODO: add role check before rendering
@@ -76,12 +77,11 @@ export default function UsersPage() {
               />
             </div>
             <div style={{ marginBottom: 12 }}>
-              <label>Role</label>
-              <select value={newRole} onChange={(e) => setNewRole(e.target.value)}>
+              <Select label="Role" value={newRole} onChange={(e) => setNewRole(e.target.value)}>
                 <option value="admin">Admin</option>
                 <option value="analyst">Analyst</option>
                 <option value="viewer">Viewer</option>
-              </select>
+              </Select>
             </div>
             <Button type="submit" variant="primary">
               Create User
