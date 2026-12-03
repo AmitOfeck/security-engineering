@@ -17,7 +17,7 @@ Not treated as requirements: closed pull requests in the upstream starter reposi
 
 ## Context
 - **A-C1** A web application used by a company's analysts. The frontend has a login modal, a user management page, and an events/alerts page, and is not connected to any backend.
-- **R-C2** Node.js 18+. Frontend runs on `http://localhost:5173`; the contract's backend base URL is `http://localhost:3001`.
+- **R-C2** Node.js 18+ (raised to Node.js 26 LTS, D-35). Frontend runs on `http://localhost:5173`; the contract's backend base URL is `http://localhost:3001`.
 
 ## General (assignment guidelines)
 - **A-0.1** Implement the backend and make the system functional. Any language, framework, or database.
@@ -127,6 +127,8 @@ Found by our own review of the provided code; the assignment does not list them 
 | K20 | User id inserted into the request path without encoding | `frontend/src/api.ts` |
 | K21 | No logout control anywhere in the UI | `frontend/src/components/Navbar.tsx` |
 
+Spec 5a starts with a second, systematic review of the frontend against `agent-os/standards/frontend.md` (bugs, security and bad patterns, as B-8.1 asks). New findings continue from K22 (D-34).
+
 The stylesheet is marked "intentionally basic styling", which suggests styling improvements are welcome under B-8.2.
 
 ## Gaps in the sources
@@ -139,4 +141,4 @@ Not defined anywhere; decided by us and recorded in `agent-os/product/decisions.
 - **G5** Only one paragraph of the email is known (the repository link). If the email contains anything else (deadline, contact, submission rules), add it under source **E**.
 
 ## Decisions
-All open decisions are resolved. See `agent-os/product/decisions.md` (D-1 to D-21).
+All open decisions are resolved. See `agent-os/product/decisions.md` (D-1 to D-45).

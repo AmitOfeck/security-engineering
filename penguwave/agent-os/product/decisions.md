@@ -2,8 +2,21 @@
 
 Every non-trivial decision, with its reason and trade-off. Format: see `agent-os/standards/documentation.md`.
 
+## Key decisions
+The architectural choices that shape the system most. Start here; each links to its full entry below.
+
+| Decision | In one line |
+|---|---|
+| [D-1](#d-1-backend-stack--nestjs-typescript-typeorm-sqlite) | SQLite so the reviewer needs no Docker, with code that switches to Postgres by configuration only |
+| [D-3](#d-3-access-token--refresh-token) | Short-lived access token in memory, rotating refresh token in an `httpOnly` cookie |
+| [D-5](#d-5-event-visibility--non-admins-see-only-their-own-events) | Non-admins see only their own events; another user's event returns 404, not 403 |
+| [D-6](#d-6-permissions-are-data-enforcement-lives-in-one-place) | Permissions are data, checked in one place, never by role name |
+| [D-29](#d-29-event-tags-in-a-separate-table-filterable-by-tag) | Tags in a relational table so they can be filtered in SQL on both databases |
+| [D-32](#d-32-leaked-sample-passwords-are-blocked-by-the-length-rule-not-a-denylist) | Leaked sample passwords blocked by the length rule, without copying them into a denylist |
+| [D-39](#d-39-a-small-base-component-library-with-variants-and-design-tokens) | A small base component library with typed variants and design tokens, built only for what the pages need |
+
 ## D-1: Backend stack — NestJS, TypeScript, TypeORM, SQLite
-- **Decision:** NestJS (TypeScript) with TypeORM over SQLite. Tests with Jest and supertest.
+- **Decision:** NestJS (TypeScript) with TypeORM over SQLite. Tests with Jest and supertest. *(Amended by D-36: NestJS 12, Vitest instead of Jest.)*
 - **Why:** The frontend is TypeScript, so request and response types can be shared and checked at compile time. NestJS gives dedicated places for security: guards for authentication and authorization, and a global validation pipe that rejects unknown fields. Its fixed structure lets a reviewer find things quickly. SQLite is a single file with no setup, so the reviewer can run the project with one command, and data survives restarts. TypeORM issues parameterized queries by default.
 - **Alternatives:** Express (less structure, security checks easier to scatter); Python/FastAPI (two languages in one project); Postgres (closer to production but requires Docker to run).
 - **Database detail:** SQLite runs without Docker or any database server: the reviewer installs dependencies and runs the project. Chosen over Postgres in Docker Compose for the simplest possible reviewer experience.
@@ -87,6 +100,7 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
 - **Why:** Three filters do not justify a generic dynamic query layer. The assignment warns against over-engineering. Limits on search length and page size stop a single request from forcing an expensive query. Keeping the plain array as the default stays compatible with the contract.
 - **Alternatives:** A generic filter/sort/paginate builder driven by the request body.
 - **Trade-off:** A new filter requires a small code change.
+- **Amended by D-29:** a `tag` parameter is added to the closed list.
 
 ## D-12: Bonus tasks treated as non-existent
 - **Decision:** No bonus tasks are implemented on the assumption they exist.
@@ -160,3 +174,151 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
 - **Why:** A security tool needs a record of who did what. JSON encoding escapes newlines and control characters, so attacker-controlled strings cannot forge log lines. Standard output is what container platforms collect.
 - **Alternatives:** An append-only audit table in the database; tamper-evident (hash-chained) audit storage.
 - **Trade-off:** Logs are not queryable in the app and not tamper-evident. The README describes shipping them to a central store in production.
+
+## D-22: The seed hashes passwords in spec 1
+- **Decision:** The argon2id hashing function arrives in spec 1, because the seed creates users with passwords. Password verification and the dummy hash (D-17) stay in spec 2.
+- **Why:** A seed that stores users needs hashed passwords from day one; storing plain text even temporarily would contradict D-9 and D-17.
+- **Alternatives:** Seed users only in spec 2 (spec 1 would have no users to show persistence).
+- **Trade-off:** Spec 1 adds the `argon2` dependency one spec early.
+
+## D-23: Each spec adds its own environment variables
+- **Decision:** `backend/.env.example` is created in spec 1 with spec 1's variables. Every later spec adds the variables it introduces. Spec 6 only checks that the file is complete.
+- **Why:** Spec 1 already reads configuration from the environment; the project must be runnable after every spec.
+- **Alternatives:** Write the whole file in spec 6, as the roadmap first said.
+- **Trade-off:** None significant.
+
+## D-24: Node.js 22 LTS
+- **Decision:** The project requires Node.js 22 LTS, declared in `package.json` `engines`. This deviates from the starter README's "Node.js 18+" (R-C2).
+- **Why:** NestJS 11 requires Node.js 20 or later, and Node.js 18 no longer receives security updates.
+- **Alternatives:** An older NestJS version that still supports Node.js 18 (unsupported runtime for a security project).
+- **Trade-off:** A reviewer on Node.js 18 must upgrade; the README states it up front.
+- **Superseded by D-35:** Node.js 26 LTS.
+
+## D-25: A public health endpoint is spec 1's only route
+- **Decision:** `GET /api/health` returns `{ "status": "ok" }`, with no version, database or environment details, and is explicitly marked public. The validation pipeline is tested through a controller that exists only in the test code.
+- **Why:** The global pipeline (validation, errors, body limit, headers) needs a route to be tested. A health check is also what a production platform probes.
+- **Alternatives:** No route until spec 2 (the pipeline would ship untested).
+- **Trade-off:** One extra public route, returning nothing sensitive.
+
+## D-26: The seed is insert-only
+- **Decision:** The seed creates missing records and never updates existing ones. A seed user's password is read and checked (12-128 characters, D-17) only when that user is created. If a required password is missing at that moment, startup fails with a clear message.
+- **Why:** Running the seed on every start (D-31) must not reset passwords or undo changes made through the API. The same length check also rejects the leaked sample passwords (D-32).
+- **Alternatives:** Update existing users from `.env` on every start (silently overwrites admin changes).
+- **Trade-off:** Changing a seed user's password in `.env` after the first start has no effect; delete the local database to reseed.
+
+## D-27: JSON request body limit of 10 kB
+- **Decision:** JSON bodies are limited to 10 kB. Larger bodies get `413 { "error": "Payload too large" }`. 413 is a documented deviation from the contract's status list.
+- **Why:** The largest legitimate body (creating a user) is under 1 kB. A small limit stops memory and parsing abuse before validation runs.
+- **Alternatives:** Express's default of 100 kB; 1 MB.
+- **Trade-off:** Any future endpoint with larger bodies needs its own limit.
+
+## D-28: Timestamps stored as ISO-8601 UTC strings
+- **Decision:** Every timestamp is stored as a string in the exact format of JavaScript's `toISOString()` (`2025-02-18T14:32:01.000Z`). Event timestamps from the mock file are normalized to this format.
+- **Why:** Date column types behave differently in SQLite and Postgres (text versus a native type with time-zone conversion in the driver). One fixed-width UTC string format is identical in both, and string order equals time order, so sorting and comparisons work without conversion (D-1).
+- **Alternatives:** A native timestamp column (driver-dependent time-zone handling); integer epoch milliseconds (not human-readable).
+- **Trade-off:** API responses include milliseconds, unlike the mock data. Still valid ISO-8601.
+
+## D-29: Event tags in a separate table, filterable by tag
+- **Decision:** Tags are stored in an `event_tags (eventId, tag)` table with an index on `tag`. Spec 3 adds an optional `tag` query parameter to `GET /api/events`, filtered with an `EXISTS` subquery so rows are not duplicated and paging stays correct. Tags of a page are loaded with one extra query. This amends D-11's closed list of parameters.
+- **Why:** Filtering by tag is a natural analyst action and falls under "improve the application" (B-8.2). Doing it in SQL needs a relational table: JSON columns would require database-specific functions (breaking D-1) or fragile text matching.
+- **Alternatives:** A JSON column (simplest read, no efficient tag filter); a comma-separated column (breaks on commas).
+- **Trade-off:** One extra table, and one extra query per page to load tags. A small deviation from the contract, which defines no event filters.
+
+## D-30: Security logging through NestJS's built-in JSON logger
+- **Decision:** The app uses NestJS 11's `ConsoleLogger` in JSON mode for all logs. A small security-log service writes D-21's fixed fields through it.
+- **Why:** It produces one JSON line per entry, with escaping, without a new dependency.
+- **Alternatives:** `pino` through `nestjs-pino` (excellent, but an extra dependency for this scale); writing to standard output by hand.
+- **Trade-off:** Fewer features than a dedicated logging library (no log levels per module, no transports). Not needed here.
+
+## D-31: Migrations and seed run on every start
+- **Decision:** On startup the app runs pending migrations, then the insert-only seed (D-26).
+- **Why:** The reviewer runs one command and gets a working system (D-7). Because the seed never overwrites, running it every time is safe.
+- **Alternatives:** Separate manual commands (an extra step for the reviewer).
+- **Trade-off:** In production, migrations would run as a separate deployment step; the README notes this.
+
+## D-32: Leaked sample passwords are blocked by the length rule, not a denylist
+- **Decision:** The seed does not keep a list of the leaked sample passwords. They are rejected because every seed password must be 12-128 characters (D-17), and all three leaked passwords are shorter than 12.
+- **Why:** The provided frontend shipped three plain-text passwords (K1). They are public forever: in the starter repository, in this repository's first commit, and in the JavaScript bundle any visitor can read. An attacker would try them first, so they must never protect a real account (D-9). The length rule already blocks them, so no extra code is needed.
+- **Alternatives:**
+  - A denylist of the three passwords in the seed code. Rejected: it copies the leaked secrets into a second place in the codebase, and adds code that the length rule already covers.
+  - A denylist stored as hashes. Rejected: extra mechanism for three values that are already blocked.
+  - Checking every password against a breached-password service (for example Have I Been Pwned's k-anonymity API), as NIST 800-63B recommends. Not built: it adds an external dependency at startup. Noted in the README as the production direction.
+- **Trade-off:** The protection holds only while the leaked passwords stay shorter than the minimum length. If the minimum were lowered to 8 characters or fewer, at least one of them would be accepted again. A spec 1 test checks that passwords shorter than 12 characters are rejected, which covers all three.
+
+## D-33: The seed reads the events file from the frontend folder until spec 5
+- **Decision:** In spec 1 the seed reads `frontend/data/mock_events.json` where it is today (configurable through `SEED_EVENTS_FILE`). In spec 5, when the frontend stops importing the file (K6), it moves into `backend/` with `git mv` and the default path is updated.
+- **Why:** The events page imports the file directly; moving it now would break the frontend build, and every spec must leave the system runnable. After spec 5 the seed data belongs only to the backend and never reaches the browser.
+- **Alternatives:** Copy the file into `backend/` now (two copies that can drift apart until spec 5).
+- **Trade-off:** Until spec 5 the backend reads a file from the frontend folder.
+
+## D-34: Spec 5 starts with a code review against a frontend standard
+- **Decision:** A frontend standard (`agent-os/standards/frontend.md`) defines how frontend code is written. Spec 5 begins with a systematic review of the whole frontend against it, covering bugs, security and bad patterns. New findings are numbered from K22 and, like K1-K21, each is fixed in its own commit. How to manage state (B-8.2) is decided in the spec 5 shape.
+- **Why:** The banner asks to fix "bugs, security concerns, bad patterns" (B-8.1) and to improve "state management" (B-8.2). K1-K21 came from a security-focused review, so code-quality problems may be missing, and no spec owned state management.
+- **Alternatives:** Fix only K1-K21 (leaves bad patterns unexamined); review without a written standard (findings depend on taste and are hard for a reviewer to check).
+- **Trade-off:** More work in spec 5, and possibly more commits. The standard keeps the review bounded to stated rules.
+
+## D-35: Node.js 26 LTS
+- **Decision:** The backend requires Node.js 26 (`engines.node` `>=26`, `backend/.nvmrc`). Supersedes D-24.
+- **Why:** In December 2026, Node.js 26 is the Active LTS line; Node.js 22 is in maintenance. The NestJS 12 CLI needs Node.js 22.22 or later, and its installation fails with npm 10, which Node.js 22 ships; Node.js 26 ships npm 11.
+- **Alternatives:** Node.js 24 (maintenance LTS, also ships npm 11); Node.js 22 with a manual npm upgrade (an extra step for the reviewer on an older line).
+- **Trade-off:** Native modules (`better-sqlite3`, `argon2`) must support Node.js 26; checked when they are added (T8, T10). A reviewer on an older Node.js must upgrade.
+
+## D-36: NestJS 12, ESM, Vitest and oxlint
+- **Decision:** The backend uses NestJS 12, the current major version, with the toolchain its CLI generates: an ES module project, Vitest with supertest for tests, and oxlint (type-aware) for linting, plus Prettier. Amends D-1 (Jest) and D-24 (NestJS 11).
+- **Why:** The instructions ask for current, idiomatic NestJS. NestJS 12 packages are ESM only; Jest's ESM support is still experimental, while Vitest runs ESM natively and is what NestJS now scaffolds. Following the framework's defaults keeps the project familiar to anyone who generates a new NestJS app.
+- **Alternatives:** NestJS 11 with CommonJS, Jest and ESLint (still patched, but no longer the current version); NestJS 12 with Jest (fighting the framework's module format).
+- **Trade-off:** Relative imports need a `.js` suffix, and some older libraries assume CommonJS. Tests use `vi.fn()` instead of `jest.fn()`.
+
+## D-37: No vendor telemetry or agent files from the scaffold
+- **Decision:** The packages `@nestjs/observe` (application monitoring that sends traces, logs and metrics to a hosted service) and `@nestjs/mau` (a hosted deployment platform) are removed, together with the `deploy` script. The agent instruction files the CLI generated (`AGENTS.md`, `CLAUDE.md`, `.agents/skills/`, `.claude/skills/`) and its template README are removed.
+- **Why:** A security tool should not ship a dependency whose job is to send its data to a third party, and the assignment asks for few dependencies. The agent files tell coding agents to promote sign-ups and add external services; project instructions already live in `penguwave/CLAUDE.md`.
+- **Alternatives:** Keep Observe unlinked (it sends nothing until configured, but stays an unneeded dependency that is one setting away from sending data).
+- **Trade-off:** No hosted monitoring. The README describes shipping JSON logs to a central store instead (D-21).
+
+## D-38: Spec 5 splits by dependency on the API; 5a runs in parallel with specs 2-4
+- **Decision:** Spec 5 becomes two specs. **5a** holds the frontend work that does not need the new API: the code review against `frontend.md` (D-34), the K items that can be fixed without the API (at least K4, K5, K8, K16, K18, K19, K20; the 5a shape confirms the list), and the base component library (D-39 to D-41). It may run at the same time as specs 2 to 4. **5b** holds everything that needs the API: login gate and token handling, events and users pages from the API, the remaining K items, and moving `mock_events.json` (D-33). It starts after spec 4. This is the one exception to the roadmap rule "do not build parts of a later spec early".
+- **Why:** About half of spec 5 has no dependency on the backend, so waiting for spec 4 wastes time. Splitting by dependency, rather than into "app shell" and "pages" as first planned, means each part ends with a runnable system: 5a still runs on the mock data, and 5b switches to the API only when every endpoint exists. The events page keeps importing the JSON until 5b, because removing it earlier would leave the page empty (K6).
+- **Alternatives:** Keep spec 5 whole, after spec 4 (simplest order, but slower); split into 5a "auth and app shell" and 5b "pages" (both parts need the API, so neither can start early).
+- **Trade-off:** Specs 2 to 4 may still move items between specs (as D-22 to D-33 did), so a 5a change may need a small adjustment in 5b. Two frontend specs instead of one.
+
+## D-39: A small base component library with variants and design tokens
+- **Decision:** Shared UI pieces live in `frontend/src/components/ui/` as a small base component library. Each component has typed variants (for example `Button` with `variant: 'primary' | 'secondary' | 'danger'` and `size`), and all colors, spacing, radii and font sizes come from design tokens. The first set is only what the required pages need: `Button`, `TextField`, `Select`, `Badge` (event severity), `Table`, `ConfirmDialog`, and loading, error and empty states. A component is added when a page needs it, not in advance. Built in 5a; the pages are rebuilt on top of it in 5b, together with the switch to the API, rather than refactored twice.
+- **Why:** Several required fixes are really missing building blocks: delete as a button (K19), confirmation before destructive actions (K14), labelled fields and password inputs (K2, `frontend.md`), loading, error and empty states (F10), colored severity (F2). Building each once, correctly, means every page gets them right and a reviewer checks the rule in one place. Tokens replace the hard-coded colors in the "intentionally basic" stylesheet. Because the library serves required items, it is not an extra under B-8.2, and its size stays bounded by A-0.5.
+- **Alternatives:** Fix each page in place without shared components (fewer files, but the same fix repeated and easy to miss on the next page); a full design system with many components built ahead of use (over-engineered for four pages).
+- **Trade-off:** One more folder and a few small files before the pages benefit. Pages rebuilt in 5b change more lines at once, so K fixes made in 5a stay in their own commits first.
+
+## D-40: Plain CSS with tokens as custom properties; no UI framework or styling library
+- **Decision:** Tokens are CSS custom properties in `frontend/src/styles/tokens.css`. Component styles use CSS Modules, which Vite supports without any dependency. Variants map to class names through a typed lookup object. Interactive pieces use native elements, such as `<dialog>` for `ConfirmDialog` (focus handling and Escape to close are built in). No Tailwind, no class-variance-authority, no headless UI library such as Radix.
+- **Why:** The tech-stack standard keeps the given stack unless a spec justifies a new library, and the assignment asks for few dependencies (K13 already lists vulnerable ones). The variant and token patterns of those libraries are easy to follow with plain CSS and TypeScript at this size.
+- **Alternatives:** Tailwind with class-variance-authority (common in larger design systems, but adds build tooling and a utility-class vocabulary for a handful of components); Radix primitives (strong accessibility, but several packages for one dialog and a few selects).
+- **Trade-off:** Accessibility of custom pieces is our responsibility; native elements cover most of it. Without a utility framework, layout styles are written by hand.
+
+## D-41: No Storybook; components are covered by tests
+- **Decision:** No Storybook. Each base component has Vitest and React Testing Library tests for its variants, its accessibility basics (role, label, keyboard) and its states. A short README in `frontend/src/components/ui/` lists the components and their variants.
+- **Why:** For fewer than ten components, Storybook adds a second build, several dependencies and configuration to maintain, while tests give the reviewer the same overview and also fail when a component breaks. Vitest is already the project's test runner (D-36).
+- **Alternatives:** Storybook (visual catalog, useful for a larger library or a design team); no component tests (faster, but the rules in D-39 would be unchecked).
+- **Trade-off:** No visual catalog to browse; the pages themselves show the components.
+
+## D-42: TypeORM 1.x
+- **Decision:** The backend uses TypeORM 1.x (the current major version) through `@nestjs/typeorm` 12, with `better-sqlite3` 13 as the SQLite driver. Relations use TypeORM's `Relation<T>` type so ES module imports between entities do not break at load time.
+- **Why:** Consistent with building on current NestJS (D-36); `@nestjs/typeorm` 12 supports it, and it runs on Node.js 26 (D-35).
+- **Alternatives:** TypeORM 0.3 (older, more examples online; choosing it would need a reason to skip the current version).
+- **Trade-off:** Fewer third-party examples written for 1.x.
+
+## D-43: Dependency install scripts run only from an explicit, version-pinned list
+- **Decision:** npm 11 blocks install scripts of dependencies unless they are listed in `allowScripts` in `package.json`. Only `better-sqlite3@13.2.0` is allowed (it builds its native SQLite binding). `fsevents` (an optional macOS file watcher pulled in by the test tooling) is denied.
+- **Why:** Install scripts run arbitrary code on the developer's machine at install time, a common supply-chain attack path. Pinning the approval to an exact version means an upgraded package must be reviewed and approved again.
+- **Alternatives:** Allow all install scripts (npm's old default); `--ignore-scripts` everywhere (the SQLite driver would not work).
+- **Trade-off:** Upgrading `better-sqlite3` (and later `argon2`) needs one extra approval step.
+
+## D-44: The seed accepts "unknown" as an event IP
+- **Decision:** The seed accepts `assetIp` and `sourceIp` values that are a valid IP address or the exact word `unknown`. Anything else fails the seed. The value is stored and returned unchanged.
+- **Why:** The seed's IP validation found that mock event `evt-024` (a certificate seen in Certificate Transparency logs, with no known host) uses `unknown` for both fields. Keeping the word keeps the data and the contract's string type as they are, while every other value is still checked.
+- **Alternatives:** Store `null` for unknown (cleaner data, but the API would return `null` where the contract shows a string, and the frontend must handle it); accept any string (loses the check that found this).
+- **Trade-off:** Consumers of the API must treat `unknown` as "no address", not as an IP.
+
+## D-45: The Postgres portability check runs in a throwaway Docker container
+- **Decision:** `npm run test:e2e:postgres` starts a Postgres 18 container (image pinned by digest, port bound to `127.0.0.1` only, a random password per run), runs the same e2e suite with `DB_TYPE=postgres`, and always removes the container. Each test file starts from an empty schema, and files run one at a time in this mode. The schema reset lives in test setup, never in the application.
+- **Why:** D-1 requires checking, not assuming, that the code runs on Postgres by configuration alone. A container needs nothing installed or changed on the machine beyond Docker, and a reviewer can repeat it with one command. The app and the default run stay on SQLite.
+- **Alternatives:** A local Postgres installation (changes the developer's own database setup); skipping the check and stating it is unverified.
+- **Trade-off:** Needs Docker for this optional check. The tests that restart the built app as a separate process still use SQLite files, so startup and restart behaviour is verified on SQLite only.
