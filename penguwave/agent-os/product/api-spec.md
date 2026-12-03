@@ -1,0 +1,82 @@
+# API specification
+
+The API we implement. Based on the provided contract (`frontend/docs/api_contract.md`, source **C**), which allows deviations if documented. Every deviation is marked **Δ** and points to a decision in `agent-os/product/decisions.md`.
+
+## Conventions
+- Base path `/api`. Backend listens on port 3001 (contract base URL `http://localhost:3001`). In development the frontend reaches it through the Vite proxy (D-10).
+- JSON in and out. Every error body is `{ "error": "<human-readable message>" }` (C-3.3).
+- Unknown body fields are rejected with 400 (D-1).
+- Authentication: `Authorization: Bearer <access token>` on every endpoint except login, refresh and logout, which use the refresh cookie instead (D-3).
+- The refresh cookie is `httpOnly`, `Secure`, `SameSite=Strict`, with path `/api/auth`, so it reaches refresh and logout and nothing else (D-3).
+- Authorization is by permission, not role name (D-6).
+
+## Status codes
+| Code | Meaning | Source |
+|------|---------|--------|
+| 200 | Success | C |
+| 201 | Created | C |
+| 400 | Bad request / validation error | C |
+| 401 | Not authenticated (missing, invalid or expired token) | C |
+| 403 | Authenticated but not permitted | C |
+| 404 | Resource not found, or not visible to this user | C, **Δ** D-5 |
+| 409 | Conflict: duplicate email, or would remove the last active admin | **Δ** D-14 |
+| 429 | Too many requests (rate limit on auth endpoints) | **Δ** D-14 |
+| 500 | Server error; no internal details in the body | C |
+
+## Authentication
+
+### `POST /api/auth/login` — public
+- **Body:** `{ "email": string, "password": string }`
+- **200:** `{ "token": "<access token>", "user": { "id", "email", "role" } }` and sets the refresh-token cookie (**Δ** D-3).
+- **401:** `{ "error": "Invalid email or password" }` for a wrong email, wrong password, or a disabled user. Same message and similar timing in all three cases (D-15).
+- **400:** malformed body. **429:** rate limit exceeded.
+
+### `POST /api/auth/refresh` — public, requires refresh cookie (**Δ** new endpoint, D-3)
+- **200:** `{ "token": "<new access token>", "user": { "id", "email", "role" } }` and rotates the refresh cookie.
+- **401:** `{ "error": "Authentication required" }` when the cookie is missing, expired, revoked, reused, or the user is disabled. Reuse revokes the whole token family.
+
+### `POST /api/auth/logout` — uses the refresh cookie, no Bearer token required (as in the contract)
+- **200:** `{ "message": "Logged out" }`. Revokes the refresh token family identified by the cookie and clears the cookie. Idempotent: returns 200 even when there is no valid cookie, so logout always succeeds from the user's point of view (D-3).
+
+### `GET /api/auth/me` — authenticated
+- **200:** `{ "id", "email", "role", "status" }`
+- **401:** `{ "error": "Authentication required" }`
+
+## Events
+All event endpoints require authentication. Visibility: `events:read:all` sees every event; `events:read:own` sees only events whose owner is the caller (D-5, D-6).
+
+Event shape (contract): `{ "id", "timestamp", "severity", "title", "description", "assetHostname", "assetIp", "sourceIp", "tags" }`. The owner id is not returned (D-13).
+
+### `GET /api/events`
+- **Query (optional, **Δ** D-11):** `severity` ∈ `HIGH|MEDIUM|LOW`; `search` (max 200 chars, matches title, description, asset hostname); `page` ≥ 1; `pageSize` 1-100.
+- **200:** array of events visible to the caller, newest first (D-11). With `page`/`pageSize`, the response is `{ "items": [...], "total": n, "page": p, "pageSize": s }` (**Δ** D-11; pagination is optional in the contract, C-4.4).
+- **400:** invalid query parameter.
+
+### `GET /api/events/:id`
+- **200:** a single event.
+- **404:** `{ "error": "Event not found" }` when it does not exist **or** belongs to another user (D-5).
+
+## Users
+All user endpoints require `users:manage` (admins). Others get **403** `{ "error": "Forbidden" }` (C-5.4). Passwords and hashes are never returned (C-5.5).
+
+User shape: `{ "id", "email", "role", "status" }`; `role` ∈ `admin|analyst|viewer`; `status` ∈ `active|disabled`.
+
+### `GET /api/users`
+- **200:** array of users.
+
+### `POST /api/users`
+- **Body:** `{ "email": string, "password": string, "role": "admin"|"analyst"|"viewer" }`
+- **Validation:** valid email, max 254 chars, stored lowercased (D-4); password per D-17; role from the list.
+- **201:** the created user, status `active`.
+- **400:** validation error. **409:** email already exists (D-14).
+
+### `PATCH /api/users/:id`
+- **Body:** `{ "role"?: ..., "status"?: "active"|"disabled" }`, at least one field. No other fields accepted.
+- **200:** the updated user. Disabling a user revokes their refresh tokens.
+- **400:** invalid body, or an admin changing their own role or status (D-15).
+- **404:** `{ "error": "User not found" }`. **409:** would leave no active admin (D-15).
+
+### `DELETE /api/users/:id`
+- **200:** `{ "message": "User deleted" }`. Revokes the user's refresh tokens.
+- **400:** an admin deleting themselves (D-15).
+- **404:** `{ "error": "User not found" }`. **409:** would leave no active admin (D-15).

@@ -1,6 +1,6 @@
 # Tech stack
 
-Decisions behind these choices: `docs/decisions.md` (D-1, D-3, D-10).
+Decisions behind these choices: `agent-os/product/decisions.md` (D-1, D-3, D-10).
 
 ## Frontend (given)
 - React 19, Vite, TypeScript, react-router-dom. Located in `frontend/`.

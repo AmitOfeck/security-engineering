@@ -17,16 +17,17 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
 ## D-3: Access token + refresh token
 - **Decision:**
   - **Access token:** short-lived (15 minutes) signed JWT, returned in the login response body (matches the contract), kept in frontend memory only, sent as `Authorization: Bearer`.
-  - **Refresh token:** random opaque value in an `httpOnly`, `Secure`, `SameSite=Strict` cookie scoped to the refresh path. Stored hashed in the database. Rotated on every use; reuse of an old token revokes the whole token family.
-  - New endpoint `POST /api/auth/refresh` (contract deviation, documented). Logout revokes the refresh token.
+  - **Refresh token:** random opaque value in an `httpOnly`, `Secure`, `SameSite=Strict` cookie with path `/api/auth`, so the browser sends it only to refresh and logout. Stored hashed in the database. Rotated on every use; reuse of an old token revokes the whole token family.
+  - New endpoint `POST /api/auth/refresh` (contract deviation, documented).
+  - Logout identifies the session by the refresh cookie, not the access token, so it works even after a page reload has dropped the in-memory access token (as in the contract, logout needs no Bearer header). It revokes the token family, clears the cookie, and always returns 200.
   - On page reload the frontend calls refresh to get a new access token.
 - **Why:** A widely used, long-term pattern that scales to multiple services, since access tokens can be verified without a database lookup. Keeping the access token in memory and the refresh token in an `httpOnly` cookie means injected JavaScript cannot steal a long-lived credential.
 - **Alternatives:** Server-side session cookie (simplest and instantly revocable, but ties every request to session storage); a long-lived JWT alone (cannot be revoked before expiry).
 - **Trade-off:** More moving parts: refresh flow, rotation, reuse detection. A disabled user's access token would otherwise stay valid for up to 15 minutes; the auth guard therefore loads the user on each request (needed anyway for permissions, D-6), so disabling a user or changing a role takes effect immediately.
 
 ## D-4: Email as the login identifier
-- **Decision:** Users log in with email and password.
-- **Why:** The contract and the existing UI both use email. The assignment's "username" is satisfied by email acting as the username.
+- **Decision:** Users log in with email and password. Emails are stored and compared lowercased, maximum 254 characters (the practical limit for an email address).
+- **Why:** The contract and the existing UI both use email. Lowercasing prevents duplicate accounts that differ only in letter case. The assignment's "username" is satisfied by email acting as the username.
 - **Alternatives:** A separate username field, which would require changing the contract and UI for no security benefit.
 - **Trade-off:** None significant.
 
@@ -34,7 +35,7 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
 - **Decision:** Admins read all events. Other roles read only events whose `userId` matches their own id. Reading another user's event by id returns 404, not 403.
 - **Why:** The assignment requires that users cannot access data belonging to other users, and events are the only user-owned data. Returning 404 avoids revealing that the event exists.
 - **Alternatives:** All authenticated users see all events (simpler, but leaves the requirement untested).
-- **Trade-off:** Seed users must carry the ids used in the mock data (`usr-001`, `usr-002`, `usr-003`).
+- **Trade-off:** Seed users must carry the ids used in the mock data (see D-19).
 
 ## D-6: Permissions are data; enforcement lives in one place
 - **Decision:**
@@ -70,8 +71,11 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
 - **Trade-off:** Production needs the same single-origin setup (a reverse proxy), described in the README.
 
 ## D-11: No generic query builder for events
-- **Decision:** The events endpoint accepts a closed list of parameters (severity, search text, page, page size), validated and passed as query parameters.
-- **Why:** Three filters do not justify a generic dynamic query layer. The assignment warns against over-engineering.
+- **Decision:**
+  - The events endpoint accepts a closed list of parameters: severity, search text (max 200 characters), page (≥ 1) and page size (1-100), validated and passed as query parameters.
+  - Results are sorted newest first, matching how analysts triage.
+  - Without paging parameters the response is a plain array, as in the contract. With them, it is `{ items, total, page, pageSize }`, so the client knows how many pages exist.
+- **Why:** Three filters do not justify a generic dynamic query layer. The assignment warns against over-engineering. Limits on search length and page size stop a single request from forcing an expensive query. Keeping the plain array as the default stays compatible with the contract.
 - **Alternatives:** A generic filter/sort/paginate builder driven by the request body.
 - **Trade-off:** A new filter requires a small code change.
 
@@ -80,3 +84,58 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
 - **Why:** The banner mentions bonus tasks in the README, but none exist in the README or the repository history.
 - **Alternatives:** Ask the recruiter.
 - **Trade-off:** If they existed, they are missed. Worth a one-line question to the recruiter.
+
+## D-13: Event responses do not include the owner id
+- **Decision:** Event responses follow the contract shape, which has no `userId`. The owner id stays in the database and is used only for filtering. The frontend `SecurityEvent` type drops `userId` accordingly, so the raw-data view no longer shows it.
+- **Why:** The contract does not list it, and the client does not need it, even though the mock data and the original frontend type include it. Returning less data is the safer default (data minimization).
+- **Alternatives:** Return `userId` so admins can see who owns an event.
+- **Trade-off:** Admins cannot see event ownership in the UI. Easy to add later for `events:read:all` only.
+
+## D-14: Two status codes beyond the contract — 409 and 429
+- **Decision:** 409 Conflict for a duplicate email or an action that would leave no active admin. 429 Too Many Requests when the auth rate limit is exceeded.
+- **Why:** The contract lists common codes but does not cover these cases. Using the standard codes tells the client exactly what happened.
+- **Alternatives:** Return 400 for everything, staying strictly within the contract's list.
+- **Trade-off:** A small, documented deviation from the contract.
+
+## D-15: Safety rules for login and user management
+- **Decision:**
+  - A failed login returns the same 401 message and similar timing whether the email is unknown, the password is wrong, or the user is disabled.
+  - An admin cannot delete, disable or change the role of their own account (400).
+  - No action may leave the system without an active admin (409).
+  - Disabling or deleting a user revokes their refresh tokens.
+- **Why:** Prevents user enumeration through login responses, and prevents an admin from locking everyone out by accident.
+- **Alternatives:** Allow self-modification with a confirmation step.
+- **Trade-off:** Changing your own role requires another admin. Acceptable for a security tool.
+
+## D-16: Remove the welcome banner from the product
+- **Decision:** The banner (assignment instructions) is removed from the UI. Its requirements are captured in `agent-os/product/requirements.md` under source B.
+- **Why:** It is guidance for the candidate, not product content for analysts.
+- **Alternatives:** Keep it, or show it only in development.
+- **Trade-off:** The original instructions are visible only in the git history and the requirements document.
+
+## D-17: Password policy — length over composition
+- **Decision:** Passwords must be 12 to 128 characters. No composition rules (no forced symbols or digits). Passwords are never truncated.
+- **Why:** Current NIST guidance favors length over composition rules, which push users toward predictable patterns. The upper limit protects the slow hash from very large inputs.
+- **Alternatives:** Minimum 8 characters; composition rules; checking against a breached-password list (noted in the README as a production addition).
+- **Trade-off:** Long minimums can annoy users; acceptable for an internal security tool.
+
+## D-18: Event descriptions are rendered as plain text
+- **Decision:** Descriptions are displayed as text, never parsed as HTML. Line breaks are preserved with CSS.
+- **Why:** The code has a "render rich text descriptions" comment above an `innerHTML` sink (stored XSS, K4). Security event text often quotes attacker-controlled content (commands, URLs, payloads), so it must never be executed. None of the 50 mock descriptions contain markup, so nothing is lost.
+- **Alternatives:** Keep rich text and sanitize it with an HTML sanitizer library, allowing a small set of tags.
+- **Trade-off:** No formatting (bold, links) in descriptions. A sanitizer can be added if a real need appears; the README notes this.
+
+## D-19: Seed users mapped to the mock event owners
+- **Decision:** The seed creates four users, with passwords from `.env` (D-9):
+
+  | Id | Email | Role | Status | Events owned |
+  |----|-------|------|--------|--------------|
+  | `usr-001` | `admin@penguwave.io` | admin | active | 21 |
+  | `usr-002` | `analyst@penguwave.io` | analyst | active | 17 |
+  | `usr-003` | `viewer@penguwave.io` | viewer | active | 12 |
+  | `usr-004` | `disabled@penguwave.io` | analyst | disabled | 0 |
+
+  New users created through the API get random UUIDs on the server.
+- **Why:** The mock events are owned by `usr-001` to `usr-003`, so seed users need those ids for ownership filtering (D-5) to show real results. The emails and roles follow the sample users in the provided code. In that code the viewer is disabled; here the viewer is active so it can log in and demonstrate "own events only", and a separate disabled user demonstrates that disabled accounts cannot log in.
+- **Alternatives:** Keep the viewer disabled as in the sample (then nobody can demonstrate viewer access); rewrite the mock data's owner ids.
+- **Trade-off:** Seed ids use a different format from API-created ids. Harmless, since ids are opaque strings.

@@ -7,7 +7,7 @@ The audience is a software engineer who is not a security specialist.
 - Lead with the conclusion, then the reasoning.
 - Be honest about limitations and what was intentionally left out.
 
-## Decision log (`docs/decisions.md`)
+## Decision log (`agent-os/product/decisions.md`)
 Every non-trivial decision gets an entry. Decisions are made by the user; the agent proposes options and records the outcome.
 
 ```markdown

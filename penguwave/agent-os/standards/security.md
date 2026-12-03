@@ -1,6 +1,6 @@
 # Security Standard
 
-Applies to every change in this project. When a rule is broken on purpose, record why in `docs/decisions.md`.
+Applies to every change in this project. When a rule is broken on purpose, record why in `agent-os/product/decisions.md`.
 
 ## Input
 - Treat all external input as attacker-controlled: request bodies, query strings, headers, cookies, files, third-party API responses, and stored data that originated outside the system.

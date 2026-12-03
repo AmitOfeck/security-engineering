@@ -1,6 +1,6 @@
 # Mission
 
-PenguWave is a portal used by a company's security analysts to review security events and manage users. We received a frontend-only version with no backend and several intentional security flaws.
+PenguWave is a portal used by a company's security analysts to review security events and manage users. We received a frontend-only version with no backend and several security flaws.
 
 Our job is to make it a working, secure full-stack application, and to show our security reasoning clearly.
 
