@@ -2,6 +2,7 @@ import { Body, Controller, type INestApplication, Post } from '@nestjs/common';
 import { IsInt, IsString, MaxLength, Min } from 'class-validator';
 import request from 'supertest';
 import { createTestApp } from './test-app.js';
+import { Public } from '../src/auth/auth.decorators.js';
 
 class ExampleDto {
   @IsString()
@@ -13,6 +14,8 @@ class ExampleDto {
   count: number;
 }
 
+// Test-only route for the request pipeline; no token needed.
+@Public()
 @Controller('test-validation')
 class ValidationController {
   @Post()

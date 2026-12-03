@@ -68,8 +68,10 @@ export function logout(app: INestApplication, cookie?: string, ip = nextIp()) {
   return cookie ? req.set('Cookie', cookie) : req;
 }
 
-export function me(app: INestApplication, token?: string) {
-  const req = request(app.getHttpServer()).get('/api/auth/me');
+export function me(app: INestApplication, token?: string, ip = nextIp()) {
+  const req = request(app.getHttpServer())
+    .get('/api/auth/me')
+    .set('X-Forwarded-For', ip);
   return token ? req.set('Authorization', `Bearer ${token}`) : req;
 }
 

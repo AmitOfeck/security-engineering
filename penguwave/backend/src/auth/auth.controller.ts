@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Cookies,
+  Get,
   HttpCode,
   Ip,
   Post,
@@ -10,8 +11,9 @@ import {
 } from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
 import type { Response } from 'express';
+import type { User } from '../users/user.entity.js';
 import { REFRESH_COOKIE, REFRESH_COOKIE_PATH } from './auth.constants.js';
-import { Public } from './auth.decorators.js';
+import { CurrentUser, Public } from './auth.decorators.js';
 import { AuthService, type SessionTokens } from './auth.service.js';
 import { LoginDto } from './login.dto.js';
 
@@ -78,6 +80,22 @@ export class AuthController {
     await this.auth.logout(token, ip);
     this.clearCookie(res);
     return { message: 'Logged out' };
+  }
+
+  @Get('me')
+  me(@CurrentUser() user: User): {
+    id: string;
+    email: string;
+    role: string;
+    status: string;
+  } {
+    // Mapped field by field, so a new column can never leak (backend.md).
+    return {
+      id: user.id,
+      email: user.email,
+      role: user.role,
+      status: user.status,
+    };
   }
 
   private respond(session: SessionTokens, res: Response): SessionResponse {

@@ -2,12 +2,15 @@ import { Body, Controller, type INestApplication, Post } from '@nestjs/common';
 import { IsString } from 'class-validator';
 import request from 'supertest';
 import { createTestApp } from './test-app.js';
+import { Public } from '../src/auth/auth.decorators.js';
 
 class NoteDto {
   @IsString()
   text: string;
 }
 
+// Test-only route for the request pipeline; no token needed.
+@Public()
 @Controller('test-body')
 class BodyController {
   @Post()
