@@ -1,4 +1,5 @@
 import type { INestApplication, LoggerService, Type } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
@@ -25,7 +26,7 @@ export async function createTestApp(
     imports: [AppModule],
     controllers: options.controllers ?? [],
   }).compile();
-  const app = moduleRef.createNestApplication({
+  const app = moduleRef.createNestApplication<NestExpressApplication>({
     logger: options.logger ?? false,
   });
   configureApp(app);

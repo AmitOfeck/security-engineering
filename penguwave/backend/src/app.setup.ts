@@ -1,9 +1,29 @@
-import type { INestApplication } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+
+/** Largest accepted JSON body (D-27). The biggest real request is under 1 kB. */
+export const JSON_BODY_LIMIT = '10kb';
+
+/**
+ * Rejects a `__proto__` key anywhere in a JSON body. JSON.parse creates it as
+ * an ordinary property, and later object copying could turn it into a
+ * prototype change. The validation pipe cannot see it, because the DTO
+ * transformation silently drops it, so it is rejected while parsing.
+ */
+function rejectPrototypeKeys(key: string, value: unknown): unknown {
+  if (key === '__proto__') {
+    throw new SyntaxError('Forbidden key in JSON body');
+  }
+  return value;
+}
 
 /**
  * Application-level settings shared by main.ts and the e2e tests, so the
  * tests exercise exactly the pipeline that runs in production.
  */
-export function configureApp(app: INestApplication): void {
+export function configureApp(app: NestExpressApplication): void {
+  app.useBodyParser('json', {
+    limit: JSON_BODY_LIMIT,
+    reviver: rejectPrototypeKeys,
+  });
   app.setGlobalPrefix('api');
 }

@@ -37,7 +37,7 @@ One task = one commit. After every task the backend builds and starts, and `npm 
   Verify: e2e — unknown field → 400 naming it; `__proto__` key → 400; wrong type and too-long string → 400 with one string message.
   Commit: `security: reject unknown and invalid request fields`
 
-- [ ] **T6: Body size limit and malformed JSON**
+- [x] **T6: Body size limit and malformed JSON**
   JSON body parser limited to 10 kB; body-parser errors routed through the exception filter (413 `Payload too large`, 400 for malformed JSON).
   ACs: AC-17, AC-18, AC-20.
   Verify: e2e — 11 kB body → 413; `{"a":` → 400 with JSON body, no HTML, no stack trace.

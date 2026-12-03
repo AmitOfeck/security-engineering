@@ -44,6 +44,13 @@ export class AllExceptionsFilter implements ExceptionFilter {
     if (status >= 500) {
       return internalError;
     }
+    // JSON.parse messages can quote the request body; use a fixed message.
+    if (exception.cause instanceof SyntaxError) {
+      return { status, message: 'Malformed JSON body' };
+    }
+    if (status === HttpStatus.PAYLOAD_TOO_LARGE) {
+      return { status, message: 'Payload too large' };
+    }
     // The router's own 404 echoes the method and path; replace it.
     if (
       exception instanceof NotFoundException &&
