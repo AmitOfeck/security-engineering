@@ -17,7 +17,7 @@ One task = one commit. After every task the backend builds and starts, and `npm 
   Verify: unit tests for valid config, `DB_TYPE=mysql`, missing `DB_PATH`, missing Postgres settings; `npm run start` with `DB_TYPE=mysql` exits with a message naming `DB_TYPE`.
   Commit: `feat: load and validate configuration from the environment`
 
-- [ ] **T3: JSON logging and the security-log service**
+- [x] **T3: JSON logging and the security-log service**
   Built-in `ConsoleLogger` in JSON mode for the whole app. `SecurityLogService` with a typed field list (`event`, `actorId`, `targetId`, `ip`, `result`; `time` added by the service).
   ACs: AC-23, AC-24.
   Verify: unit tests capture output: one parseable JSON line per call; a value with `\n` stays on one line; startup log lines are JSON.

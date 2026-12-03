@@ -1,12 +1,9 @@
-import { execFile } from 'node:child_process';
-import { join } from 'node:path';
-import { promisify } from 'node:util';
 import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import { AppModule } from '../src/app.module.js';
+import { runBuiltApp } from './built-app.js';
 
-const run = promisify(execFile);
-const mainJs = join(import.meta.dirname, '..', 'dist', 'main.js');
+const validEnv = { DB_TYPE: 'sqlite', DB_PATH: ':memory:', PORT: '3098' };
 
 describe('Application (e2e)', () => {
   let app: INestApplication | undefined;
@@ -25,25 +22,23 @@ describe('Application (e2e)', () => {
     expect(app).toBeDefined();
   });
 
-  // ConfigModule validates when the module is loaded, so the real built app
-  // is started as a separate process with a bad value (pretest:e2e builds it).
+  // ConfigModule validates when the module is loaded, so these start the
+  // real built app as a separate process.
   it('AC-2: the built app exits with an invalid configuration, naming the variable but not the value', async () => {
-    const result = await run(process.execPath, [mainJs], {
-      env: {
-        PATH: process.env.PATH,
-        DB_TYPE: 'mysql-secret-value',
-        NODE_ENV: 'test',
-      },
-      timeout: 10_000,
-    }).then(
-      () => ({ failed: false, output: '' }),
-      (error: { stdout: string; stderr: string }) => ({
-        failed: true,
-        output: error.stdout + error.stderr,
-      }),
-    );
-    expect(result.failed).toBe(true);
-    expect(result.output).toContain('DB_TYPE');
-    expect(result.output).not.toContain('mysql-secret-value');
+    const { exitCode, output } = await runBuiltApp({
+      DB_TYPE: 'mysql-secret-value',
+    });
+    expect(exitCode).not.toBe(0);
+    expect(output).toContain('DB_TYPE');
+    expect(output).not.toContain('mysql-secret-value');
+  });
+
+  it('AC-24: application logs are JSON lines', async () => {
+    const { output } = await runBuiltApp(validEnv, 1500);
+    const lines = output.trim().split('\n');
+    expect(lines.length).toBeGreaterThan(0);
+    for (const line of lines) {
+      expect(() => JSON.parse(line) as unknown).not.toThrow();
+    }
   });
 });
