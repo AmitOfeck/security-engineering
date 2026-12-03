@@ -81,7 +81,7 @@ One task = one commit. After every task the backend builds and starts, and `npm 
   Verify: the suite passes on Postgres. If it cannot run, record why in the spec report and the README note (D-1).
   Commit: `test: run the e2e suite against Postgres`
 
-- [ ] **T12: Audit and acceptance report**
+- [x] **T12: Audit and acceptance report**
   `npm audit`; fix or list findings. Check AC-1 to AC-27, and write the pass/fail report into this spec folder (`report.md`). Confirm `git status` shows no `.env` or database file.
   ACs: AC-26, AC-27, and the final check of all.
   Verify: `npm audit` output and the full command set, pasted into the report.
