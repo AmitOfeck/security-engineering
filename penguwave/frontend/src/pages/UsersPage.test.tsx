@@ -15,4 +15,19 @@ describe("UsersPage", () => {
     expect(password).toHaveAttribute("type", "password");
     expect(password).toHaveAttribute("autocomplete", "new-password");
   });
+
+  it("AC-8: deletes a user with a keyboard-reachable button", async () => {
+    const user = userEvent.setup();
+    render(<UsersPage />);
+    expect(screen.getByText("viewer@penguwave.io")).toBeInTheDocument();
+
+    const deleteButtons = screen.getAllByRole("button", { name: "Delete" });
+    for (let i = 0; i < 10 && document.activeElement !== deleteButtons[2]; i++) {
+      await user.tab();
+    }
+    expect(deleteButtons[2]).toHaveFocus();
+    await user.keyboard("{Enter}");
+
+    expect(screen.queryByText("viewer@penguwave.io")).toBeNull();
+  });
 });

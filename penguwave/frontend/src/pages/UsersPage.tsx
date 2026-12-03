@@ -108,16 +108,13 @@ export default function UsersPage() {
                 </span>
               </td>
               <td>
-                <a
-                  href="#"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    handleDelete(user.id);
-                  }}
+                <button
+                  type="button"
+                  onClick={() => handleDelete(user.id)}
                   style={{ color: "red" }}
                 >
                   Delete
-                </a>
+                </button>
               </td>
             </tr>
           ))}
