@@ -10,8 +10,8 @@ import {
 import { User } from '../users/user.entity.js';
 
 /**
- * A refresh token, stored only as a hash (D-3). Used from spec 2 on. Deleted
- * with its user (D-20).
+ * A refresh token, stored only as a SHA-256 hash (D-3). Tokens of one login
+ * share a `familyId`: the session (D-61, D-64). Deleted with its user (D-20).
  */
 @Entity('refresh_tokens')
 export class RefreshToken {
@@ -38,6 +38,10 @@ export class RefreshToken {
 
   @Column({ type: 'varchar', length: 24, nullable: true })
   revokedAt: string | null;
+
+  /** End of the whole session, copied on every rotation (D-61). */
+  @Column({ type: 'varchar', length: 24 })
+  sessionExpiresAt: string;
 
   @Column({ type: 'varchar', length: 24 })
   createdAt: string;

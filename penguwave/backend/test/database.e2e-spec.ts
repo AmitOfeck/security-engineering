@@ -46,6 +46,18 @@ describe('Database schema (e2e)', () => {
     expect(await db.showMigrations()).toBe(false); // nothing pending
   });
 
+  it('AC-50: refresh tokens carry a required session expiry (D-61)', async () => {
+    const runner = db.createQueryRunner();
+    try {
+      const table = await runner.getTable('refresh_tokens');
+      const column = table?.findColumnByName('sessionExpiresAt');
+      expect(column).toBeDefined();
+      expect(column?.isNullable).toBe(false);
+    } finally {
+      await runner.release();
+    }
+  });
+
   it('AC-12: deleting a user deletes their refresh tokens but keeps their events', async () => {
     await db.getRepository(User).insert({
       id: 'usr-test',
@@ -62,6 +74,7 @@ describe('Database schema (e2e)', () => {
       familyId: '00000000-0000-4000-8000-000000000002',
       tokenHash: 'hash-1',
       expiresAt: now,
+      sessionExpiresAt: now,
       revokedAt: null,
       createdAt: now,
     });

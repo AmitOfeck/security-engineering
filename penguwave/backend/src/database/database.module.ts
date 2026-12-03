@@ -11,6 +11,7 @@ import { SecurityEvent } from '../events/event.entity.js';
 import { RolePermission } from '../users/role-permission.entity.js';
 import { User } from '../users/user.entity.js';
 import { InitialSchema1796300000000 } from './migrations/1796300000000-initial-schema.js';
+import { AddSessionExpiry1796400000000 } from './migrations/1796400000000-add-session-expiry.js';
 
 export const ENTITIES = [
   User,
@@ -39,7 +40,7 @@ export type DatabaseSettings = Pick<
 export function dataSourceOptions(env: DatabaseSettings): DataSourceOptions {
   const common = {
     entities: ENTITIES,
-    migrations: [InitialSchema1796300000000],
+    migrations: [InitialSchema1796300000000, AddSessionExpiry1796400000000],
     migrationsRun: true,
     synchronize: false,
     logging: false,

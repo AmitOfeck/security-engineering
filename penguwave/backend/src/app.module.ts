@@ -1,6 +1,7 @@
 import { Module, ValidationPipe } from '@nestjs/common';
 import { APP_FILTER, APP_PIPE } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
+import { AuthModule } from './auth/auth.module.js';
 import { AllExceptionsFilter } from './common/all-exceptions.filter.js';
 import { SecurityLogModule } from './common/security-log.service.js';
 import { validateEnvironment } from './config/environment.js';
@@ -21,6 +22,7 @@ import { SeedModule } from './seed/seed.module.js';
     SecurityLogModule,
     DatabaseModule,
     SeedModule,
+    AuthModule,
   ],
   controllers: [HealthController],
   providers: [
