@@ -4,6 +4,7 @@ import { Button } from "../components/ui/Button";
 import { TextField } from "../components/ui/TextField";
 import { Select } from "../components/ui/Select";
 import { Badge } from "../components/ui/Badge";
+import { Table } from "../components/ui/Table";
 
 export default function UsersPage() {
   // TODO: add role check before rendering
@@ -91,7 +92,7 @@ export default function UsersPage() {
         </div>
       )}
 
-      <table>
+      <Table caption="Users" hideCaption>
         <thead>
           <tr>
             <th>Email</th>
@@ -116,7 +117,7 @@ export default function UsersPage() {
             </tr>
           ))}
         </tbody>
-      </table>
+      </Table>
 
       {users.length === 0 && <p style={{ color: "var(--color-text-muted)" }}>No users.</p>}
     </div>

@@ -5,6 +5,7 @@ import { Button } from "../components/ui/Button";
 import { TextField } from "../components/ui/TextField";
 import { Select } from "../components/ui/Select";
 import { Badge, type BadgeTone } from "../components/ui/Badge";
+import { Table } from "../components/ui/Table";
 import styles from "./EventsPage.module.css";
 
 const severityTone: Record<SecurityEvent["severity"], BadgeTone> = {
@@ -64,7 +65,7 @@ export default function EventsPage() {
         </p>
       )}
 
-      <table>
+      <Table caption="Security events" hideCaption>
         <thead>
           <tr>
             <th>Severity</th>
@@ -97,7 +98,7 @@ export default function EventsPage() {
             </tr>
           ))}
         </tbody>
-      </table>
+      </Table>
 
       {filtered.length === 0 && <p style={{ color: "var(--color-text-muted)" }}>No events found.</p>}
 

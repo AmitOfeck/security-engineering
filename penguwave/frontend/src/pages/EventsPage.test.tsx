@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import EventsPage from "./EventsPage";
 
@@ -68,5 +68,13 @@ describe("EventsPage", () => {
     await user.selectOptions(screen.getByRole("combobox", { name: "Severity" }), "LOW");
     expect(screen.queryByText("Hostile event")).toBeNull();
     expect(screen.getByText("No events found.")).toBeInTheDocument();
+  });
+
+  it("AC-17: lists events in a named table and opens the detail view on click", async () => {
+    const user = userEvent.setup();
+    render(<EventsPage />);
+    const table = screen.getByRole("table", { name: "Security events" });
+    await user.click(within(table).getByText("Hostile event"));
+    expect(screen.getByRole("heading", { name: "Hostile event" })).toBeInTheDocument();
   });
 });
