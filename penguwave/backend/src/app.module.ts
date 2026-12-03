@@ -4,6 +4,7 @@ import { ConfigModule } from '@nestjs/config';
 import { AllExceptionsFilter } from './common/all-exceptions.filter.js';
 import { SecurityLogModule } from './common/security-log.service.js';
 import { validateEnvironment } from './config/environment.js';
+import { DatabaseModule } from './database/database.module.js';
 import { HealthController } from './health/health.controller.js';
 
 @Module({
@@ -17,6 +18,7 @@ import { HealthController } from './health/health.controller.js';
       skipProcessEnv: true,
     }),
     SecurityLogModule,
+    DatabaseModule,
   ],
   controllers: [HealthController],
   providers: [

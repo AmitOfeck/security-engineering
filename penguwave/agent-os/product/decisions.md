@@ -298,3 +298,15 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** For fewer than ten components, Storybook adds a second build, several dependencies and configuration to maintain, while tests give the reviewer the same overview and also fail when a component breaks. Vitest is already the project's test runner (D-36).
 - **Alternatives:** Storybook (visual catalog, useful for a larger library or a design team); no component tests (faster, but the rules in D-39 would be unchecked).
 - **Trade-off:** No visual catalog to browse; the pages themselves show the components.
+
+## D-38: TypeORM 1.x
+- **Decision:** The backend uses TypeORM 1.x (the current major version) through `@nestjs/typeorm` 12, with `better-sqlite3` 13 as the SQLite driver. Relations use TypeORM's `Relation<T>` type so ES module imports between entities do not break at load time.
+- **Why:** Consistent with building on current NestJS (D-36); `@nestjs/typeorm` 12 supports it, and it runs on Node.js 26 (D-35).
+- **Alternatives:** TypeORM 0.3 (older, more examples online; choosing it would need a reason to skip the current version).
+- **Trade-off:** Fewer third-party examples written for 1.x.
+
+## D-39: Dependency install scripts run only from an explicit, version-pinned list
+- **Decision:** npm 11 blocks install scripts of dependencies unless they are listed in `allowScripts` in `package.json`. Only `better-sqlite3@13.2.0` is allowed (it builds its native SQLite binding). `fsevents` (an optional macOS file watcher pulled in by the test tooling) is denied.
+- **Why:** Install scripts run arbitrary code on the developer's machine at install time, a common supply-chain attack path. Pinning the approval to an exact version means an upgraded package must be reviewed and approved again.
+- **Alternatives:** Allow all install scripts (npm's old default); `--ignore-scripts` everywhere (the SQLite driver would not work).
+- **Trade-off:** Upgrading `better-sqlite3` (and later `argon2`) needs one extra approval step.

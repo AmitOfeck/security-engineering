@@ -52,7 +52,7 @@ One task = one commit. After every task the backend builds and starts, and `npm 
 
 ## Data
 
-- [ ] **T8: Database module, entities and initial migration**
+- [x] **T8: Database module, entities and initial migration**
   TypeORM from config (`synchronize: false`, `migrationsRun: true`). Five entities and one migration written with the schema API (indexes, cascades and the missing FK on `events.userId` as specified). `data/` gitignored.
   Dependencies: `@nestjs/typeorm`, `typeorm`, `better-sqlite3`.
   ACs: AC-3, AC-12.
