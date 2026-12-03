@@ -19,9 +19,9 @@ export default function EventsPage() {
   });
 
   const severityColor = (s: string) => {
-    if (s === "HIGH") return "red";
-    if (s === "MEDIUM") return "orange";
-    return "green";
+    if (s === "HIGH") return "var(--color-severity-high)";
+    if (s === "MEDIUM") return "var(--color-severity-medium)";
+    return "var(--color-severity-low)";
   };
 
   return (
@@ -89,7 +89,7 @@ export default function EventsPage() {
         </tbody>
       </table>
 
-      {filtered.length === 0 && <p style={{ color: "#999" }}>No events found.</p>}
+      {filtered.length === 0 && <p style={{ color: "var(--color-text-muted)" }}>No events found.</p>}
 
       <div style={{ marginTop: 12 }}>
         <button

@@ -18,7 +18,7 @@ export default function NotFound() {
       <p style={{ fontSize: 18, color: "#666", marginBottom: 8 }}>
         This penguin got lost at sea 🐧
       </p>
-      <p style={{ color: "#999", marginBottom: 30 }}>
+      <p style={{ color: "var(--color-text-muted)", marginBottom: 30 }}>
         The page you're looking for doesn't exist or has been moved.
       </p>
       <Link to="/events" style={{ color: "#0066cc" }}>

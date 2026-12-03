@@ -103,7 +103,7 @@ export default function UsersPage() {
               <td>{user.email}</td>
               <td>{user.role}</td>
               <td>
-                <span style={{ color: user.status === "active" ? "green" : "#999" }}>
+                <span style={{ color: user.status === "active" ? "var(--color-success)" : "var(--color-text-muted)" }}>
                   {user.status}
                 </span>
               </td>
@@ -111,7 +111,7 @@ export default function UsersPage() {
                 <button
                   type="button"
                   onClick={() => handleDelete(user.id)}
-                  style={{ color: "red" }}
+                  style={{ color: "var(--color-danger)" }}
                 >
                   Delete
                 </button>
@@ -121,7 +121,7 @@ export default function UsersPage() {
         </tbody>
       </table>
 
-      {users.length === 0 && <p style={{ color: "#999" }}>No users.</p>}
+      {users.length === 0 && <p style={{ color: "var(--color-text-muted)" }}>No users.</p>}
     </div>
   );
 }
