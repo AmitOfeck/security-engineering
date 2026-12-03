@@ -66,4 +66,6 @@
   /* Layout */
   --container-width: 1100px;
   --modal-width: 400px;
+  --field-width-lg: 400px;
+  --field-width-sm: 140px;
 }

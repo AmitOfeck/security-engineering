@@ -33,7 +33,7 @@ describe("EventsPage", () => {
 
   it("AC-3: renders the search term as text", async () => {
     const { container } = render(<EventsPage />);
-    await userEvent.type(screen.getByPlaceholderText("Search events..."), "<b>x</b>");
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search events" }), "<b>x</b>");
 
     expect(screen.getByText(/Showing results for:/)).toHaveTextContent(
       "Showing results for: <b>x</b> (0 events)"

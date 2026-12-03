@@ -2,6 +2,8 @@ import { useState } from "react";
 import mockEvents from "../../data/mock_events.json";
 import { SecurityEvent } from "../types";
 import { Button } from "../components/ui/Button";
+import { TextField } from "../components/ui/TextField";
+import styles from "./EventsPage.module.css";
 
 export default function EventsPage() {
   const [search, setSearch] = useState("");
@@ -30,12 +32,14 @@ export default function EventsPage() {
       <h1>Security Events</h1>
 
       <div style={{ marginBottom: 16, display: "flex", gap: 12, alignItems: "center" }}>
-        <input
-          type="text"
+        <TextField
+          label="Search events"
+          hideLabel
+          type="search"
           placeholder="Search events..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          style={{ width: "100%", maxWidth: 400 }}
+          className={styles.search}
         />
         <select
           value={severityFilter}

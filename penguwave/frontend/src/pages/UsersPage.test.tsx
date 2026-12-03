@@ -11,7 +11,7 @@ describe("UsersPage", () => {
     expect(headers).toEqual(["Email", "Role", "Status", "Actions"]);
 
     await userEvent.click(screen.getByRole("button", { name: "Add User" }));
-    const password = screen.getByPlaceholderText("password");
+    const password = screen.getByLabelText("Password");
     expect(password).toHaveAttribute("type", "password");
     expect(password).toHaveAttribute("autocomplete", "new-password");
   });

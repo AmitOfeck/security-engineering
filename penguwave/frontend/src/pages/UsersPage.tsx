@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { User } from "../types";
 import { Button } from "../components/ui/Button";
+import { TextField } from "../components/ui/TextField";
 
 export default function UsersPage() {
   // TODO: add role check before rendering
@@ -54,8 +55,8 @@ export default function UsersPage() {
           <h3 style={{ marginBottom: 12 }}>New User</h3>
           <form onSubmit={handleAddUser}>
             <div style={{ marginBottom: 8 }}>
-              <label>Email</label>
-              <input
+              <TextField
+                label="Email"
                 type="email"
                 value={newEmail}
                 onChange={(e) => setNewEmail(e.target.value)}
@@ -64,8 +65,8 @@ export default function UsersPage() {
               />
             </div>
             <div style={{ marginBottom: 8 }}>
-              <label>Password</label>
-              <input
+              <TextField
+                label="Password"
                 type="password"
                 autoComplete="new-password"
                 value={newPassword}
