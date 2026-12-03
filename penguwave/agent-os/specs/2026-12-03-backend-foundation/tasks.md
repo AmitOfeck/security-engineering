@@ -4,10 +4,10 @@ One task = one commit. After every task the backend builds and starts, and `npm 
 
 ## Skeleton
 
-- [ ] **T1: Scaffold the NestJS project**
-  Nest CLI project in `backend/` (npm, strict TypeScript, no git init). `engines.node` `>=22`. Remove the sample controller, service and test. Global prefix `/api`, port 3001.
+- [x] **T1: Scaffold the NestJS project**
+  NestJS 12 CLI project in `backend/` (npm, strict TypeScript, ESM, Vitest, oxlint, no git init). `engines.node` `>=26`, `.nvmrc`. Remove the sample controller, service and tests, the Observe and Mau packages, and the generated agent files (D-35 to D-37). Global prefix `/api`, port 3001. Unit tests run with `--passWithNoTests` until T2 adds the first one.
   ACs: AC-1 (partial).
-  Verify: `node -v` is 22; `npm run build && npm run lint && npm test` pass; `npm run start` listens on 3001.
+  Verify: `node -v` is 26; `npm run build && npm run lint && npm test && npm run test:e2e` pass; the built app listens and answers under `/api`.
   Commit: `chore: scaffold NestJS backend`
 
 - [ ] **T2: Validated configuration and `.env.example`**
