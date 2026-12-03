@@ -1,0 +1,73 @@
+/*
+ * Design tokens (D-40, D-48). Every color, spacing, radius and font size
+ * used by the app comes from here. Values keep the original look; only
+ * colors below WCAG AA contrast (4.5:1 for text) were changed (K28).
+ * Contrast is measured on white (#fff) and on the page background (#f5f5f5).
+ */
+:root {
+  /* Surfaces */
+  --color-bg: #f5f5f5;
+  --color-surface: #fff;
+  --color-surface-muted: #f9f9f9;
+  --color-surface-hover: #f0f0f0;
+  --color-backdrop: rgba(0, 0, 0, 0.4);
+
+  /* Text */
+  --color-text: #333;
+  --color-text-strong: #222;
+  --color-text-emphasis: #000;
+  --color-text-secondary: #555;
+  --color-text-muted: #666; /* was #999 (2.85:1); now 5.74 / 5.27 */
+  --color-on-primary: #fff;
+
+  /* Borders */
+  --color-border: #ddd;
+  --color-border-strong: #ccc;
+  --color-border-subtle: #eee;
+
+  /* Intent */
+  --color-primary: #0066cc; /* 5.57 / 5.11 */
+  --color-danger: #c62828; /* was red (4.00:1); now 5.62 / 5.16 */
+  --color-success: #2e7d32; /* was green; now 5.13 / 4.70 */
+
+  /* Severity (F2) */
+  --color-severity-high: #c62828; /* was red (4.00:1); now 5.62 / 5.16 */
+  --color-severity-medium: #b45309; /* was orange (1.97:1); now 5.02 / 4.61 */
+  --color-severity-low: #2e7d32; /* was green; now 5.13 / 4.70 */
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 80px;
+
+  /* Radii */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+
+  /* Typography */
+  --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-family-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-size-xs: 12px;
+  --font-size-sm: 13px;
+  --font-size-md: 14px;
+  --font-size-lg: 16px;
+  --font-size-xl: 18px;
+  --font-size-2xl: 20px;
+  --font-size-3xl: 22px;
+  --font-size-display: 48px;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --line-height: 1.5;
+  --line-height-tight: 1.3;
+
+  /* Layout */
+  --container-width: 1100px;
+  --modal-width: 400px;
+  --field-width-lg: 400px;
+  --field-width-sm: 140px;
+}

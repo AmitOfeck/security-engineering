@@ -8,7 +8,7 @@ How code in `frontend/` is written. Complements `security.md` and `tech-stack.md
 - `npm run lint` and `npm run build` (which type-checks) pass before every commit.
 
 ## Talking to the API
-- `src/api.ts` is the only place that calls `fetch`. Components call its functions, never `fetch` directly.
+- `src/api.ts` (from spec 5b, `src/api/client.ts`, D-50) is the only place that calls `fetch`. Components call its functions, never `fetch` directly.
 - Requests use the relative base path `/api` (D-10). No hard-coded hosts or ports.
 - Every call checks the response status. An error response becomes a thrown error carrying the server's `error` message; a 401 triggers one refresh attempt, then logout (D-3).
 - Values placed in a URL path are encoded with `encodeURIComponent`.
@@ -36,7 +36,7 @@ How code in `frontend/` is written. Complements `security.md` and `tech-stack.md
 - Every base component has Vitest and React Testing Library tests for its variants, accessible role and label, and keyboard use. `src/components/ui/README.md` lists the components and their variants.
 
 ## Components and UX
-- Pages in `src/pages/`, shared pieces in `src/components/`. A component that grows past one screen is split.
+- Pages in `src/pages/`, shared pieces in `src/components/`. From spec 5b, code is grouped by feature: `src/api/`, `src/auth/`, `src/features/<name>/`, with `src/components/ui/` unchanged; no barrel files (D-50). A component that grows past one screen is split.
 - Every data view handles loading, error and empty states (F10).
 - Buttons for actions, links for navigation. Form fields have labels; password fields use `type="password"` and suitable `autocomplete` values.
 - Destructive actions (delete, disable) ask for confirmation.

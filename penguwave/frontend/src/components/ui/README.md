@@ -1,0 +1,41 @@
+# Base components
+
+The building blocks for every page (D-39, D-47). Each one wraps a native element, takes that element's normal attributes plus `className`, and gets its look from the design tokens in `src/styles/tokens.css` through a CSS Module. Variants are typed props with defaults. Text is always rendered as text; no component accepts HTML.
+
+Tests sit next to each component (`*.test.tsx`) and cover the variants, the accessible role and name, keyboard use, and hostile text. Run them with `npm test`.
+
+| Component | Props beyond the native element | Defaults |
+|---|---|---|
+| `Button` | `variant`: `primary`, `secondary`, `danger`; `size`: `md`, `sm` | `secondary`, `md`, `type="button"` |
+| `TextField` | `label` (required); `hideLabel`; `size`: `md`, `sm` | label shown, `md` |
+| `Select` | `label` (required); `hideLabel`; `size`: `md`, `sm`; `<option>` children | label shown, `md` |
+| `Badge` | `tone`: `high`, `medium`, `low`, `success`, `neutral` | `neutral` |
+| `Table` | `caption` (required); `hideCaption`; `density`: `normal`, `compact`; `<thead>`/`<tbody>` children | caption shown, `normal` |
+| `EmptyState` | none (renders `<p role="status">`) | — |
+
+For `TextField` and `Select`, `className` styles the wrapper (label and field); every other prop goes to the `<input>` or `<select>`.
+
+## Examples
+
+```tsx
+<Button variant="danger" size="sm" onClick={remove}>Delete</Button>
+
+<TextField label="Search events" hideLabel type="search" value={q} onChange={(e) => setQ(e.target.value)} />
+
+<Select label="Role" value={role} onChange={(e) => setRole(e.target.value)}>
+  <option value="analyst">Analyst</option>
+  <option value="viewer">Viewer</option>
+</Select>
+
+<Badge tone="high">HIGH</Badge>
+
+<Table caption="Users" hideCaption>
+  <thead>…</thead>
+  <tbody>…</tbody>
+</Table>
+
+<EmptyState>No users.</EmptyState>
+```
+
+## Adding a component
+Add one only when a page needs it. Spec 5b adds `ConfirmDialog` (on the native `<dialog>`) and the loading and error states (D-47).
