@@ -1,12 +1,12 @@
 import { NestFactory } from '@nestjs/core';
+import { ConfigService } from '@nestjs/config';
 import { AppModule } from './app.module.js';
-
-// The port becomes configurable in T2 (validated configuration).
-const PORT = 3001;
+import type { Environment } from './config/environment.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   app.setGlobalPrefix('api');
-  await app.listen(PORT);
+  const config = app.get<ConfigService<Environment, true>>(ConfigService);
+  await app.listen(config.get('PORT', { infer: true }));
 }
 await bootstrap();

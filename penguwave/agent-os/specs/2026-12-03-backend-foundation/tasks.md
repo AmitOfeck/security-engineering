@@ -10,7 +10,7 @@ One task = one commit. After every task the backend builds and starts, and `npm 
   Verify: `node -v` is 26; `npm run build && npm run lint && npm test && npm run test:e2e` pass; the built app listens and answers under `/api`.
   Commit: `chore: scaffold NestJS backend`
 
-- [ ] **T2: Validated configuration and `.env.example`**
+- [x] **T2: Validated configuration and `.env.example`**
   `ConfigModule` with a class-validator schema for every variable in the spec; conditional rules for `sqlite`/`postgres`; error names the variable, never the value. `backend/.env.example` with placeholders and one-line comments.
   Dependencies: `@nestjs/config`, `class-validator`, `class-transformer`.
   ACs: AC-2, AC-27 (partial).
