@@ -248,3 +248,9 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** The events page imports the file directly; moving it now would break the frontend build, and every spec must leave the system runnable. After spec 5 the seed data belongs only to the backend and never reaches the browser.
 - **Alternatives:** Copy the file into `backend/` now (two copies that can drift apart until spec 5).
 - **Trade-off:** Until spec 5 the backend reads a file from the frontend folder.
+
+## D-34: Spec 5 starts with a code review against a frontend standard
+- **Decision:** A frontend standard (`agent-os/standards/frontend.md`) defines how frontend code is written. Spec 5 begins with a systematic review of the whole frontend against it, covering bugs, security and bad patterns. New findings are numbered from K22 and, like K1-K21, each is fixed in its own commit. How to manage state (B-8.2) is decided in the spec 5 shape.
+- **Why:** The banner asks to fix "bugs, security concerns, bad patterns" (B-8.1) and to improve "state management" (B-8.2). K1-K21 came from a security-focused review, so code-quality problems may be missing, and no spec owned state management.
+- **Alternatives:** Fix only K1-K21 (leaves bad patterns unexamined); review without a written standard (findings depend on taste and are hard for a reviewer to check).
+- **Trade-off:** More work in spec 5, and possibly more commits. The standard keeps the review bounded to stated rules.
