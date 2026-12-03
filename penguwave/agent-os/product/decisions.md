@@ -62,7 +62,7 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
 
 ## D-9: First admin and demo users come from environment variables
 - **Decision:** The seed creates the admin and demo users with passwords read from a local, untracked `.env` file. The repository contains only `.env.example` with placeholders. The seed refuses to run if a password is missing.
-- **Why:** The provided code had hard-coded passwords (K1). Replacing them with different hard-coded passwords would repeat the flaw.
+- **Why:** The provided code had hard-coded passwords (K1). Replacing them with different hard-coded passwords would repeat the flaw. The original sample passwords are public forever (in the starter repository and in this repository's first commit), so they must never be used for any account; `.env.example` does not contain them.
 - **Alternatives:** Generate random passwords and print them once on first run.
 - **Trade-off:** The reviewer fills in `.env` before the first run; the README explains it in one step.
 

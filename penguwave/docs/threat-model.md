@@ -1,25 +1,20 @@
 # Threat Model
 
-Written before any backend code. It describes what we plan to protect against; the decisions behind each mitigation (D-n) are in [`agent-os/product/decisions.md`](../agent-os/product/decisions.md).
+Written before any backend code. Each defense links to its reasoning (D-n) in [`agent-os/product/decisions.md`](../agent-os/product/decisions.md).
 
-## What an attacker wants
-- **Event data.** It is a map of the company: internal hosts and IPs, cloud accounts, compromised accounts, open investigations.
-- **Admin access.** Whoever can create or promote users controls who sees everything.
-- **Credentials.** Passwords, session tokens, and the token-signing secret.
+**What an attacker wants:** event data (a map of the company's hosts, accounts and open investigations), admin access (control over who sees everything), and credentials.
 
-## Who attacks, and how
-| Threat | Example | We plan to |
+| Threat | What an attacker might try | We plan to |
 |---|---|---|
-| **Data exposed without login** | The provided app bundles all events and admin passwords into public JavaScript; the login modal can be closed. | Serve data only from the API; every endpoint requires authentication unless marked public (D-6). Treat the leaked sample passwords as public forever (D-9). |
-| **Malicious event content (stored XSS)** | Events quote attacker input (a User-Agent, a command). The app renders descriptions as HTML, so an attacker who gets logged can run script in an admin's browser. | Render all event text as text (D-18); add a Content Security Policy. |
-| **Session theft** | A script reads the token from `localStorage`; a fired employee keeps a valid token. | Access token in memory for 15 minutes; refresh token in an `httpOnly` cookie, rotated, with reuse detection; the user is reloaded on each request, so disabling takes effect at once (D-3). |
-| **Broken access control** | An analyst requests another user's event by id, calls the user-management API, or adds `"role": "admin"` to a request. | Permission checks on the server; ownership enforced inside the database query; 404 for other users' events; unknown fields rejected (D-1, D-5, D-6). |
-| **Password attacks** | Credential stuffing, brute force, and probing which emails exist. | Rate limits; the same error and timing for every failure; argon2id; passwords of 12+ characters (D-14, D-15, D-17). |
-| **Secret leakage** | Passwords written to the console or logs, secrets committed to git. | No secrets in code or logs; seed passwords from an untracked `.env` (D-9, D-21). |
-| **Admin abuse or mistakes** | An admin deletes the last admin; nobody can tell who changed a role. | Safety rules on user management (D-15); structured logs of every admin action (D-21). |
-| **Injection and resource abuse** | SQL in a search box; huge requests; unbounded queries. | Parameterized queries; size limits on input, search and pages (D-1, D-11). |
+| **No real login** | Read events and admin passwords shipped in the app's public JavaScript; close the login window. | Serve data only through the API; login required by default (D-6). Never reuse the leaked passwords (D-9). |
+| **Malicious event content** | Get a script into a logged event; the app renders it as HTML in an admin's browser. | Show event text as plain text (D-18); block injected scripts with a browser policy. |
+| **Stolen session** | Read a token from page scripts; forge a request from another site; keep working after being disabled. | Short-lived token in memory; long-lived token in a cookie scripts can't read and other sites can't send; instant revocation (D-3, D-10). |
+| **Access beyond your role** | Open another analyst's event, call the admin API, or send `"role": "admin"`. | Server-side permission checks; ownership filtered in the database query; unexpected fields rejected (D-1, D-5, D-6). |
+| **Password guessing** | Try common passwords; learn which emails exist. | Rate limits, one identical error, slow hashing, 12+ characters (D-14, D-15, D-17). |
+| **Leaked secrets** | Find passwords in logs, the console, or git. | No secrets in code or logs (D-9, D-21). |
+| **Admin mistakes or abuse** | Remove the last admin; change roles without a trace. | Safety rules (D-15); log every admin action (D-21). |
+| **Injection and overload** | SQL through search; huge requests. | Parameterized queries; size limits (D-1, D-11). |
 
-Dependencies with known vulnerabilities are updated, and production hardening (HTTPS, security headers, no dev server, one origin) is described in the README.
+Export covers only events the user may see. Vulnerable dependencies are updated; production hardening is in the README.
 
-## Out of scope for this assignment
-Multi-factor authentication and single sign-on, password reset, integrity of the event ingestion pipeline, tamper-evident audit storage, and network-level protections such as a WAF. The README lists them as production recommendations.
+**Out of scope:** multi-factor login and single sign-on, password reset, verifying where event data comes from, and network-level protections (listed in the README as next steps).
