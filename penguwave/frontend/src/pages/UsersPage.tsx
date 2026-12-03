@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { User } from "../types";
+import { Button } from "../components/ui/Button";
 
 export default function UsersPage() {
   // TODO: add role check before rendering
@@ -43,9 +44,9 @@ export default function UsersPage() {
     <div className="page-container">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
         <h1>User Management</h1>
-        <button className="btn-primary" onClick={() => setShowForm(!showForm)}>
+        <Button variant="primary" onClick={() => setShowForm(!showForm)}>
           {showForm ? "Cancel" : "Add User"}
-        </button>
+        </Button>
       </div>
 
       {showForm && (
@@ -81,9 +82,9 @@ export default function UsersPage() {
                 <option value="viewer">Viewer</option>
               </select>
             </div>
-            <button type="submit" className="btn-primary">
+            <Button type="submit" variant="primary">
               Create User
-            </button>
+            </Button>
           </form>
         </div>
       )}
@@ -108,13 +109,9 @@ export default function UsersPage() {
                 </span>
               </td>
               <td>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(user.id)}
-                  style={{ color: "var(--color-danger)" }}
-                >
+                <Button variant="danger" size="sm" onClick={() => handleDelete(user.id)}>
                   Delete
-                </button>
+                </Button>
               </td>
             </tr>
           ))}

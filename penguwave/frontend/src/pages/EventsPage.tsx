@@ -1,6 +1,7 @@
 import { useState } from "react";
 import mockEvents from "../../data/mock_events.json";
 import { SecurityEvent } from "../types";
+import { Button } from "../components/ui/Button";
 
 export default function EventsPage() {
   const [search, setSearch] = useState("");
@@ -92,7 +93,8 @@ export default function EventsPage() {
       {filtered.length === 0 && <p style={{ color: "var(--color-text-muted)" }}>No events found.</p>}
 
       <div style={{ marginTop: 12 }}>
-        <button
+        <Button
+          size="sm"
           onClick={() => {
             const blob = new Blob([JSON.stringify(filtered, null, 2)], { type: "application/json" });
             const url = URL.createObjectURL(blob);
@@ -103,10 +105,9 @@ export default function EventsPage() {
             // Revoke after the click has been handled, or the download can fail
             setTimeout(() => URL.revokeObjectURL(url), 0);
           }}
-          style={{ fontSize: 13 }}
         >
           Export Events (JSON)
-        </button>
+        </Button>
       </div>
 
       {/* Inline event detail */}
@@ -114,9 +115,9 @@ export default function EventsPage() {
         <div className="event-detail">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <h2>{selectedEvent.title}</h2>
-            <button onClick={() => setSelectedEvent(null)} style={{ cursor: "pointer" }}>
+            <Button size="sm" onClick={() => setSelectedEvent(null)}>
               Close
-            </button>
+            </Button>
           </div>
           <p>
             <strong>Severity:</strong>{" "}
