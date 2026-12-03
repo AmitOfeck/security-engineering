@@ -9,7 +9,8 @@ Decisions behind these choices: `agent-os/product/decisions.md` (D-1, D-3, D-10)
 
 ## Backend
 - **Framework:** NestJS, TypeScript (strict mode). Located in `backend/`.
-- **Database:** SQLite through TypeORM. Parameterized queries only; never interpolate input into SQL.
+- **Database:** SQLite through TypeORM, without Docker. Parameterized queries only; never interpolate input into SQL.
+- **Database portability (D-1):** the same code must run on SQLite and Postgres. Database choice lives only in the database config module. Services use repositories, never drivers. Portable types only (string ids, app-generated UUIDs for new records, UTC timestamps, string enums validated in code). No raw SQL; case-insensitive search via `LOWER(...) LIKE LOWER(...)`. Migrations written with TypeORM's schema API.
 - **Validation:** global `ValidationPipe` with `whitelist` and `forbidNonWhitelisted`; every request body and query is a DTO with class-validator rules.
 - **Auth:** short-lived JWT access token (Bearer) + rotating opaque refresh token in an `httpOnly` cookie, stored hashed.
 - **Passwords:** argon2id (D-17).

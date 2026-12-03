@@ -6,7 +6,14 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
 - **Decision:** NestJS (TypeScript) with TypeORM over SQLite. Tests with Jest and supertest.
 - **Why:** The frontend is TypeScript, so request and response types can be shared and checked at compile time. NestJS gives dedicated places for security: guards for authentication and authorization, and a global validation pipe that rejects unknown fields. Its fixed structure lets a reviewer find things quickly. SQLite is a single file with no setup, so the reviewer can run the project with one command, and data survives restarts. TypeORM issues parameterized queries by default.
 - **Alternatives:** Express (less structure, security checks easier to scatter); Python/FastAPI (two languages in one project); Postgres (closer to production but requires Docker to run).
-- **Trade-off:** NestJS is heavier than a minimal framework. Accepted because its structure is familiar to the author and maps directly onto the security requirements. SQLite does not suit concurrent production load; the README describes moving to Postgres for production, which TypeORM supports without code changes.
+- **Database detail:** SQLite runs without Docker or any database server: the reviewer installs dependencies and runs the project. Chosen over Postgres in Docker Compose for the simplest possible reviewer experience.
+- **Database portability:** the application code is the same for SQLite and Postgres. The database is chosen by configuration only (`DB_TYPE` and connection settings), and switching is a configuration change, not a code change. To keep that true:
+  - Business logic depends on repositories, never on a database driver. Only the database configuration module knows which database is used (separation of concerns).
+  - Only portable column types: ids are strings (new records get application-generated UUIDs; seed users keep their fixed ids, D-19), timestamps are stored in UTC, and enum-like fields are strings validated by the application.
+  - No raw SQL and no database-specific features. Case-insensitive search is written as `LOWER(column) LIKE LOWER(:term)`, which behaves the same in both.
+  - Migrations use TypeORM's schema API (tables and columns described in code), not hand-written SQL, so the same migrations run on both.
+  - The claim is checked, not assumed: spec 1 runs the test suite once against a local Postgres. If that is not possible, the README says portability is designed for but not verified.
+- **Trade-off:** NestJS is heavier than a minimal framework. Accepted because its structure is familiar to the author and maps directly onto the security requirements. SQLite allows one writer at a time, so it does not suit production load. Portability rules give up a few Postgres conveniences (native UUID and enum types, `ILIKE`) in exchange for one codebase. In production the app would run on Postgres with a least-privilege database user; the README explains the switch.
 
 ## D-2: Authentication implemented in-house, no external identity provider
 - **Decision:** Implement login, sessions and password storage in the backend.
