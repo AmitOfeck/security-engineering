@@ -5,7 +5,7 @@ Tests prove the acceptance criteria of each spec, especially the negative ones. 
 ## Tools and layout
 - Vitest and supertest (D-36). Mocks use `vi.fn()`.
 - Unit tests sit next to the code as `*.spec.ts`. End-to-end tests live in `backend/test/` as `*.e2e-spec.ts`.
-- Commands: `npm run build`, `npm run lint`, `npm test`, `npm run test:e2e`. All must pass before every commit. CI runs them, plus the Postgres suite and `npm audit`, on every pull request (D-46).
+- Commands: `npm run build`, `npm run lint`, `npm test`, `npm run test:e2e`. All must pass before every commit. CI runs them, plus the Postgres suite and `npm audit`, on every pull request (D-51).
 
 ## What to test
 - Every acceptance criterion has at least one test. The test name starts with its id, e.g. `it('AC-4: rejects unknown body fields with 400')`.

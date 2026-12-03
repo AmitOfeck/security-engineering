@@ -1,4 +1,4 @@
-# Backend CI (D-46): build, lint, tests on SQLite and Postgres, dependency audit.
+# Backend CI (D-51): build, lint, tests on SQLite and Postgres, dependency audit.
 name: Backend CI
 
 on:
