@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import type { Environment } from '../config/environment.js';
 import { User } from '../users/user.entity.js';
@@ -11,6 +12,7 @@ import {
   JWT_AUDIENCE,
   JWT_ISSUER,
 } from './auth.constants.js';
+import { AUTH_THROTTLERS } from './auth-throttler.guard.js';
 import { AuthController } from './auth.controller.js';
 import { AuthGuard } from './auth.guard.js';
 import { AuthService } from './auth.service.js';
@@ -20,6 +22,14 @@ import { RefreshTokenService } from './refresh-token.service.js';
 @Module({
   imports: [
     TypeOrmModule.forFeature([RefreshToken, User]),
+    // In-memory counters: one instance only. A shared store (e.g. Redis)
+    // is needed with several instances (D-63, README).
+    ThrottlerModule.forRoot({
+      throttlers: AUTH_THROTTLERS,
+      errorMessage: 'Too many requests',
+      // Only the standard Retry-After, set by AuthThrottlerGuard.
+      setHeaders: false,
+    }),
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService<Environment, true>) => ({

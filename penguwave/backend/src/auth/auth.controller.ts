@@ -8,11 +8,14 @@ import {
   Post,
   Res,
   UnauthorizedException,
+  UseGuards,
 } from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
+import { SkipThrottle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import type { User } from '../users/user.entity.js';
 import { REFRESH_COOKIE, REFRESH_COOKIE_PATH } from './auth.constants.js';
+import { AuthThrottlerGuard, LOGIN_ONLY } from './auth-throttler.guard.js';
 import { CurrentUser, Public } from './auth.decorators.js';
 import { AuthService, type SessionTokens } from './auth.service.js';
 import { LoginDto } from './login.dto.js';
@@ -38,6 +41,7 @@ export class AuthController {
   ) {}
 
   @Public()
+  @UseGuards(AuthThrottlerGuard)
   @Post('login')
   @HttpCode(200)
   async login(
@@ -53,6 +57,8 @@ export class AuthController {
   }
 
   @Public()
+  @UseGuards(AuthThrottlerGuard)
+  @SkipThrottle(LOGIN_ONLY)
   @Post('refresh')
   @HttpCode(200)
   async refresh(
@@ -70,6 +76,8 @@ export class AuthController {
 
   /** Always succeeds, so logging out works even with a stale cookie (D-3). */
   @Public()
+  @UseGuards(AuthThrottlerGuard)
+  @SkipThrottle(LOGIN_ONLY)
   @Post('logout')
   @HttpCode(200)
   async logout(
