@@ -21,6 +21,12 @@ describe('Database schema (e2e)', () => {
     await app.close();
   });
 
+  it('AC-25: runs on the database chosen by DB_TYPE', () => {
+    const expected =
+      process.env.DB_TYPE === 'postgres' ? 'postgres' : 'better-sqlite3';
+    expect(db.options.type).toBe(expected);
+  });
+
   it('AC-3: the migration creates all five tables, with synchronize off', async () => {
     expect(db.options.synchronize).toBe(false);
     const runner = db.createQueryRunner();

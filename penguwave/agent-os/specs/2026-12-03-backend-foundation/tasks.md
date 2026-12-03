@@ -74,7 +74,7 @@ One task = one commit. After every task the backend builds and starts, and `npm 
 
 ## Verification and delivery
 
-- [ ] **T11: Postgres portability check**
+- [x] **T11: Postgres portability check**
   `test:e2e:postgres` script running the same e2e suite with `DB_TYPE=postgres` against a local, disposable test database.
   Dependency: `pg`.
   ACs: AC-25.

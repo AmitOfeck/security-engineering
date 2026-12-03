@@ -316,3 +316,9 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** The seed's IP validation found that mock event `evt-024` (a certificate seen in Certificate Transparency logs, with no known host) uses `unknown` for both fields. Keeping the word keeps the data and the contract's string type as they are, while every other value is still checked.
 - **Alternatives:** Store `null` for unknown (cleaner data, but the API would return `null` where the contract shows a string, and the frontend must handle it); accept any string (loses the check that found this).
 - **Trade-off:** Consumers of the API must treat `unknown` as "no address", not as an IP.
+
+## D-45: The Postgres portability check runs in a throwaway Docker container
+- **Decision:** `npm run test:e2e:postgres` starts a Postgres 18 container (image pinned by digest, port bound to `127.0.0.1` only, a random password per run), runs the same e2e suite with `DB_TYPE=postgres`, and always removes the container. Each test file starts from an empty schema, and files run one at a time in this mode. The schema reset lives in test setup, never in the application.
+- **Why:** D-1 requires checking, not assuming, that the code runs on Postgres by configuration alone. A container needs nothing installed or changed on the machine beyond Docker, and a reviewer can repeat it with one command. The app and the default run stay on SQLite.
+- **Alternatives:** A local Postgres installation (changes the developer's own database setup); skipping the check and stating it is unverified.
+- **Trade-off:** Needs Docker for this optional check. The tests that restart the built app as a separate process still use SQLite files, so startup and restart behaviour is verified on SQLite only.
