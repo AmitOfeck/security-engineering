@@ -6,6 +6,7 @@ import { SecurityLogModule } from './common/security-log.service.js';
 import { validateEnvironment } from './config/environment.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthController } from './health/health.controller.js';
+import { SeedModule } from './seed/seed.module.js';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { HealthController } from './health/health.controller.js';
     }),
     SecurityLogModule,
     DatabaseModule,
+    SeedModule,
   ],
   controllers: [HealthController],
   providers: [

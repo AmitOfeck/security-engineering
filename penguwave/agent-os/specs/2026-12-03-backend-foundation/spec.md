@@ -52,7 +52,7 @@ All ids and enums are strings; all timestamps are `toISOString()` strings (D-28)
 - **refresh_tokens** — `id` PK, `userId` FK → users cascade delete, `familyId`, `tokenHash` unique, `expiresAt`, `revokedAt` nullable, `createdAt`.
 
 ### Seed (insert-only, one transaction)
-- **Events:** each record is validated before anything is written: exactly the ten known keys; `id` ≤ 64; `title` ≤ 200; `description` ≤ 5000; `assetHostname` ≤ 253; `assetIp` and `sourceIp` valid IPs; `severity` in the enum; `timestamp` valid ISO-8601 (stored normalized); `tags` ≤ 20, each matching `^[a-z0-9-]{1,50}$`; `userId` ≤ 64. One invalid record fails the whole seed and nothing is written. Events whose id exists are skipped.
+- **Events:** each record is validated before anything is written: exactly the ten known keys; `id` ≤ 64; `title` ≤ 200; `description` ≤ 5000; `assetHostname` ≤ 253; `assetIp` and `sourceIp` valid IPs or the word `unknown` (D-44); `severity` in the enum; `timestamp` valid ISO-8601 (stored normalized); `tags` ≤ 20, each matching `^[a-z0-9-]{1,50}$`; `userId` ≤ 64. One invalid record fails the whole seed and nothing is written. Events whose id exists are skipped.
 - **Users:** the four users of D-19, created only if their id does not exist, with argon2id hashes (D-22).
 - **Permissions:** missing rows inserted.
 

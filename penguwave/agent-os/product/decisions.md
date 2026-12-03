@@ -310,3 +310,9 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** Install scripts run arbitrary code on the developer's machine at install time, a common supply-chain attack path. Pinning the approval to an exact version means an upgraded package must be reviewed and approved again.
 - **Alternatives:** Allow all install scripts (npm's old default); `--ignore-scripts` everywhere (the SQLite driver would not work).
 - **Trade-off:** Upgrading `better-sqlite3` (and later `argon2`) needs one extra approval step.
+
+## D-44: The seed accepts "unknown" as an event IP
+- **Decision:** The seed accepts `assetIp` and `sourceIp` values that are a valid IP address or the exact word `unknown`. Anything else fails the seed. The value is stored and returned unchanged.
+- **Why:** The seed's IP validation found that mock event `evt-024` (a certificate seen in Certificate Transparency logs, with no known host) uses `unknown` for both fields. Keeping the word keeps the data and the contract's string type as they are, while every other value is still checked.
+- **Alternatives:** Store `null` for unknown (cleaner data, but the API would return `null` where the contract shows a string, and the frontend must handle it); accept any string (loses the check that found this).
+- **Trade-off:** Consumers of the API must treat `unknown` as "no address", not as an IP.

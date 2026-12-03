@@ -59,7 +59,7 @@ One task = one commit. After every task the backend builds and starts, and `npm 
   Verify: e2e on a fresh temp SQLite file — five tables exist; deleting a user removes their refresh tokens and keeps their events; deleting an event removes its tags. `npm run start` creates `data/penguwave.sqlite`.
   Commit: `feat: add database schema with an initial migration`
 
-- [ ] **T9: Seed permissions and events**
+- [x] **T9: Seed permissions and events**
   Bootstrap seed in one transaction, insert-only. Role permissions; events validated record by record (rules in the spec), timestamps normalized to `toISOString()`, tags into `event_tags`.
   ACs: AC-4 (events, tags, permissions), AC-5 (partial), AC-10, AC-11.
   Verify: e2e — 50 events, 151 tag rows, expected permission rows; second start adds nothing; one test per invalid-record case (bad severity, unknown key, invalid IP, invalid tag, missing field) fails startup and writes no event; stored timestamps match the format.
