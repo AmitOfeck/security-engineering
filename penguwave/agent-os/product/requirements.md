@@ -139,4 +139,4 @@ Not defined anywhere; decided by us and recorded in `agent-os/product/decisions.
 - **G5** Only one paragraph of the email is known (the repository link). If the email contains anything else (deadline, contact, submission rules), add it under source **E**.
 
 ## Decisions
-All open decisions are resolved. See `agent-os/product/decisions.md` (D-1 to D-31).
+All open decisions are resolved. See `agent-os/product/decisions.md` (D-1 to D-32).

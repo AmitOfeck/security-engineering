@@ -188,7 +188,7 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
 
 ## D-26: The seed is insert-only
 - **Decision:** The seed creates missing records and never updates existing ones. A seed user's password is read and checked (12-128 characters, D-17) only when that user is created. If a required password is missing at that moment, startup fails with a clear message.
-- **Why:** Running the seed on every start (D-31) must not reset passwords or undo changes made through the API. The length rule also rejects the leaked sample passwords, which are all shorter than 12 characters (D-9).
+- **Why:** Running the seed on every start (D-31) must not reset passwords or undo changes made through the API. The same length check also rejects the leaked sample passwords (D-32).
 - **Alternatives:** Update existing users from `.env` on every start (silently overwrites admin changes).
 - **Trade-off:** Changing a seed user's password in `.env` after the first start has no effect; delete the local database to reseed.
 
@@ -221,3 +221,12 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
 - **Why:** The reviewer runs one command and gets a working system (D-7). Because the seed never overwrites, running it every time is safe.
 - **Alternatives:** Separate manual commands (an extra step for the reviewer).
 - **Trade-off:** In production, migrations would run as a separate deployment step; the README notes this.
+
+## D-32: Leaked sample passwords are blocked by the length rule, not a denylist
+- **Decision:** The seed does not keep a list of the leaked sample passwords. They are rejected because every seed password must be 12-128 characters (D-17), and all three leaked passwords are shorter than 12.
+- **Why:** The provided frontend shipped three plain-text passwords (K1). They are public forever: in the starter repository, in this repository's first commit, and in the JavaScript bundle any visitor can read. An attacker would try them first, so they must never protect a real account (D-9). The length rule already blocks them, so no extra code is needed.
+- **Alternatives:**
+  - A denylist of the three passwords in the seed code. Rejected: it copies the leaked secrets into a second place in the codebase, and adds code that the length rule already covers.
+  - A denylist stored as hashes. Rejected: extra mechanism for three values that are already blocked.
+  - Checking every password against a breached-password service (for example Have I Been Pwned's k-anonymity API), as NIST 800-63B recommends. Not built: it adds an external dependency at startup. Noted in the README as the production direction.
+- **Trade-off:** The protection holds only while the leaked passwords stay shorter than the minimum length. If the minimum were lowered below 8 characters, they would be accepted again. A spec 1 test checks that passwords shorter than 12 characters are rejected, which covers all three.

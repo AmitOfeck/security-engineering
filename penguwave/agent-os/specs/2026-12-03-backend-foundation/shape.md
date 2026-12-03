@@ -5,7 +5,7 @@ A NestJS backend in `backend/`, listening on port 3001 under `/api`. Settings co
 
 ## Requirements covered
 A-0.1, A-6.1, B-6.2, C-3.3, B-4.5.
-Decisions served: D-1, D-7, D-9, D-19, D-20, D-21, and new D-22 to D-31.
+Decisions served: D-1, D-7, D-9, D-19, D-20, D-21, and new D-22 to D-32.
 
 ## Out of scope (later specs)
 - Login, refresh, logout, me; password verification and the dummy hash; JWT; auth guard; rate limiting (spec 2).
@@ -25,7 +25,7 @@ Decisions served: D-1, D-7, D-9, D-19, D-20, D-21, and new D-22 to D-31.
 | Extra fields (`"role": "admin"`, `__proto__`) for mass assignment | Global `ValidationPipe` with `whitelist` and `forbidNonWhitelisted` (D-1) |
 | Errors leak stack traces or database messages | One exception filter; non-HTTP errors become a generic 500 (`backend.md`) |
 | Malformed or hostile mock data | Seed validates every event (fields, severity enum, lengths, IPs, tag format) and fails clearly; text is stored as is, rendering is protected in spec 5 (D-18) |
-| Weak or leaked seed passwords | Seed requires 12-128 characters (D-17). The three leaked sample passwords are all shorter than 12, so they are rejected by the same rule (D-9, D-26) |
+| Weak or leaked seed passwords | Seed requires 12-128 characters (D-17). The three leaked sample passwords are all shorter than 12, so they are rejected by the same rule; no denylist (D-9, D-26, D-32) |
 | Forged log lines | Logged values are JSON fields, never concatenated (D-21, D-30) |
 | Server fingerprinting, MIME sniffing, framing | `helmet` defaults; `X-Powered-By` removed |
 | Health endpoint discloses internals | Returns only `{ "status": "ok" }` (D-25) |
@@ -44,6 +44,7 @@ Approved by the user on 2026-12-03, recorded in `agent-os/product/decisions.md`:
 - **D-29** Event tags in a separate `event_tags` table; a tag filter is added to the events API in spec 3.
 - **D-30** Security logging through NestJS's built-in JSON logger.
 - **D-31** Migrations and seed run automatically on every start.
+- **D-32** Leaked sample passwords are blocked by the length rule, not a denylist.
 
 ## Defaults (no separate decision)
 - SQLite driver: `better-sqlite3` (maintained, supported by TypeORM, no legacy build chain).
