@@ -1,18 +1,22 @@
 import { Button } from "@/shared/components/button";
-import styles from "./Pagination.module.css";
+import shared from "@/shared/components/shared.module.css";
+import { cx } from "@/shared/utils/cx";
 
-interface PaginationProps {
+export interface PaginationProps {
+  /** The current page, from 1. */
   page: number;
+  /** How many items there are in all. */
   total: number;
   pageSize: number;
   onPageChange: (page: number) => void;
+  className?: string;
 }
 
-/** "Page p of n" with Previous and Next (D-11). */
-export function Pagination({ page, total, pageSize, onPageChange }: PaginationProps) {
+/** "Page p of n" with Previous and Next (D-11, D-129). */
+export const Pagination = ({ page, total, pageSize, onPageChange, className }: PaginationProps) => {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   return (
-    <nav aria-label="Pagination" className={styles.pagination}>
+    <nav aria-label="Pagination" className={cx(shared.inlineRow, className)}>
       <Button size="sm" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
         Previous
       </Button>
@@ -24,4 +28,4 @@ export function Pagination({ page, total, pageSize, onPageChange }: PaginationPr
       </Button>
     </nav>
   );
-}
+};

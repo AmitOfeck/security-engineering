@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ErrorState } from "../ErrorState";
-import styles from "../ErrorState.module.css";
+import shared from "@/shared/components/shared.module.css";
 
 describe("ErrorState", () => {
   it("AC-51: has role alert and shows the message", () => {
@@ -26,7 +26,7 @@ describe("ErrorState", () => {
   it("AC-52: applies its class, forwards attributes and merges className", () => {
     render(<ErrorState message="Failed" className="extra" id="error" />);
     const error = screen.getByRole("alert");
-    expect(error).toHaveClass(styles.error, "extra");
+    expect(error).toHaveClass(shared.inlineRow, "extra");
     expect(error).toHaveAttribute("id", "error");
   });
 

@@ -950,3 +950,9 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** The sign-in page and the new-user form each wrote the `<form>`, the error paragraph, the field spacing and the error CSS by hand, and the two error classes were identical. The larger codebase builds forms from shared form parts. One component keeps every submit error announced the same way, as text only.
 - **Alternatives:** The larger codebase's schema-driven form (fields from a schema, a footer with submit and cancel; far more than two forms need, and it brings a form library); only a shared `FormError` component (the error is shared, the layout is not).
 - **Trade-off:** Field spacing comes from the form's gap, so a page cannot space one field differently without its own class.
+
+## D-129: A component that knows nothing of its page lives in `shared/components`
+- **Decision:** `Pagination` moves from `pages/Events/components/` to `src/shared/components/pagination/`. A component under `pages/<Name>/components/` must use something of its page (its hooks, constants or api) or the wire types from `@shared/types`; `src/app/tests/sourceRules.spec.ts` fails on one that uses neither. The row layout that `Pagination` and `ErrorState` both wrote is `shared.module.css`'s `.inlineRow`.
+- **Why:** `Pagination` takes only numbers and a callback, yet sat inside the events page, where no other page could use it without crossing a page boundary (D-111). Its CSS was the same as `ErrorState`'s. The larger codebase keeps such pieces with its shared components.
+- **Alternatives:** Build paging into `DataTable` (couples the table to how the server pages, which only one list does); leave it in the page until a second list needs it (the misplacement stays invisible).
+- **Trade-off:** The placement check reads imports, so a generic component that imports a page constant by habit would pass; review still has to catch that.

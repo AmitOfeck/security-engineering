@@ -52,3 +52,18 @@ describe("layout rules (D-118, D-121)", () => {
     expect(offenders).toEqual([]);
   });
 });
+
+describe("placement rules (D-129)", () => {
+  // A page component that uses nothing of its page (its hooks, constants or
+  // the wire types) is generic and belongs in src/shared/components.
+  it("every page component uses its page or the wire types", () => {
+    const generic = sources
+      .filter(([path]) => /^\/src\/pages\/(\w+)\/components\//.test(path))
+      .filter(([path, text]) => {
+        const page = path.split("/")[3];
+        return !String(text).includes(`@/pages/${page}/`) && !String(text).includes("@shared/types");
+      })
+      .map(([path]) => path);
+    expect(generic).toEqual([]);
+  });
+});

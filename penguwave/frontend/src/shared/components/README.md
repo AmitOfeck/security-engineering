@@ -16,6 +16,7 @@ Each component has its own folder (`shared/components/<name>/`) with an `index.t
 | `DetailList` | `fields` (`key`, `label`, `renderValue`, `valueClassName`); `item`. Renders a `<dl>` grid; pages pass a fields file, never `dl`/`dt`/`dd` markup (D-126) | — |
 | `PageHeader` | `title` (required); `description`; `actions`; `size`: `lg`, `md`, `sm`, `display`. Renders the page's only `<h1>`; pages never write `<h1>` (D-127) | `lg` |
 | `Table` | `caption` (required); `hideCaption`; `density`: `normal`, `compact`; `<thead>`/`<tbody>` children; used inside `DataTable` | caption shown, `normal` |
+| `Pagination` | `page` (from 1); `total`; `pageSize`; `onPageChange`; `className`. Shows "Page p of n" with Previous and Next (D-129) | — |
 | `EmptyState` | none (renders `<p role="status">`) | — |
 | `LoadingState` | none (renders `<p role="status">`) | text `Loading…` |
 | `ConfirmDialog` | `open`, `title`, `message` (text), `confirmLabel`, `onConfirm`, `onCancel`, `pending`; native `<dialog>` with `showModal()`, `role="alertdialog"`, focus on Cancel, Escape cancels, focus returns to the opener | not pending |

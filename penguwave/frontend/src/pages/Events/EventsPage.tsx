@@ -6,7 +6,7 @@ import { PageHeader } from "@/shared/components/page-header";
 import { QueryBoundary } from "@/shared/components/query-boundary";
 import { EventFilters } from "@/pages/Events/components/EventFilters";
 import { eventColumns } from "@/pages/Events/components/eventColumns";
-import { Pagination } from "@/pages/Events/components/Pagination";
+import { Pagination } from "@/shared/components/pagination";
 import { useEventFilters } from "@/pages/Events/hooks/useEventFilters";
 import { useEvents } from "@/pages/Events/hooks/useEvents";
 import { EXPORT_LIMIT, useExportEvents } from "@/pages/Events/hooks/useExportEvents";
