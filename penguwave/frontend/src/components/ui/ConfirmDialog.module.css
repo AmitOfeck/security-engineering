@@ -1,4 +1,6 @@
 .dialog {
+  /* The global reset sets margin to 0, which undoes the browser's centring. */
+  margin: auto;
   max-width: var(--modal-width);
   width: 100%;
   padding: var(--space-6);
