@@ -21,6 +21,14 @@ Tests prove the acceptance criteria of each spec, especially the negative ones. 
 - Every authentication test that captures the log also asserts that no password, hash, token or cookie value appears in it.
 - Rate-limit tests use the real limits. The test environment trusts the loopback proxy (`TRUST_PROXY=loopback`), so each simulated client gets its own `X-Forwarded-For` address; tests that are not about rate limits use a fresh address per login so they never hit a limit. Each test file boots its own app, so counters start empty.
 
+## Authorization tests
+- A matrix of role × endpoint, written with `it.each`, using real tokens from login for every seed role (admin, analyst, viewer) plus the disabled user. Each cell asserts the status and the whole body.
+- Another user's object by id is compared with a missing id: same status, same body.
+- Every filter, paging and count is checked against a direct database count of what the caller may see. For each one, a value that matches only another user's objects returns nothing and a `total` of 0.
+- Changes made directly in the database (a user's role, a `role_permissions` row) are visible on the very next request.
+- A test lists every route with what it requires (public, `@Authenticated()` or the permissions); a new route fails it until the list is updated on purpose.
+- The scope function has unit tests for each permission combination. The report records a manual mutation check: removing the scope condition must fail the e2e tests.
+
 ## Test data and isolation
 - End-to-end tests boot the real `AppModule` against a fresh temporary database, run migrations and the seed, and use test-only passwords set in the test setup. Real `.env` values are never used.
 - Do not mock the database or the security pipeline in end-to-end tests.

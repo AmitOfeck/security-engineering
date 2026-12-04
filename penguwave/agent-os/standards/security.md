@@ -22,6 +22,15 @@ Applies to every change in this project. When a rule is broken on purpose, recor
 - Every protected operation checks both identity (authentication) and permission (authorization), including object ownership.
 - Deny by default: a new endpoint is protected unless explicitly marked public.
 
+## Authorization
+Sources: OWASP Authorization and IDOR Prevention Cheat Sheets, OWASP ASVS 5.0 (V8), OWASP API Security Top 10 2023 (API1, API3, API5).
+- Every non-public route declares what it needs: `@RequirePermissions(...)` or `@Authenticated()`. One global guard checks it on every request; a route with neither marker is refused (D-77). Code checks permissions, never role names (D-6).
+- A request's permissions are read from the database on every request, never from the token or a cache, so a change takes effect on the next request (D-82). Unknown permission strings grant nothing.
+- Object ownership is enforced inside the database query, through the one scope function for that kind of object (D-84). Never load first and filter afterwards.
+- Another user's object returns the same 404 and body as a missing one (D-5). A missing permission returns `403 { "error": "Forbidden" }`.
+- Every read path (list, count, by id, and anything loaded alongside, such as tags) starts from the scoped query, so nothing outside the caller's scope can be returned, counted or inferred.
+- Authorization failures are logged (D-79); the log never contains the data that was refused.
+
 ## Tokens and cookies
 Sources: RFC 8725, OWASP JSON Web Token and Session Management Cheat Sheets, OWASP ASVS 5.0 (V3.3, V3.5, V7, V9).
 - Access tokens are JWTs signed with HS256 only. The algorithm is pinned on both sign and verify, so `alg: none` and algorithm switching are rejected. `exp`, `iat`, `iss`, `aud` and `typ` are set and checked.
