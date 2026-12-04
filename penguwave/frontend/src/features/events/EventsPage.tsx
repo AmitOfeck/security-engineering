@@ -1,12 +1,16 @@
 import { useState } from "react";
-import mockEvents from "../../../data/mock_events.json";
-import { SecurityEvent } from "../../api/types";
+import { messageFor } from "../../api/errors";
+import type { EventFilters } from "../../api/events";
+import { isSeverity, type SecurityEvent } from "../../api/types";
 import { Button } from "../../components/ui/Button";
 import { TextField } from "../../components/ui/TextField";
 import { Select } from "../../components/ui/Select";
 import { Badge, type BadgeTone } from "../../components/ui/Badge";
 import { Table } from "../../components/ui/Table";
 import { EmptyState } from "../../components/ui/EmptyState";
+import { ErrorState } from "../../components/ui/ErrorState";
+import { LoadingState } from "../../components/ui/LoadingState";
+import { useEvents } from "./useEvents";
 import styles from "./EventsPage.module.css";
 
 const severityTone: Record<SecurityEvent["severity"], BadgeTone> = {
@@ -20,16 +24,12 @@ export default function EventsPage() {
   const [severityFilter, setSeverityFilter] = useState("ALL");
   const [selectedEvent, setSelectedEvent] = useState<SecurityEvent | null>(null);
 
-  const events = mockEvents as SecurityEvent[];
-
-  const filtered = events.filter((e) => {
-    const matchesSearch =
-      e.title.toLowerCase().includes(search.toLowerCase()) ||
-      e.description.toLowerCase().includes(search.toLowerCase()) ||
-      e.assetHostname.toLowerCase().includes(search.toLowerCase());
-    const matchesSeverity = severityFilter === "ALL" || e.severity === severityFilter;
-    return matchesSearch && matchesSeverity;
-  });
+  const filters: EventFilters = {
+    search: search || undefined,
+    severity: isSeverity(severityFilter) ? severityFilter : undefined,
+  };
+  const events = useEvents(filters, 1);
+  const items = events.data?.items ?? [];
 
   return (
     <div className="page-container">
@@ -59,11 +59,14 @@ export default function EventsPage() {
         </Select>
       </div>
 
-      {search && (
+      {search && events.data && (
         <p>
-          Showing results for: <strong>{search}</strong> ({filtered.length} events)
+          Showing results for: <strong>{search}</strong> ({events.data.total} events)
         </p>
       )}
+
+      {events.isPending && <LoadingState />}
+      {events.isError && <ErrorState message={messageFor(events.error)} onRetry={() => void events.refetch()} />}
 
       <Table caption="Security events" hideCaption>
         <thead>
@@ -76,7 +79,7 @@ export default function EventsPage() {
           </tr>
         </thead>
         <tbody>
-          {filtered.map((event) => (
+          {items.map((event) => (
             <tr
               key={event.id}
               onClick={() => setSelectedEvent(event)}
@@ -100,13 +103,13 @@ export default function EventsPage() {
         </tbody>
       </Table>
 
-      {filtered.length === 0 && <EmptyState>No events found.</EmptyState>}
+      {events.isSuccess && items.length === 0 && <EmptyState>No events found.</EmptyState>}
 
       <div className={styles.actions}>
         <Button
           size="sm"
           onClick={() => {
-            const blob = new Blob([JSON.stringify(filtered, null, 2)], { type: "application/json" });
+            const blob = new Blob([JSON.stringify(items, null, 2)], { type: "application/json" });
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
             a.href = url;
