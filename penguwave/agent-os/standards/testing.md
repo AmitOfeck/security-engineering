@@ -28,11 +28,22 @@ Tests prove the acceptance criteria of each spec, especially the negative ones. 
 - Changes made directly in the database (a user's role, a `role_permissions` row) are visible on the very next request.
 - A test lists every route with what it requires (public, `@Authenticated()` or the permissions); a new route fails it until the list is updated on purpose.
 - The scope function has unit tests for each permission combination. The report records a manual mutation check: removing the scope condition must fail the e2e tests.
+- For admin endpoints, the matrix also covers a non-admin sending an invalid body or an unknown id: the answer is still 403, so nothing about the objects leaks.
+- Write endpoints are tested with every field the caller may not set (server-owned fields, fields of another operation): 400, and the database row is unchanged afterwards.
+
+## Business rules and races
+- Rules that protect the system (self-actions, the last active admin) get a test for each path that could break them.
+- A rule that must hold under concurrency gets a real parallel test: the competing requests are sent together with `Promise.all` through HTTP, and the test asserts the invariant in the database (for example, at least one active admin remains), not only the status codes. It runs on SQLite and Postgres (D-94).
+- A uniqueness race (two creates with the same value at once) ends with exactly one 201 and one 409, never a 500.
+
+## Logging tests
+- Every test that captures the log asserts that no secret appears in it, including the passwords the test itself sent in a request body.
 
 ## Test data and isolation
 - End-to-end tests boot the real `AppModule` against a fresh temporary database, run migrations and the seed, and use test-only passwords set in the test setup. Real `.env` values are never used.
 - Do not mock the database or the security pipeline in end-to-end tests.
 - Tests do not depend on each other or on their order. No `.only` or `.skip` is committed.
+- On Postgres, all the apps in one test file share one database. A test removes the rows it added (users, events) and restores rows it changed, so a later test still sees the seed (spec 3 report).
 
 ## Database portability
 - The same suite runs against Postgres by setting the database environment variables (D-1). The command is documented in the README.
