@@ -412,7 +412,11 @@ describe('Users: creating (spec 4)', () => {
     expect(row.passwordHash.startsWith('$argon2id$')).toBe(true);
     expect(row.passwordHash).not.toContain(pw);
     const token = await s.token({ email: body.email, password: pw });
-    expect((await me(s.app, token).expect(200)).body).toEqual(body);
+    // `/me` also lists the permissions since spec 5b (D-104).
+    expect((await me(s.app, token).expect(200)).body).toEqual({
+      ...body,
+      permissions: ['events:read:own'],
+    });
   });
 
   it('AC-11: an existing email in another case → 409, nothing added', async () => {

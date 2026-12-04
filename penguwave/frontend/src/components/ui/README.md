@@ -12,6 +12,11 @@ Tests sit next to each component (`*.test.tsx`) and cover the variants, the acce
 | `Badge` | `tone`: `high`, `medium`, `low`, `success`, `neutral` | `neutral` |
 | `Table` | `caption` (required); `hideCaption`; `density`: `normal`, `compact`; `<thead>`/`<tbody>` children | caption shown, `normal` |
 | `EmptyState` | none (renders `<p role="status">`) | — |
+| `LoadingState` | none (renders `<p role="status">`) | text `Loading…` |
+| `ConfirmDialog` | `open`, `title`, `message` (text), `confirmLabel`, `onConfirm`, `onCancel`, `pending`; native `<dialog>` with `showModal()`, `role="alertdialog"`, focus on Cancel, Escape cancels, focus returns to the opener | not pending |
+| `ErrorBoundary` | `onReload` (defaults to reloading the page); shows a fixed message and Reload, never the error | — |
+| `ToastProvider`, `useToast` | `showToast({ tone: "success" \| "error", text })`; success is `role="status"`, error `role="alert"`; closes after 5 s or with Dismiss | — |
+| `ErrorState` | `message` (required, text); `onRetry` shows a Retry button (renders `role="alert"`) | no Retry button |
 
 For `TextField` and `Select`, `className` styles the wrapper (label and field); every other prop goes to the `<input>` or `<select>`.
 
@@ -35,6 +40,22 @@ For `TextField` and `Select`, `className` styles the wrapper (label and field); 
 </Table>
 
 <EmptyState>No users.</EmptyState>
+
+<LoadingState />
+
+<ConfirmDialog
+  open={target !== null}
+  title="Delete user"
+  message={`Delete ${target?.email}? This cannot be undone.`}
+  confirmLabel="Delete"
+  onConfirm={confirm}
+  onCancel={() => setTarget(null)}
+/>
+
+const showToast = useToast(); // inside <ToastProvider>
+showToast({ tone: "success", text: "User created" });
+
+<ErrorState message={messageFor(error)} onRetry={() => refetch()} />
 ```
 
 ## Adding a component

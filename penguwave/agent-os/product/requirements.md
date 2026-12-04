@@ -11,7 +11,7 @@ Source of truth for what must be delivered. IDs are used by specs to trace cover
 | **C** | API contract. Shapes and status codes are suggestions; deviations must be documented. Our full spec: `api-spec.md` | `frontend/docs/api_contract.md` |
 | **B** | Welcome banner shown in the app | `frontend/src/components/WelcomeBanner.tsx` (lines 22-55) |
 | **H** | Hints left in the code (comments, TODOs, sample data) | `frontend/src/pages/UsersPage.tsx` (5-11), `frontend/src/pages/EventsPage.tsx` (134), `frontend/src/components/LoginModal.tsx` (15, 26), `frontend/src/App.tsx` (13), `frontend/src/types.ts` |
-| **M** | Mock data, 50 events | `frontend/data/mock_events.json` |
+| **M** | Mock data, 50 events | `backend/data/mock_events.json` (was `frontend/data/`, moved by D-33) |
 
 Not treated as requirements: closed pull requests in the upstream starter repository.
 

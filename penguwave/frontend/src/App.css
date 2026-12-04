@@ -28,6 +28,11 @@ body {
   font-weight: var(--font-weight-bold);
 }
 
+.navbar-brand a {
+  color: inherit;
+  text-decoration: none;
+}
+
 .navbar-links {
   display: flex;
   align-items: center;
@@ -44,23 +49,15 @@ body {
   color: var(--color-text-emphasis);
 }
 
-.navbar-links a.active {
+.navbar-links a[aria-current="page"] {
   color: var(--color-primary);
   font-weight: var(--font-weight-semibold);
   text-decoration: underline;
 }
 
-.navbar-login-btn {
-  background: none;
-  border: 1px solid var(--color-border-strong);
-  padding: var(--space-2) var(--space-4);
-  cursor: pointer;
+.navbar-user {
+  color: var(--color-text-muted);
   font-size: var(--font-size-sm);
-  border-radius: var(--radius-sm);
-}
-
-.navbar-login-btn:hover {
-  background: var(--color-surface-hover);
 }
 
 /* Container */
@@ -102,84 +99,4 @@ label {
   padding: var(--space-2) var(--space-4);
   cursor: pointer;
   font-size: var(--font-size-md);
-}
-
-/* Modal */
-.modal-backdrop {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: var(--color-backdrop);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-
-.modal {
-  background: var(--color-surface);
-  padding: var(--space-7);
-  border-radius: var(--radius-md);
-  width: 100%;
-  max-width: var(--modal-width);
-  position: relative;
-}
-
-.modal h2 {
-  margin-bottom: var(--space-2);
-  font-size: var(--font-size-2xl);
-}
-
-.modal-close {
-  position: absolute;
-  top: var(--space-3);
-  right: var(--space-4);
-  background: none;
-  border: none;
-  font-size: var(--font-size-2xl);
-  cursor: pointer;
-  color: var(--color-text-muted);
-  line-height: 1;
-}
-
-.modal-close:hover {
-  color: var(--color-text);
-}
-
-/* Event detail */
-.event-detail {
-  margin-top: var(--space-6);
-  padding: var(--space-5);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-}
-
-.event-detail h2 {
-  font-size: var(--font-size-xl);
-  margin-bottom: var(--space-3);
-}
-
-.event-detail h3 {
-  font-size: var(--font-size-md);
-  margin-top: var(--space-4);
-  margin-bottom: var(--space-2);
-}
-
-.event-detail pre {
-  background: var(--color-surface-muted);
-  padding: var(--space-3);
-  overflow-x: auto;
-  font-size: var(--font-size-xs);
-  border: 1px solid var(--color-border);
-}
-
-.event-detail p {
-  margin-bottom: var(--space-2);
-  line-height: var(--line-height);
-}
-
-.event-description {
-  white-space: pre-wrap;
 }

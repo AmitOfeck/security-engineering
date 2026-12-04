@@ -26,6 +26,7 @@ import {
 import { Authenticated } from '../decorators/permissions.decorators.js';
 import { AuthService, type SessionTokens } from '../services/auth.service.js';
 import { LoginDto } from '../dto/login.dto.js';
+import type { Permission } from '../../users/permissions.js';
 
 /** The refresh cookie's attributes (D-3, D-66). `Secure` is never optional. */
 const COOKIE_OPTIONS = {
@@ -81,10 +82,12 @@ export class AuthController {
     return this.respond(session, res);
   }
 
-  /** Always succeeds, so logging out works even with a stale cookie (D-3). */
+  /**
+   * Always succeeds, so logging out works even with a stale cookie (D-3).
+   * Not rate limited (D-114): logout only removes access, and a refused
+   * logout would leave the session alive while the user believes it ended.
+   */
   @Public()
-  @UseGuards(AuthThrottlerGuard)
-  @SkipThrottle(LOGIN_ONLY)
   @Post('logout')
   @HttpCode(200)
   async logout(
@@ -97,6 +100,11 @@ export class AuthController {
     return { message: 'Logged out' };
   }
 
+  /**
+   * The caller and their current permissions, so the frontend can decide what
+   * to show without copying the role mapping (D-104). Display only: every
+   * route still checks permissions itself.
+   */
   @Authenticated()
   @Get('me')
   me(@CurrentUser() user: AuthenticatedUser): {
@@ -104,6 +112,7 @@ export class AuthController {
     email: string;
     role: string;
     status: string;
+    permissions: Permission[];
   } {
     // Mapped field by field, so a new column can never leak (backend.md).
     return {
@@ -111,6 +120,7 @@ export class AuthController {
       email: user.email,
       role: user.role,
       status: user.status,
+      permissions: [...user.permissions].sort(),
     };
   }
 

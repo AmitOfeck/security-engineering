@@ -51,3 +51,13 @@ Tests prove the acceptance criteria of each spec, especially the negative ones. 
 
 ## Database portability
 - The same suite runs against Postgres by setting the database environment variables (D-1). The command is documented in the README.
+
+## Frontend tests
+- Vitest, React Testing Library, `user-event` and `jest-dom` in jsdom (D-49). Tests sit next to the code as `*.test.ts(x)`; names start with the AC id.
+- Query elements the way a user finds them: by role and accessible name first, then label, then text. No test ids unless nothing else works.
+- The API is mocked at one level only: the global `fetch`, through the helper in `src/test/` (D-108). The API client, the query client, the router and the auth provider are real. Every request a test does not expect fails the test.
+- Page access is a matrix of role × page, written with `it.each`, for admin, analyst, viewer and a signed-out visitor: what is shown, what is hidden, and what happens when the API answers 401 or 403.
+- Every data view has tests for its loading, empty and error states.
+- Security checks in the browser layer: hostile text (`<img onerror>`, `<script>`) from the API is shown as text; no token or password appears in `localStorage`, `sessionStorage`, the URL or the console; after logout the query cache is empty; a burst of 401s causes exactly one refresh.
+- jsdom has no `HTMLDialogElement.showModal` and no `navigator.locks`; the setup file stubs them. What jsdom cannot show (focus trapped by the browser, the inert background, two real tabs) is checked in the browser and recorded in the report.
+

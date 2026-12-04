@@ -8,7 +8,7 @@ How code in `frontend/` is written. Complements `security.md` and `tech-stack.md
 - `npm run lint` and `npm run build` (which type-checks) pass before every commit. CI runs them and `npm test` on every pull request (D-58).
 
 ## Talking to the API
-- `src/api.ts` (from spec 5b, `src/api/client.ts`, D-50) is the only place that calls `fetch`. Components call its functions, never `fetch` directly.
+- `src/api/client.ts` (D-50) is the only place that calls `fetch`. Components call its functions, never `fetch` directly.
 - Requests use the relative base path `/api` (D-10). No hard-coded hosts or ports.
 - Every call checks the response status. An error response becomes a thrown error carrying the server's `error` message; a 401 triggers one refresh attempt, then logout (D-3).
 - Values placed in a URL path are encoded with `encodeURIComponent`.
@@ -17,7 +17,26 @@ How code in `frontend/` is written. Complements `security.md` and `tech-stack.md
 ## Authentication state
 - The access token lives in memory only, never in `localStorage`, `sessionStorage` or a readable cookie (D-3).
 - Auth state is one typed union: `loading`, `authenticated` (with `user`) or `anonymous` (D-53). The route guard renders nothing protected while the status is `loading`.
-- Role or permission checks in the UI decide what to show. They are never the protection; the server enforces access.
+- Role or permission checks in the UI decide what to show. They are never the protection; the server enforces access. Links and pages follow `permissions` from `/me`, never the role name (D-104).
+
+## Sessions in the browser (D-3, D-62, D-106, D-107)
+- Every refresh goes through one function: one promise in flight per tab, `navigator.locks` across tabs. The refresh on page load starts once from module code, never from an effect (StrictMode runs effects twice).
+- A request that gets 401 waits for that refresh and is retried once. If the refresh fails, the app signs out.
+- Signing out (logout, failed refresh) clears the token and the whole query cache first, then calls the API; it works even when the request fails (ASVS 14.3.1). Other tabs are told through `BroadcastChannel`; messages carry only a type from a closed list, never a token or user data.
+- The return target after login comes from router state only, and is used only if it is an internal path: one leading `/`, not followed by `/` or `\`, no control characters, same origin when parsed. Otherwise go to the default page (D-105).
+- Values read from the URL (filters, ids) are validated or encoded before they go into a request. The method and path of every request are fixed in code.
+
+## Errors and messages (D-112)
+- The API client turns every failed response into an `ApiError` with `status`, the server's `error` string and `retryAfter`. One function maps it to the text the user sees; components never build messages from a response.
+- Queries retry only network failures and 5xx, at most twice. A 4xx is never retried.
+- A 401 at login shows one fixed message for every cause, so it never hints whether an account exists. A 429 shows the wait time from `Retry-After`.
+- A 403 means the user lost access: refetch `/me` and leave the page. A 404 for an event says "not found" and nothing more (D-5).
+- Server text is rendered as JSX text only, like all API data.
+
+## Passwords in forms
+- A password goes only into a POST body. Never into a URL, the query cache, browser storage or a log.
+- After the request, successful or not, the password field is emptied and the mutation is reset, so no copy stays in memory.
+- Password fields use `type="password"` and `autocomplete` (`current-password` at login, `new-password` when creating a user), and show the length rule (15-128 characters, D-60) next to the field.
 
 ## State and data (D-52, D-54, D-56)
 - Server data is read and changed through TanStack Query hooks; components never keep their own copy of API data in `useState`.
@@ -46,7 +65,8 @@ How code in `frontend/` is written. Complements `security.md` and `tech-stack.md
 - Every base component has Vitest and React Testing Library tests for its variants, accessible role and label, and keyboard use. `src/components/ui/README.md` lists the components and their variants.
 
 ## Components and UX
-- Pages in `src/pages/`, shared pieces in `src/components/`. From spec 5b, code is grouped by feature: `src/api/`, `src/auth/`, `src/features/<name>/`, with `src/components/ui/` unchanged; no barrel files (D-50). A component that grows past one screen is split.
+- Code is grouped by feature: `src/api/`, `src/auth/`, `src/features/<name>/`, with `src/components/ui/`, `src/styles/` and `src/lib/` shared; no barrel files (D-50). A component that grows past one screen is split.
+- Boundaries (D-111): a feature never imports another feature; only `src/api/client.ts` calls `fetch`; components render and hooks hold the logic (D-56). ESLint checks the first two.
 - Every data view handles loading, error and empty states (F10).
 - Buttons for actions, links for navigation. Form fields have labels; password fields use `type="password"` and suitable `autocomplete` values.
 - Destructive actions (delete, disable) ask for confirmation.

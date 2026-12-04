@@ -1,0 +1,7 @@
+.title {
+  color: var(--color-primary);
+}
+
+.mono {
+  font-family: var(--font-family-mono);
+}
