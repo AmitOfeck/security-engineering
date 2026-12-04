@@ -1,7 +1,7 @@
-import type { SecurityEvent } from "../api/types";
+import type { SecurityEvent } from "@shared/types";
 
 /** A test event; override any field. */
-export function makeEvent(overrides: Partial<SecurityEvent> = {}): SecurityEvent {
+export const makeEvent = (overrides: Partial<SecurityEvent> = {}): SecurityEvent => {
   return {
     id: "evt-test",
     timestamp: "2026-01-01T00:00:00.000Z",
@@ -14,8 +14,8 @@ export function makeEvent(overrides: Partial<SecurityEvent> = {}): SecurityEvent
     tags: ["test"],
     ...overrides,
   };
-}
+};
 
-export function eventPage(items: SecurityEvent[], total = items.length, page = 1) {
+export const eventPage = (items: SecurityEvent[], total = items.length, page = 1) => {
   return { items, total, page, pageSize: 20 };
-}
+};

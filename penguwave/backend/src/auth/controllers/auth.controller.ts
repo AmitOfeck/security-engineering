@@ -26,7 +26,7 @@ import {
 import { Authenticated } from '../decorators/permissions.decorators.js';
 import { AuthService, type SessionTokens } from '../services/auth.service.js';
 import { LoginDto } from '../dto/login.dto.js';
-import type { Permission } from '../../users/permissions.js';
+import type { Me, MessageResponse, SessionResponse } from '../../../../shared/types/index.js';
 
 /** The refresh cookie's attributes (D-3, D-66). `Secure` is never optional. */
 const COOKIE_OPTIONS = {
@@ -35,11 +35,6 @@ const COOKIE_OPTIONS = {
   sameSite: 'strict',
   path: REFRESH_COOKIE_PATH,
 } as const;
-
-interface SessionResponse {
-  token: string;
-  user: { id: string; email: string; role: string };
-}
 
 @Controller('auth')
 export class AuthController {
@@ -94,7 +89,7 @@ export class AuthController {
     @Cookies(REFRESH_COOKIE) token: string | undefined,
     @Ip() ip: string,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<{ message: string }> {
+  ): Promise<MessageResponse> {
     await this.auth.logout(token, ip);
     this.clearCookie(res);
     return { message: 'Logged out' };
@@ -107,13 +102,7 @@ export class AuthController {
    */
   @Authenticated()
   @Get('me')
-  me(@CurrentUser() user: AuthenticatedUser): {
-    id: string;
-    email: string;
-    role: string;
-    status: string;
-    permissions: Permission[];
-  } {
+  me(@CurrentUser() user: AuthenticatedUser): Me {
     // Mapped field by field, so a new column can never leak (backend.md).
     return {
       id: user.id,

@@ -1,5 +1,5 @@
 import { IsEmail, IsIn, IsString, Length, MaxLength } from 'class-validator';
-import { ROLES, type Role } from './user.entity.js';
+import { ROLES, type Role } from '../../../shared/types/index.js';
 
 /**
  * `POST /api/users`. Exactly the fields an admin may set on a new user

@@ -8,11 +8,11 @@ How code in `frontend/` is written. Complements `security.md` and `tech-stack.md
 - `npm run lint` and `npm run build` (which type-checks) pass before every commit. CI runs them and `npm test` on every pull request (D-58).
 
 ## Talking to the API
-- `src/api/client.ts` (D-50) is the only place that calls `fetch`. Components call its functions, never `fetch` directly.
+- `src/lib/api/client.ts` (D-50, D-117) is the only place that calls `fetch`. Components call its functions, never `fetch` directly.
 - Requests use the relative base path `/api` (D-10). No hard-coded hosts or ports.
 - Every call checks the response status. An error response becomes a thrown error carrying the server's `error` message; a 401 triggers one refresh attempt, then logout (D-3).
 - Values placed in a URL path are encoded with `encodeURIComponent`.
-- Types in `src/types.ts` mirror `agent-os/product/api-spec.md` exactly. A type never has a field the API does not return (no `password`, no event owner id, D-13).
+- The wire types live once, in `penguwave/shared/types/`, imported as `@shared/types` by the frontend and by the backend (D-121). They mirror `agent-os/product/api-spec.md` exactly; narrower shapes are derived with `Pick`, `Omit` or `extends`, never re-listed. No file declares a type, value list or guard that `shared/types` already has. A type never has a field the API does not return (no `password`, no event owner id, D-13).
 
 ## Authentication state
 - The access token lives in memory only, never in `localStorage`, `sessionStorage` or a readable cookie (D-3).
@@ -57,17 +57,27 @@ How code in `frontend/` is written. Complements `security.md` and `tech-stack.md
 - No `console.log` in committed code. Never log passwords, tokens or user data.
 
 ## Base components and tokens (D-39 to D-41)
-- Buttons, form fields, selects, badges, tables, dialogs and loading, error and empty states come from `src/components/ui/`. Pages compose them and do not restyle them.
+- Buttons, form fields, selects, badges, tables, dialogs and loading, error and empty states come from `src/shared/components/` (D-117). Pages compose them and do not restyle them.
 - Each base component has typed variants (`variant`, `size`) with defaults, mapped to class names through a lookup object. It forwards native attributes and accepts `className`.
 - Colors, spacing, radii and font sizes come from tokens in `src/styles/tokens.css` (CSS custom properties). No hard-coded colors or pixel sizes in component styles.
 - Component styles use CSS Modules. No Tailwind, class-variance-authority or headless UI library; prefer native elements (`<button>`, `<dialog>`, `<label>`).
 - A component joins the library when a page needs it, not in advance.
-- Every base component has Vitest and React Testing Library tests for its variants, accessible role and label, and keyboard use. `src/components/ui/README.md` lists the components and their variants.
+- Every base component has Vitest and React Testing Library tests for its variants, accessible role and label, and keyboard use. `src/shared/components/README.md` lists the components and their variants.
 
 ## Components and UX
-- Code is grouped by feature: `src/auth/` and `src/features/<name>/`, with `src/api/` (the client and wire types), `src/components/ui/`, `src/styles/` and `src/lib/` shared; no barrel files (D-50). A component that grows past one screen is split.
+- Layout (D-117): `src/pages/<Name>/` per page area (page components at the root, then `api/`, `hooks/`, `components/`, `tests/`); `src/shared/components/<kebab-name>/` per base component; `src/shared/utils/` and `src/shared/hooks/`; `src/lib/api/` (the client and error mapping) and `src/lib/auth/` (session, provider, guards); `src/app/` (root, routes, `layout/`); `src/test/` helpers; `src/styles/`. Imports use `@/…`, never `../../` (D-119). Barrel `index.ts` only in `shared/components/<name>/` and `lib/auth/` (D-120). A component that grows past one screen is split.
+- Tables (D-123): every table is a `DataTable` with columns defined in the page's own `<name>Columns.tsx`; it shows the empty state, `QueryBoundary` the loading and error states. No `<table>`, `<tr>`, `<th>` or `<td>` outside `src/shared/components/`; ESLint refuses them.
+- Query states (D-125): a page renders every query through `QueryBoundary`, which shows loading, the `messageFor` error with Retry, and a fixed 404 text when given. Pages never import `LoadingState` or give `ErrorState` an `onRetry`; ESLint refuses both. Mutation errors and fixed messages use `ErrorState` directly.
+- Details and titles (D-126, D-127): label–value details are a `DetailList` with fields defined in the page's own `<name>Fields.tsx`; every page title is a `PageHeader`. No `<dl>`, `<dt>`, `<dd>` or `<h1>` outside `src/shared/components/`; ESLint refuses them.
+- Forms (D-128): every form is a `Form`, which stacks the fields, shows the title and the submit error (`role="alert"`, text only); a field's rule text is `TextField`'s `hint`. No `<form>` or `role="alert"` outside `src/shared/components/`; ESLint refuses them.
+- Placement (D-129): a component under `pages/<Name>/components/` uses its page (hooks, constants, api) or `@shared/types`; one that uses neither is generic and lives in `src/shared/components/`. `sourceRules.spec.ts` fails otherwise. Layout repeated by two shared components goes in `shared.module.css`.
+- Shared styles (D-130): field styles come from `shared/components/field.module.css`; small styles used in more than one place (`mutedText`, `buttonRow`, `statusText`, `inlineRow`) from `shared.module.css`. `sourceRules.spec.ts` fails when two CSS rules hold the same declarations.
+- Text (D-131): every text a page shows comes from its `<PAGE>_TEXT` in `constants.ts` (`src/app/constants.ts` for the frame); text with values is a function there. ESLint refuses text written in JSX, in a text prop, or in a `header`/`label`/`text`/`title`/`message` key outside `constants.ts`. Shared components keep their own defaults.
+- Selects (D-124): `Select` gets `options` built from the shared lists, with labels from the page's `constants.ts` (`Record<Role, string>` and the like). No `<option>` outside `src/shared/components/`; ESLint refuses it.
+- Components (D-122): `const Name = ({ … }: NameProps) => …` with a named `interface NameProps`; `export const`, or `export default` for a page. Handlers and helpers are arrow functions. No `export function`, no inline prop types. ESLint enforces both (`func-style`, and a `no-restricted-syntax` rule on component props); `ErrorBoundary` stays a class.
+- Checked automatically: ESLint refuses `../../` imports (D-119) and deep imports into `@/shared/components/<name>/…` or `@/lib/auth/…` (D-120); `src/app/tests/sourceRules.spec.ts` fails on a `.test` file or a spec outside `tests/` (D-118), and on any declaration of a name `@shared/types` already exports (D-121).
 - Inside a feature (D-116): page components at the root; `api/<name>Api.ts` for its API calls; `hooks/` for hooks and the pure logic behind them; `components/` for components only this feature uses, each with its CSS Module.
-- Boundaries (D-111): a feature never imports another feature; only `src/api/client.ts` calls `fetch`; components render and hooks hold the logic (D-56). ESLint checks the first two.
+- Boundaries (D-111): a page folder never imports another page folder; only `src/lib/api/client.ts` calls `fetch`; components render and hooks hold the logic (D-56). ESLint checks the first two.
 - Every data view handles loading, error and empty states (F10).
 - Buttons for actions, links for navigation. Form fields have labels; password fields use `type="password"` and suitable `autocomplete` values.
 - Destructive actions (delete, disable) ask for confirmation.

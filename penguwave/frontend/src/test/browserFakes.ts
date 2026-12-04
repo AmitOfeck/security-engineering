@@ -52,7 +52,7 @@ export class FakeBroadcastChannel {
   }
 }
 
-export function installDialogStubs(): void {
+export const installDialogStubs = (): void => {
   const proto = HTMLDialogElement.prototype;
   proto.showModal ??= function showModal(this: HTMLDialogElement) {
     this.setAttribute("open", "");
@@ -62,4 +62,4 @@ export function installDialogStubs(): void {
     if (returnValue !== undefined) this.returnValue = returnValue;
     this.dispatchEvent(new Event("close"));
   };
-}
+};

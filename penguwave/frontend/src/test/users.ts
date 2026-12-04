@@ -1,4 +1,4 @@
-import type { User } from "../api/types";
+import type { User } from "@shared/types";
 
 /** The seed users as GET /api/users returns them. */
 export const USERS: User[] = [

@@ -4,8 +4,7 @@ import {
   SetMetadata,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import type { Permission } from '../../users/permissions.js';
-import type { Role, UserStatus } from '../../users/user.entity.js';
+import type { Me } from '../../../../shared/types/index.js';
 
 export const IS_PUBLIC = 'isPublic';
 
@@ -21,13 +20,7 @@ export const Public = () => SetMetadata(IS_PUBLIC, true);
  * reaches controllers, and the permissions are those of the role right now
  * (D-82), never the token's.
  */
-export interface AuthenticatedUser {
-  id: string;
-  email: string;
-  role: Role;
-  status: UserStatus;
-  permissions: Permission[];
-}
+export type AuthenticatedUser = Me;
 
 /** A request that passed the authentication guard. */
 export interface AuthenticatedRequest extends Request {

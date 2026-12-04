@@ -6,10 +6,8 @@ import {
   PrimaryColumn,
   type Relation,
 } from 'typeorm';
+import type { Severity } from '../../../shared/types/index.js';
 import { EventTag } from './event-tag.entity.js';
-
-export const SEVERITIES = ['HIGH', 'MEDIUM', 'LOW'] as const;
-export type Severity = (typeof SEVERITIES)[number];
 
 @Entity('events')
 export class SecurityEvent {

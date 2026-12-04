@@ -14,7 +14,8 @@ import { EventTag } from '../events/event-tag.entity.js';
 import { SecurityEvent } from '../events/event.entity.js';
 import { ROLE_PERMISSIONS } from '../users/permissions.js';
 import { RolePermission } from '../users/role-permission.entity.js';
-import { type Role, User, type UserStatus } from '../users/user.entity.js';
+import type { Role, UserStatus } from '../../../shared/types/index.js';
+import { User } from '../users/user.entity.js';
 import { SeedEventDto } from './seed-event.dto.js';
 
 type PasswordVariable =

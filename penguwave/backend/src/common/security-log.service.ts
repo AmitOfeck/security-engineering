@@ -1,5 +1,5 @@
 import { Global, Injectable, Logger, Module } from '@nestjs/common';
-import type { Role, UserStatus } from '../users/user.entity.js';
+import type { Role, UserStatus } from '../../../shared/types/index.js';
 
 /** The security events of D-21. A fixed list, so free text cannot slip in. */
 export type SecurityEventName =

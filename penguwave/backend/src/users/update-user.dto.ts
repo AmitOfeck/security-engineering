@@ -4,7 +4,7 @@ import {
   type Role,
   USER_STATUSES,
   type UserStatus,
-} from './user.entity.js';
+} from '../../../shared/types/index.js';
 
 /**
  * `PATCH /api/users/:id`. Only `role` and `status` may change (D-101);
