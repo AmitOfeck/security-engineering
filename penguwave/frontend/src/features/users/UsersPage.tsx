@@ -5,12 +5,12 @@ import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
-import { useAuth } from "../../auth/useAuth";
-import { AddUserForm } from "./AddUserForm";
-import { UsersTable } from "./UsersTable";
-import { useConfirmUserAction } from "./useConfirmUserAction";
-import { useUserMutations } from "./useUserMutations";
-import { useUsers } from "./useUsers";
+import { useAuth } from "../../auth/hooks/useAuth";
+import { AddUserForm } from "./components/AddUserForm";
+import { UsersTable } from "./components/UsersTable";
+import { useConfirmUserAction } from "./hooks/useConfirmUserAction";
+import { useUserMutations } from "./hooks/useUserMutations";
+import { useUsers } from "./hooks/useUsers";
 import styles from "./UsersPage.module.css";
 
 /** User management for holders of users:manage; the route checks the permission (K3). */

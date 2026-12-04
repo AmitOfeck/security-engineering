@@ -7,12 +7,12 @@ import { Badge } from "../../components/ui/Badge";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
-import { SEARCH_MAX } from "./eventQuery";
-import { EventsTable } from "./EventsTable";
-import { Pagination } from "./Pagination";
-import { useEventFilters } from "./useEventFilters";
-import { useEvents } from "./useEvents";
-import { EXPORT_LIMIT, useExportEvents } from "./useExportEvents";
+import { SEARCH_MAX } from "./hooks/eventQuery";
+import { EventsTable } from "./components/EventsTable";
+import { Pagination } from "./components/Pagination";
+import { useEventFilters } from "./hooks/useEventFilters";
+import { useEvents } from "./hooks/useEvents";
+import { EXPORT_LIMIT, useExportEvents } from "./hooks/useExportEvents";
 import styles from "./EventsPage.module.css";
 
 export default function EventsPage() {

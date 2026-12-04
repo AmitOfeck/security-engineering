@@ -19,7 +19,7 @@ const featureBoundaries = features.map((feature) => ({
         patterns: features
           .filter((other) => other !== feature)
           .map((other) => ({
-            group: [`**/features/${other}/**`, `../${other}/**`],
+            group: [`**/features/${other}/**`, `../${other}/**`, `../../${other}/**`],
             message: 'A feature never imports another feature (D-111). Move shared code to src/lib, src/api or src/components/ui.',
           })),
       },

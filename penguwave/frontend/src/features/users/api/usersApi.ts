@@ -1,5 +1,5 @@
-import { request } from "./client";
-import type { MessageResponse, NewUser, Role, User, UserStatus } from "./types";
+import { request } from "../../../api/client";
+import type { MessageResponse, NewUser, Role, User, UserStatus } from "../../../api/types";
 
 export function getUsers(): Promise<User[]> {
   return request<User[]>("/users");

@@ -1,8 +1,8 @@
 import { Link, NavLink } from "react-router-dom";
 import { Button } from "../components/ui/Button";
 import { hasPermission } from "../auth/authContext";
-import { useAuth } from "../auth/useAuth";
-import { useLogout } from "../auth/useLogout";
+import { useAuth } from "../auth/hooks/useAuth";
+import { useLogout } from "../auth/hooks/useLogout";
 
 /**
  * Links follow the user's permissions from /me (K14). Display only: the

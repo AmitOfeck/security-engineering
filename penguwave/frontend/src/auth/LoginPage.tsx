@@ -4,8 +4,8 @@ import { Button } from "../components/ui/Button";
 import { TextField } from "../components/ui/TextField";
 import styles from "./LoginPage.module.css";
 import { returnToFromState } from "./returnTo";
-import { useAuth } from "./useAuth";
-import { useLogin } from "./useLogin";
+import { useAuth } from "./hooks/useAuth";
+import { useLogin } from "./hooks/useLogin";
 
 const REASON_MESSAGE = {
   expired: SESSION_ENDED_MESSAGE,

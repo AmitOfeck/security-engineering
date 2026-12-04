@@ -1,8 +1,8 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 import AppLayout from "./AppLayout";
 import LoginPage from "../auth/LoginPage";
-import RequireAuth from "../auth/RequireAuth";
-import RequirePermission from "../auth/RequirePermission";
+import RequireAuth from "../auth/components/RequireAuth";
+import RequirePermission from "../auth/components/RequirePermission";
 import EventDetailPage from "../features/events/EventDetailPage";
 import EventsPage from "../features/events/EventsPage";
 import UsersPage from "../features/users/UsersPage";

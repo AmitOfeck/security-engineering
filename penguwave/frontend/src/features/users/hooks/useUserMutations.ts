@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { messageFor } from "../../api/errors";
-import type { NewUser, Role, User, UserStatus } from "../../api/types";
-import { createUser, deleteUser, updateUser, type UserChanges } from "../../api/users";
-import { useToast } from "../../components/ui/toastContext";
+import { messageFor } from "../../../api/errors";
+import type { NewUser, Role, User, UserStatus } from "../../../api/types";
+import { createUser, deleteUser, updateUser, type UserChanges } from "../api/usersApi";
+import { useToast } from "../../../components/ui/toastContext";
 import { usersQueryKey } from "./useUsers";
 
 const STATUS_DONE: Record<UserStatus, string> = { active: "User enabled", disabled: "User disabled" };

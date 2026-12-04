@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { installFetchMock, json } from "../test/fetchMock";
-import { login } from "./auth";
+import { login } from "../auth/api/authApi";
 import { request } from "./client";
-import { deleteUser, getUsers } from "./users";
+import { deleteUser, getUsers } from "../features/users/api/usersApi";
 import { ApiError } from "./errors";
 
 describe("api client", () => {

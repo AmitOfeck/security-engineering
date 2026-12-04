@@ -1,8 +1,8 @@
 import { Outlet } from "react-router-dom";
-import { NO_ACCESS_MESSAGE } from "../api/errors";
-import type { Permission } from "../api/types";
-import { hasPermission } from "./authContext";
-import { useAuth } from "./useAuth";
+import { NO_ACCESS_MESSAGE } from "../../api/errors";
+import type { Permission } from "../../api/types";
+import { hasPermission } from "../authContext";
+import { useAuth } from "../hooks/useAuth";
 
 /**
  * Renders the routes inside only for holders of `permission` (K3), so the
