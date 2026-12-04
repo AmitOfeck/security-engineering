@@ -36,7 +36,7 @@ const USER_ENTITIES = [
 const ALLOWED = ['users/', 'seed/', 'database/'];
 
 const SESSION_ENTITY = 'sessions/refresh-token.entity.js';
-/** The sessions module owns refresh_tokens; the database setup lists every entity (D-90). */
+/** The sessions module owns refresh_tokens; the database setup lists every entity (D-91). */
 const SESSIONS_ALLOWED = ['sessions/', 'database/'];
 
 describe('module boundaries', () => {
@@ -55,7 +55,7 @@ describe('module boundaries', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('AC-1 (spec 4): only sessions/ and database/ import the RefreshToken entity as a value (D-90)', () => {
+  it('AC-1 (spec 4): only sessions/ and database/ import the RefreshToken entity as a value (D-91)', () => {
     const offenders = files
       .filter((file) => !SESSIONS_ALLOWED.some((dir) => file.startsWith(dir)))
       .filter((file) =>

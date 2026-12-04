@@ -25,7 +25,7 @@ import { UsersService } from './users.service.js';
  * User management, for holders of `users:manage` only (C-5.4, D-77). The
  * permissions guard runs before validation, so anyone else gets 403 whatever
  * the body or id, and learns nothing about users. Requests count toward
- * the caller's per-user budget, shared with events (D-97).
+ * the caller's per-user budget, shared with events (D-98).
  */
 @RequirePermissions('users:manage')
 @UseGuards(UserThrottlerGuard)

@@ -7,7 +7,7 @@ import {
 } from './user.entity.js';
 
 /**
- * `PATCH /api/users/:id`. Only `role` and `status` may change (D-100);
+ * `PATCH /api/users/:id`. Only `role` and `status` may change (D-101);
  * `email`, `password` and anything else are refused by the global pipe.
  * At least one field is required. class-validator has no class-level rule
  * for that, so `role` is validated whenever `status` is missing: then it

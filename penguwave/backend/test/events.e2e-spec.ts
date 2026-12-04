@@ -465,10 +465,17 @@ describe('Events: query validation and response shapes (spec 3)', () => {
     expectErrorBody(res.body);
   };
 
-  it.each(['foo=1', 'a[b]=1', 'a[]=1', '__proto__=x', 'severity=HIGH&x='])(
-    'AC-24: unknown parameter %s → 400',
-    expect400,
-  );
+  // constructor, toString and valueOf: found by black-box QA (F-2).
+  it.each([
+    'foo=1',
+    'a[b]=1',
+    'a[]=1',
+    '__proto__=x',
+    'constructor=x',
+    'toString=x',
+    'valueOf=1',
+    'severity=HIGH&x=',
+  ])('AC-24: unknown parameter %s → 400', expect400);
 
   it.each([
     'severity=HIGH&severity=LOW',
@@ -685,6 +692,17 @@ describe('Events: search (spec 3)', () => {
       expect(await s.db.getRepository(SecurityEvent).count()).toBe(50);
     },
   );
+
+  // Found by black-box QA of spec 3 (F-1): on Postgres these gave a 500,
+  // and on SQLite `%00` matched every event in scope (D-90).
+  it.each([
+    '/api/events?search=%00',
+    '/api/events?search=a%00b',
+    '/api/events/evt-001%00',
+  ])('AC-21: a NUL character is refused with 400 (%s)', async (path) => {
+    const res = await s.get(path, admin).expect(400);
+    expectErrorBody(res.body);
+  });
 
   it('AC-23: 200 characters are accepted, 201 are refused', async () => {
     expect(await search('a'.repeat(200))).toEqual([]);

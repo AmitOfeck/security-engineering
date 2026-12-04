@@ -104,7 +104,7 @@ async function setup() {
   };
   /**
    * A fresh admin with a token. The users routes share the per-user rate
-   * limit with events (D-97), so tests that send many requests use their
+   * limit with events (D-98), so tests that send many requests use their
    * own admin instead of the seed one.
    */
   const freshAdmin = async () => {
@@ -1135,7 +1135,7 @@ describe('Users: two admins removing each other at once (spec 4)', () => {
     await finish(s);
   });
 
-  /** Active users whose role grants users:manage right now (D-93). */
+  /** Active users whose role grants users:manage right now (D-94). */
   const activeManagers = async () => {
     const managers = await s.db
       .getRepository(RolePermission)

@@ -24,12 +24,12 @@ How backend code in `backend/` is written. Complements `security.md` (what must 
 - Every variable is listed in `backend/.env.example` with a placeholder and a one-line comment. Each spec adds its own variables.
 
 ## Input
-- Global `ValidationPipe` with `whitelist`, `forbidNonWhitelisted` and `transform`. Every body, query and route parameter is a DTO or a validated parameter. A `__proto__` key is refused explicitly (in JSON while parsing, in queries by the pipe), because the DTO transformation drops it before `forbidNonWhitelisted` can see it.
+- Global `ValidationPipe` with `whitelist`, `forbidNonWhitelisted` and `transform`. Every body, query and route parameter is a DTO or a validated parameter. The pipe also refuses every name that exists on `Object.prototype` (`__proto__`, `constructor`, `toString`, ...), because the validation library takes them as known fields, and a NUL character in any string, because Postgres cannot store one and SQLite truncates at it (D-90). `__proto__` in JSON is refused while parsing.
 - Every string has a maximum length; every enum is an explicit list; numbers have bounds.
 - Query parameters form a closed list. Each value is exactly one non-empty string: a repeated parameter (which Express turns into an array) or an empty value is rejected, never guessed at. Numbers are matched against a strict pattern (`^[1-9][0-9]*$`) before conversion, because `Number('')` is `0` (D-86).
 - JSON body size is limited globally in `main.ts`.
-- Each write operation has its own DTO that lists exactly the fields it may set; a request body is never bound to an entity. Fields the server owns (`id`, `passwordHash`, timestamps) and fields another operation owns are simply absent, so `forbidNonWhitelisted` refuses them (Mass Assignment, ASVS 15.3.3, D-100).
-- A PATCH body needs at least one field: `@ValidateIf` plus `@IsDefined` on one of them, not `PartialType`, whose added `@IsOptional` would skip the check (D-100).
+- Each write operation has its own DTO that lists exactly the fields it may set; a request body is never bound to an entity. Fields the server owns (`id`, `passwordHash`, timestamps) and fields another operation owns are simply absent, so `forbidNonWhitelisted` refuses them (Mass Assignment, ASVS 15.3.3, D-101).
+- A PATCH body needs at least one field: `@ValidateIf` plus `@IsDefined` on one of them, not `PartialType`, whose added `@IsOptional` would skip the check (D-101).
 
 ## Output
 - Never return an entity directly. Map it to an explicit response object, so new columns (such as a password hash) can never leak by accident.
@@ -40,7 +40,7 @@ How backend code in `backend/` is written. Complements `security.md` (what must 
 - Known HTTP errors keep their status and message. Validation messages are joined into one string.
 - Any other error becomes `500 { "error": "Internal server error" }`. The details go to the log, never to the response.
 - Unknown routes return `404 { "error": "Not found" }`.
-- A uniqueness rule is decided by the database's unique constraint, never by a lookup before the write. Its violation is mapped to `409` by the one helper in `database/` that knows the driver codes (`23505`, `SQLITE_CONSTRAINT_UNIQUE`), so a race between two writes gives 409, not 500 (D-99).
+- A uniqueness rule is decided by the database's unique constraint, never by a lookup before the write. Its violation is mapped to `409` by the one helper in `database/` that knows the driver codes (`23505`, `SQLITE_CONSTRAINT_UNIQUE`), so a race between two writes gives 409, not 500 (D-100).
 
 ## Access control
 - Authentication is enforced by one global guard (`APP_GUARD`) on every route. A route is public only with the `@Public()` decorator. An e2e test lists the public routes and fails when a new one appears.
@@ -56,11 +56,11 @@ How backend code in `backend/` is written. Complements `security.md` (what must 
 - Portability rules from D-1 apply: string ids, UTC timestamps, string enums validated in code, no database-specific features.
 - `LIKE` on user input: escape `\`, `%` and `_` with a `\` and write an explicit `ESCAPE '\'` (SQLite has no default escape character; Postgres defaults to backslash). Case-insensitive matching is `LOWER(column) LIKE LOWER(:term)`, identical on both databases for ASCII only. Not TypeORM's `ILike` (D-85).
 - Every list has a deterministic order, with a unique column as the last sort key, so pages never overlap (D-87).
-- No multi-statement transaction in a request path. On SQLite every request shares one connection, so two transactions at once fail and other requests' statements run inside an open one (D-94; spec 2 report). The seed, which runs before the app serves requests, is the exception.
-- A rule that depends on other rows (for example "at least one active admin remains") is enforced by one conditional `UPDATE` or `DELETE` whose `WHERE` contains the rule, and the result is decided by `affected`. On Postgres a single statement still races with another one that changes a different row, so changes that compete for the same rule also run one at a time behind an in-process lock in the owning service. Read, check, then write is never used for such a rule (D-94).
+- No multi-statement transaction in a request path. On SQLite every request shares one connection, so two transactions at once fail and other requests' statements run inside an open one (D-95; spec 2 report). The seed, which runs before the app serves requests, is the exception.
+- A rule that depends on other rows (for example "at least one active admin remains") is enforced by one conditional `UPDATE` or `DELETE` whose `WHERE` contains the rule, and the result is decided by `affected`. On Postgres a single statement still races with another one that changes a different row, so changes that compete for the same rule also run one at a time behind an in-process lock in the owning service. Read, check, then write is never used for such a rule (D-95).
 
 ## Security logging
 - Security events (D-21) are written by one logger as one JSON line each to standard output, with fixed fields: `time`, `event`, `actorId`, `targetId`, `ip`, `result`.
 - Never log passwords, password hashes, tokens, cookies, the `Authorization` header or request bodies.
 - Values are passed as JSON fields, never concatenated into a message string, so attacker-controlled text cannot forge log lines.
-- Administrative actions (creating, changing, deleting users) are logged with the admin as `actorId`, the changed object's id as `targetId`, and the new values of changed non-secret fields in the typed `changes` field. Never the password, the hash, or a person's email: the id identifies them (D-96).
+- Administrative actions (creating, changing, deleting users) are logged with the admin as `actorId`, the changed object's id as `targetId`, and the new values of changed non-secret fields in the typed `changes` field. Never the password, the hash, or a person's email: the id identifies them (D-97).

@@ -14,6 +14,8 @@ npm audit                  found 0 vulnerabilities
 npm audit --omit=dev       found 0 vulnerabilities
 ```
 
+After merging `main` (the spec 3 QA fixes), the same commands were run again on a fresh build: every one exits 0, with 48 unit tests and 320 e2e tests on SQLite and on Postgres (the 11 new tests come from `main`).
+
 After the run, `git status` shows no `.env`, database or `dist/` file inside `penguwave/`.
 
 ### The race before the fix (AC-27)
@@ -82,36 +84,37 @@ Test files are in `backend/test/` unless they end in `.spec.ts` (unit tests next
 - **AC-26's actor is the seed analyst.** Any id that is not an active admin works; the analyst keeps the log line realistic.
 - **AC-6 compares every user row, hash included,** instead of only the count.
 - **One flaky run.** During T5, `app.e2e-spec.ts` AC-2 (spec 1: the built app exits on an invalid configuration) timed out once at about 3 seconds while the whole suite ran. It passed alone and in every later full run on both databases. It starts a child process, so it is sensitive to load.
+- **Decisions renumbered to D-91 to D-101.** While this branch was open, `main` received D-89 (black-box QA) and D-90 (no NUL character) from the spec 3 QA. Merging `main` into this branch moved this spec's decisions up by one in every document and code comment. The commit messages written before the merge (`0a0483c`, `0284664`, `1bff0d2`) still use the old numbers, D-90 to D-100.
 - **`user-id.param.ts` was added in T2** and first used in T5, as the task list said.
 
 ## Decisions and standards changed
 - **New decisions:**
-  - D-90: sessions get their own module.
-  - D-91: password hashing lives in `common/`.
-  - D-92: disabling ends every session; a role change does not; deleting relies on the cascade.
-  - D-93: an "active admin" is an active user whose role grants `users:manage`.
-  - D-94: the last-admin rule is one conditional statement under an in-process lock; one instance only.
-  - D-95: admin-set passwords are 15-128 characters, with no blocklist and no forced change; ASVS deviations documented.
-  - D-96: admin actions are logged with the changed fields, without email or secrets.
-  - D-97: the users routes share the per-user rate limit with events.
-  - D-98: the user list is complete and ordered by email, then id.
-  - D-99: a duplicate email is decided by the unique constraint.
-  - D-100: one hand-written DTO per operation.
+  - D-91: sessions get their own module.
+  - D-92: password hashing lives in `common/`.
+  - D-93: disabling ends every session; a role change does not; deleting relies on the cascade.
+  - D-94: an "active admin" is an active user whose role grants `users:manage`.
+  - D-95: the last-admin rule is one conditional statement under an in-process lock; one instance only.
+  - D-96: admin-set passwords are 15-128 characters, with no blocklist and no forced change; ASVS deviations documented.
+  - D-97: admin actions are logged with the changed fields, without email or secrets.
+  - D-98: the users routes share the per-user rate limit with events.
+  - D-99: the user list is complete and ordered by email, then id.
+  - D-100: a duplicate email is decided by the unique constraint.
+  - D-101: one hand-written DTO per operation.
 - **Amended:** D-15, D-21, D-60, D-78, D-79, D-80 (notes pointing to the new decisions).
-- **Key decisions table:** rows for D-92 and D-94.
+- **Key decisions table:** rows for D-93 and D-95.
 - **Standards:**
   - `backend.md`: one DTO per operation, PATCH needs at least one field, 409 from the constraint, no transactions in request paths, conditional statement plus lock, admin logging.
   - `security.md`: three lines on user management.
   - `testing.md`: "Business rules and races", "Logging tests", and Postgres cleanup.
 - **Also updated:** `api-spec.md` (Users section), `roadmap.md`, `docs/threat-model.md` ("Admin mistakes or abuse", "Stolen session").
-- No new decision came up during implementation. The lock and the race test follow D-94 as written.
+- No new decision came up during implementation. The lock and the race test follow D-95 as written.
 
 ## Documentation gaps
 Found while shaping and now closed:
 - Error bodies and messages of the four users routes, and the 409 cases, in `api-spec.md`.
-- What happens to sessions on disable, delete and role change (D-92).
-- What counts as an admin for the last-admin rule (D-93).
-- Which module may end sessions (D-90).
+- What happens to sessions on disable, delete and role change (D-93).
+- What counts as an admin for the last-admin rule (D-94).
+- Which module may end sessions (D-91).
 
 Still open:
 - `GET /api/auth/me` does not return `permissions` (since spec 3). The users page and the nav link need a way to know the caller may manage users (see the spec 5b notes).
@@ -119,11 +122,11 @@ Still open:
 - The test files are not type-checked by `npm run build`: `npx tsc --noEmit` reports two errors in `events.e2e-spec.ts` and `seed-users.e2e-spec.ts`, both from earlier specs and untouched here. A `tsconfig` for tests would close this; it is outside this spec.
 
 ## Known limitations
-- **One instance only (D-94).** The lock lives in the process. Two instances on Postgres could still remove each other's last admin at the same moment. Running several instances needs a database lock (`SELECT … FOR UPDATE` or an advisory lock) instead; the README must say so.
-- **ASVS deviations of D-95.** Admin-set passwords are not checked against common (6.2.4) or breached (6.2.12) passwords, are not system-generated or forced to change on first login (6.4.1), and the admin knows them (6.4.6). There is no self-service change yet.
+- **One instance only (D-95).** The lock lives in the process. Two instances on Postgres could still remove each other's last admin at the same moment. Running several instances needs a database lock (`SELECT … FOR UPDATE` or an advisory lock) instead; the README must say so.
+- **ASVS deviations of D-96.** Admin-set passwords are not checked against common (6.2.4) or breached (6.2.12) passwords, are not system-generated or forced to change on first login (6.4.1), and the admin knows them (6.4.6). There is no self-service change yet.
 - **No "end sessions" action without disabling (ASVS 7.4.5).** An admin can end a user's sessions only by disabling them; re-enabling does not bring the old sessions back.
-- **A role change keeps the refresh token (D-92).** The new permissions apply on the next request, so this is safe, but the session is not renewed as the Session Management Cheat Sheet suggests.
-- **Rate limits are in memory** and shared between events and users per user (D-97).
+- **A role change keeps the refresh token (D-93).** The new permissions apply on the next request, so this is safe, but the session is not renewed as the Session Management Cheat Sheet suggests.
+- **Rate limits are in memory** and shared between events and users per user (D-98).
 
 ## Notes for spec 5b (frontend users page)
 - **Endpoints.** `GET /api/users` (array, ordered by email), `POST /api/users` `{ email, password, role }` → 201, `PATCH /api/users/:id` `{ role?, status? }` (at least one) → 200 with the user, `DELETE /api/users/:id` → 200 `{ message: 'User deleted' }`. Every user is exactly `{ id, email, role, status }`.

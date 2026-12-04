@@ -28,7 +28,7 @@ export interface SecurityEvent {
   result: 'success' | 'failure' | 'denied';
   /**
    * What an admin action changed: the new values only, of fields that are
-   * never secret (D-96). Typed, so no free text, password or email fits.
+   * never secret (D-97). Typed, so no free text, password or email fits.
    */
   changes?: { role?: Role; status?: UserStatus };
 }

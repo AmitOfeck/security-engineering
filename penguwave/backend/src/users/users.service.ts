@@ -59,7 +59,7 @@ export class UsersService {
     return rows.map((row) => row.permission).filter(isPermission);
   }
 
-  /** Every user, in a fixed order on both databases (D-98, D-87). */
+  /** Every user, in a fixed order on both databases (D-99, D-87). */
   list(): Promise<User[]> {
     return this.users.find({ order: { email: 'ASC', id: 'ASC' } });
   }
@@ -68,8 +68,8 @@ export class UsersService {
    * Creates an active user with a random id (D-20), a lowercased email
    * (D-4) and an argon2id hash of the password (D-17). The unique
    * constraint decides whether the email is taken, so two racing creates
-   * give one user and one 409, never a 500 (D-99). The password never
-   * leaves this method; the log carries only ids and the new role (D-96).
+   * give one user and one 409, never a 500 (D-100). The password never
+   * leaves this method; the log carries only ids and the new role (D-97).
    */
   async create(
     actorId: string,
@@ -108,8 +108,8 @@ export class UsersService {
   /**
    * Changes a user's role or status. Refused for the caller's own account
    * (D-15), and refused with 409 when it would take `users:manage` from
-   * the last active user holding it (D-93). Disabling ends every session
-   * of the user (D-92); a role change applies on their next request (D-82).
+   * the last active user holding it (D-94). Disabling ends every session
+   * of the user (D-93); a role change applies on their next request (D-82).
    */
   update(
     actorId: string,
@@ -122,7 +122,7 @@ export class UsersService {
 
   /**
    * Deletes a user. Refused for the caller's own account (D-15) and for the
-   * last active user holding `users:manage` (D-93). Their refresh tokens go
+   * last active user holding `users:manage` (D-94). Their refresh tokens go
    * with them (`ON DELETE CASCADE`); their events stay, visible to admins
    * only, and their id is never reused (D-20).
    */
@@ -135,7 +135,7 @@ export class UsersService {
    * statement alone is not enough on Postgres: under READ COMMITTED two
    * admins removing each other each see the other as still active and
    * both succeed. One chain per process, so this holds for a single
-   * instance only (D-94); a failure releases the chain for the next call.
+   * instance only (D-95); a failure releases the chain for the next call.
    */
   private serialized<T>(work: () => Promise<T>): Promise<T> {
     const result = this.queue.then(work);
@@ -242,7 +242,7 @@ export class UsersService {
     return target;
   }
 
-  /** Active, and the role grants `users:manage` right now (D-93). */
+  /** Active, and the role grants `users:manage` right now (D-94). */
   private async isActiveManager(user: {
     role: string;
     status: string;
@@ -256,7 +256,7 @@ export class UsersService {
   /**
    * The last-admin rule inside the same statement as the change: it
    * applies only while another active user holds `users:manage`. Check and
-   * change are one atomic step, never a read followed by a write (D-94).
+   * change are one atomic step, never a read followed by a write (D-95).
    */
   private requireOtherActiveManager(
     query: UpdateQueryBuilder<User> | DeleteQueryBuilder<User>,

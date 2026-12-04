@@ -33,11 +33,15 @@ Tests prove the acceptance criteria of each spec, especially the negative ones. 
 
 ## Business rules and races
 - Rules that protect the system (self-actions, the last active admin) get a test for each path that could break them.
-- A rule that must hold under concurrency gets a real parallel test: the competing requests are sent together with `Promise.all` through HTTP, and the test asserts the invariant in the database (for example, at least one active admin remains), not only the status codes. It runs on SQLite and Postgres (D-94).
+- A rule that must hold under concurrency gets a real parallel test: the competing requests are sent together with `Promise.all` through HTTP, and the test asserts the invariant in the database (for example, at least one active admin remains), not only the status codes. It runs on SQLite and Postgres (D-95).
 - A uniqueness race (two creates with the same value at once) ends with exactly one 201 and one 409, never a 500.
 
 ## Logging tests
 - Every test that captures the log asserts that no secret appears in it, including the passwords the test itself sent in a request body.
+
+## Black-box QA
+- After a spec's tasks are done, `/qa-feature` checks it against the built app over real HTTP, with a plan written from the documents only (D-89). The report is `qa-report.md` in the spec folder.
+- Every QA finding that gets fixed comes with an e2e test that would have caught it.
 
 ## Test data and isolation
 - End-to-end tests boot the real `AppModule` against a fresh temporary database, run migrations and the seed, and use test-only passwords set in the test setup. Real `.env` values are never used.

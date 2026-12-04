@@ -1,6 +1,6 @@
 # Spec 4 — User management API
 
-Shape: `shape.md`. Standards: `security.md` (Authorization, Logging), `backend.md` (Structure, Input, Errors, Database, Security logging), `testing.md` (Authorization tests, Business rules and races, Logging tests, Test data and isolation). Decisions: D-4, D-6, D-15, D-20, D-21, D-60, D-64, D-72 to D-77, D-79, D-80, D-82, D-83, D-90 to D-100.
+Shape: `shape.md`. Standards: `security.md` (Authorization, Logging), `backend.md` (Structure, Input, Errors, Database, Security logging), `testing.md` (Authorization tests, Business rules and races, Logging tests, Test data and isolation). Decisions: D-4, D-6, D-15, D-20, D-21, D-60, D-64, D-72 to D-77, D-79, D-80, D-82, D-83, D-91 to D-101.
 
 ## Goal
 Admins (holders of `users:manage`) list, create, change and delete users; everyone else is refused before anything about the request is examined. No response or log line ever carries a password or hash. The safety rules hold under concurrent requests on SQLite and Postgres: no admin changes or deletes themselves, and the system always keeps an active user who can manage users. Disabling or deleting a user ends their access at once and for good. Before the features, sessions get their own module and password hashing moves to `common/`, without changing behaviour.
@@ -19,12 +19,12 @@ Admins (holders of `users:manage`) list, create, change and delete users; everyo
 ## Design
 
 ### Endpoints
-All four: `@RequirePermissions('users:manage')` on the controller (D-77) and `UserThrottlerGuard` (per-user budget shared with events, D-97). User shape: exactly `id`, `email`, `role`, `status`.
+All four: `@RequirePermissions('users:manage')` on the controller (D-77) and `UserThrottlerGuard` (per-user budget shared with events, D-98). User shape: exactly `id`, `email`, `role`, `status`.
 
 | Route | Body / param | Success | Errors |
 |---|---|---|---|
-| `GET /api/users` | — | 200, array of every user, ordered by `email`, then `id` (D-98) | — |
-| `POST /api/users` | `CreateUserDto` | 201, the created user, `status: "active"` | 400 validation; 409 `Email already exists` (D-99) |
+| `GET /api/users` | — | 200, array of every user, ordered by `email`, then `id` (D-99) | — |
+| `POST /api/users` | `CreateUserDto` | 201, the created user, `status: "active"` | 400 validation; 409 `Email already exists` (D-100) |
 | `PATCH /api/users/:id` | `UserIdParam`, `UpdateUserDto` | 200, the updated user | 400 validation; 404 `User not found`; 400 `You cannot change your own role or status`; 409 `At least one active admin must remain` |
 | `DELETE /api/users/:id` | `UserIdParam` | 200 `{ "message": "User deleted" }` | 400 validation; 404 `User not found`; 400 `You cannot delete your own account`; 409 `At least one active admin must remain` |
 
@@ -32,12 +32,12 @@ Every route also answers 401 (no or invalid token, disabled or deleted caller), 
 
 **Order of checks.** Middleware first, for every caller alike: JSON parsing (400 `Malformed JSON body`), body size (413), origin check (403). Then `AuthGuard` (401) → `PermissionsGuard` (403) → `UserThrottlerGuard` (429) → validation pipe (400) → service: target exists (404) → self-action (400) → last-admin rule (409). A non-admin therefore gets 403 whatever the body or id, and never learns whether a user exists.
 
-### DTOs (D-100; hand-written, `users/`)
-- `CreateUserDto`: `email` `@IsEmail()`, `@MaxLength(254)`; `password` `@IsString()`, `@Length(15, 128)` (D-60, D-95); `role` `@IsIn(ROLES)`. All required. Any other key (including `status`, `id`, `passwordHash`) → 400 through `forbidNonWhitelisted`.
+### DTOs (D-101; hand-written, `users/`)
+- `CreateUserDto`: `email` `@IsEmail()`, `@MaxLength(254)`; `password` `@IsString()`, `@Length(15, 128)` (D-60, D-96); `role` `@IsIn(ROLES)`. All required. Any other key (including `status`, `id`, `passwordHash`) → 400 through `forbidNonWhitelisted`.
 - `UpdateUserDto`: `role?` `@IsIn(ROLES)`; `status?` `@IsIn(USER_STATUSES)`. At least one: `@ValidateIf((o) => o.status === undefined)` + `@IsDefined({ message: 'role or status is required' })` on `role`, `@IsOptional()` on `status`. `email`, `password` and anything else → 400.
 - `UserIdParam`: `id` `@IsString()`, `@Length(1, 64)`, like the column.
 
-### Structure first (D-90, D-91)
+### Structure first (D-91, D-92)
 A commit of moves and import paths only:
 - `src/sessions/` (new, flat): `sessions.module.ts` (`TypeOrmModule.forFeature([RefreshToken])`, provides and exports only `RefreshTokenService`), `refresh-token.service.ts`, `refresh-token.entity.ts`, `sessions.constants.ts` (`SESSION_IDLE_MS`, `SESSION_ABSOLUTE_MS`, moved out of `auth.constants.ts`).
 - `src/common/password.ts` and `password.spec.ts` (from `auth/services/`).
@@ -52,21 +52,21 @@ Then, in the feature commits: `RefreshTokenService.revokeAllForUser(userId)` (on
 ### `UsersService` (new methods)
 - `list()`: `find({ order: { email: 'ASC', id: 'ASC' } })`.
 - `create(actor, dto, ip)`: `id = randomUUID()`, `email` lowercased (D-4), `passwordHash = hashPassword(dto.password)`, `status: 'active'`, `createdAt = updatedAt = now`. `insert`; a unique violation (`isUniqueViolation(error)` from `database/unique-violation.ts`) → `ConflictException('Email already exists')`. Logs `user.create`.
-- `update(actor, id, dto, ip)` and `remove(actor, id, ip)`, both inside `serialized(...)` (D-94):
+- `update(actor, id, dto, ip)` and `remove(actor, id, ip)`, both inside `serialized(...)` (D-95):
   1. Load the target by id; missing → 404 `User not found`.
   2. `target.id === actor.id` → log `denied`, 400.
-  3. Work out whether the change takes `users:manage` away from an active user: the target is active and its role grants `users:manage` now, and after the change it is disabled, deleted, or its new role lacks `users:manage` (read from `role_permissions`, D-93).
+  3. Work out whether the change takes `users:manage` away from an active user: the target is active and its role grants `users:manage` now, and after the change it is disabled, deleted, or its new role lacks `users:manage` (read from `role_permissions`, D-94).
   4. If so, run the change as one conditional statement:
      `UPDATE users SET … WHERE id = :id AND EXISTS (SELECT 1 FROM users o INNER JOIN role_permissions rp ON rp.role = o.role WHERE rp.permission = 'users:manage' AND o.status = 'active' AND o.id <> :id)` (or the same `DELETE`). `affected = 0` → log `denied`, 409.
      Otherwise run it by id alone; `affected = 0` → 404 (deleted meanwhile).
-  5. On a change to `disabled`: `revokeAllForUser(id)` (D-92). Deleting needs no call: `ON DELETE CASCADE` removes the tokens.
+  5. On a change to `disabled`: `revokeAllForUser(id)` (D-93). Deleting needs no call: `ON DELETE CASCADE` removes the tokens.
   6. Log `user.update` (with `changes`: the new values of the fields that differ from before; same values → `{}`) or `user.delete`. Return the mapped user, or `{ message: 'User deleted' }` from the controller.
-- `serialized(fn)`: a private promise chain, so that changes run one after the other within the process. A failure releases the chain. No transaction anywhere (D-94).
+- `serialized(fn)`: a private promise chain, so that changes run one after the other within the process. A failure releases the chain. No transaction anywhere (D-95).
 
-### `database/unique-violation.ts` (D-99)
+### `database/unique-violation.ts` (D-100)
 `isUniqueViolation(error)`: `error instanceof QueryFailedError` and `code` is `23505` or `SQLITE_CONSTRAINT_UNIQUE`.
 
-### Security log (D-96)
+### Security log (D-97)
 `SecurityEvent` gains `changes?: { role?: Role; status?: UserStatus }` (types imported with `import type`).
 
 | Event | When | `changes` | `result` |
@@ -126,7 +126,7 @@ Test names start with the AC id. "Forbidden" means 403 and exactly `{ "error": "
 - **AC-15** Two created users get different ids; neither id equals a seed id.
 
 **Update**
-- **AC-16** Admin sets the analyst's role to `admin` → 200 `{ id, email, role: "admin", status }`; with the access token they already had, the analyst's next `GET /api/users` → 200 and `GET /api/events` → 50. Setting it back → their next `GET /api/users` → forbidden. The analyst's refresh cookie still works after both changes (no revocation on a role change, D-92).
+- **AC-16** Admin sets the analyst's role to `admin` → 200 `{ id, email, role: "admin", status }`; with the access token they already had, the analyst's next `GET /api/users` → 200 and `GET /api/events` → 50. Setting it back → their next `GET /api/users` → forbidden. The analyst's refresh cookie still works after both changes (no revocation on a role change, D-93).
 - **AC-17** A user with two sessions (two logins) is disabled → 200; both access tokens → 401 on their next request; both refresh cookies → 401; every `refresh_tokens` row of the user has `revokedAt` set. After the admin re-enables them, the old access tokens and refresh cookies still → 401, and a new login works.
 - **AC-18** → 400 and the row unchanged: `{}`; `{ "role": null }`; `{ "status": "locked" }`; `{ "role": "Admin" }`; a valid field plus `email`, `password`, `passwordHash`, `id` or `__proto__`. `{ "role": "viewer", "status": "disabled" }` → 200 with both applied.
 - **AC-19** Unknown id → not found; a 65-character id → 400.
@@ -141,7 +141,7 @@ Test names start with the AC id. "Forbidden" means 403 and exactly `{ "error": "
 - **AC-24** Admin PATCHes themselves with `role`, with `status`, and with both → 400 `{ "error": "You cannot change your own role or status" }`; DELETE themselves → 400 `{ "error": "You cannot delete your own account" }`. Their row is unchanged and their session still works.
 - **AC-25** Admin PATCHes themselves with an invalid body (`{}` or an extra field) → 400 with the validation message, not the self-action message (validation runs first).
 
-**Last active admin (D-93, D-94)**
+**Last active admin (D-94, D-95)**
 - **AC-26** Called on `UsersService` directly with an actor that is not an active admin (so the caller does not count, which HTTP cannot produce): making the only active admin an analyst, disabling them, or deleting them → 409 `At least one active admin must remain`, row unchanged, logged `denied`. Changing a disabled admin, or another non-admin, succeeds in the same setup. A role given `users:manage` in `role_permissions` counts as an admin.
 - **AC-27** Two active admins, A (seed) and B (created), each send a request removing the other at the same moment, through HTTP with `Promise.all`, 20 rounds each for role change, disable and delete: after every round at least one active user holds `users:manage`, no response is a 500, and at least one request returned 200. The loser gets 409, or 401/403 if the winner's change reached it before its guard ran. Same on Postgres.
 - **AC-28** Mutation check, recorded in the report: with `serialized` removed, AC-27 fails on Postgres; with the `EXISTS` condition removed, AC-26 fails.
@@ -156,4 +156,4 @@ Test names start with the AC id. "Forbidden" means 403 and exactly `{ "error": "
 - **AC-33** `npm run build`, `lint`, `test`, `test:e2e` and `test:e2e:postgres` pass; AC-12 and AC-27 pass on both databases. No new dependency, `allowScripts` unchanged, `npm audit` has no high or critical production finding.
 
 ## Out of scope
-The frontend users page and confirmations (spec 5b); self-service password change, reset, invitations, MFA, profile; a common or breached password check and forced change (D-95); ending a user's sessions without disabling them (ASVS 7.4.5); several instances on Postgres (D-94, README); editing `role_permissions` through the API; `permissions` in `/me`; paging the user list (D-98).
+The frontend users page and confirmations (spec 5b); self-service password change, reset, invitations, MFA, profile; a common or breached password check and forced change (D-96); ending a user's sessions without disabling them (ASVS 7.4.5); several instances on Postgres (D-95, README); editing `role_permissions` through the API; `permissions` in `/me`; paging the user list (D-99).

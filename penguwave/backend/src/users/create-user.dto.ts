@@ -3,7 +3,7 @@ import { ROLES, type Role } from './user.entity.js';
 
 /**
  * `POST /api/users`. Exactly the fields an admin may set on a new user
- * (D-100); `status`, `id`, `passwordHash` and anything else are refused by
+ * (D-101); `status`, `id`, `passwordHash` and anything else are refused by
  * the global pipe, so nothing can be smuggled in (mass assignment).
  */
 export class CreateUserDto {
@@ -12,7 +12,7 @@ export class CreateUserDto {
   @MaxLength(254)
   email: string;
 
-  /** 15-128 characters, no composition rules (D-60, D-95). */
+  /** 15-128 characters, no composition rules (D-60, D-96). */
   @IsString()
   @Length(15, 128)
   password: string;
