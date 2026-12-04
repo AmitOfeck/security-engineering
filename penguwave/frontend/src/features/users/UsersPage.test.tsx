@@ -61,6 +61,7 @@ describe("UsersPage", () => {
     renderUsers();
 
     await userEvent.click(await screen.findByRole("button", { name: "Delete odd@penguwave.io" }));
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
     await vi.waitFor(() => expect(api.calls("GET", "/api/users")).toHaveLength(2));
     expect(api.calls("DELETE", "/api/users/a%2Fb%3Fc")).toHaveLength(1);
   });
@@ -210,6 +211,65 @@ describe("UsersPage role and status (K17)", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent(message);
     expect(api.calls("PATCH", "/api/users/usr-002")).toHaveLength(1);
+    await vi.waitFor(() => expect(api.calls("GET", "/api/users")).toHaveLength(2));
+  });
+});
+
+describe("UsersPage confirmations (K14)", () => {
+  it("AC-42: Disable asks first, naming the user; Cancel sends nothing", async () => {
+    const api = installFetchMock().on("GET", "/api/users", json(200, USERS));
+    renderUsers();
+    const user = userEvent.setup();
+    const disable = await screen.findByRole("button", { name: "Disable analyst@penguwave.io" });
+    await user.click(disable);
+
+    const dialog = screen.getByRole("alertdialog", { name: "Disable user" });
+    expect(dialog).toHaveAccessibleDescription("Disable analyst@penguwave.io? They are signed out everywhere at once.");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(disable).toHaveFocus();
+    expect(api.requests.filter((r) => r.method !== "GET")).toEqual([]);
+  });
+
+  it("AC-42: confirming Disable sends status disabled, shows User disabled and refetches", async () => {
+    const api = installFetchMock()
+      .on("GET", "/api/users", json(200, USERS))
+      .on("PATCH", "/api/users/usr-002", json(200, { ...USERS[1], status: "disabled" }));
+    renderUsers();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Disable analyst@penguwave.io" }));
+    await user.click(screen.getByRole("button", { name: "Disable" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent("User disabled");
+    expect(api.calls("PATCH", "/api/users/usr-002")[0].body).toEqual({ status: "disabled" });
+    await vi.waitFor(() => expect(api.calls("GET", "/api/users")).toHaveLength(2));
+  });
+
+  it("AC-43: Delete asks first, saying it cannot be undone and the events are kept; Cancel sends nothing", async () => {
+    const api = installFetchMock().on("GET", "/api/users", json(200, USERS));
+    renderUsers();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Delete viewer@penguwave.io" }));
+
+    expect(screen.getByRole("alertdialog", { name: "Delete user" })).toHaveAccessibleDescription(
+      "Delete viewer@penguwave.io? This cannot be undone. Their events are kept.",
+    );
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(api.requests.filter((r) => r.method !== "GET")).toEqual([]);
+  });
+
+  it("AC-43: confirming Delete sends DELETE, shows User deleted and refetches", async () => {
+    const api = installFetchMock()
+      .on("GET", "/api/users", json(200, USERS))
+      .on("DELETE", "/api/users/usr-003", json(200, { message: "User deleted" }));
+    renderUsers();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Delete viewer@penguwave.io" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent("User deleted");
+    expect(api.calls("DELETE", "/api/users/usr-003")).toHaveLength(1);
     await vi.waitFor(() => expect(api.calls("GET", "/api/users")).toHaveLength(2));
   });
 });
