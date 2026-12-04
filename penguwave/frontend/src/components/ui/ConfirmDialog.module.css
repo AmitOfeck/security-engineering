@@ -1,0 +1,29 @@
+.dialog {
+  max-width: var(--modal-width);
+  width: 100%;
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.dialog::backdrop {
+  background: var(--color-backdrop);
+}
+
+.title {
+  font-size: var(--font-size-xl);
+  margin-bottom: var(--space-3);
+}
+
+.message {
+  margin-bottom: var(--space-5);
+  line-height: var(--line-height);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
