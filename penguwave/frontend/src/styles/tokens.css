@@ -1,39 +1,52 @@
 /*
- * Design tokens (D-40, D-48). Every color, spacing, radius and font size
- * used by the app comes from here. Values keep the original look; only
- * colors below WCAG AA contrast (4.5:1 for text) were changed (K28).
- * Contrast is measured on white (#fff) and on the page background (#f5f5f5).
+ * Design tokens (D-40, D-48). Every color, spacing, radius, shadow, duration
+ * and font size used by the app comes from here.
+ * The look follows the modern-UI pass (D-132 to D-137): cool neutrals, an
+ * indigo primary, tinted status pills, soft layered shadows and short motion.
+ * Every text color keeps WCAG AA (4.5:1) and every control border or focus
+ * indicator keeps 3:1 (K28). Numbers are measured on white (#fff) and on the
+ * page background (#f6f7f9): "white / page".
  */
 :root {
   /* Surfaces */
-  --color-bg: #f5f5f5;
+  --color-bg: #f6f7f9;
   --color-surface: #fff;
-  --color-surface-muted: #f9f9f9;
-  --color-surface-hover: #f0f0f0;
-  --color-backdrop: rgba(0, 0, 0, 0.4);
+  --color-surface-muted: #f9fafb;
+  --color-surface-hover: #f2f4f7;
+  --color-surface-translucent: rgba(255, 255, 255, 0.82);
+  --color-backdrop: rgba(16, 24, 40, 0.45);
 
   /* Text */
-  --color-text: #333;
-  --color-text-strong: #222;
-  --color-text-emphasis: #000;
-  --color-text-secondary: #555;
-  --color-text-muted: #666; /* was #999 (2.85:1); now 5.74 / 5.27 */
+  --color-text: #1d2939; /* 14.70 / 13.71 */
+  --color-text-strong: #101828; /* 17.75 / 16.56 */
+  --color-text-emphasis: #101828;
+  --color-text-secondary: #475467; /* 7.69 / 7.17 */
+  --color-text-muted: #5d6679; /* 5.77 / 5.38; 5.23 on hover rows */
   --color-on-primary: #fff;
 
   /* Borders */
-  --color-border: #ddd;
-  --color-border-strong: #ccc;
-  --color-border-subtle: #eee;
+  --color-border: #e4e7ec;
+  --color-border-strong: #d0d5dd;
+  --color-border-subtle: #eef0f3;
+  --color-border-control: #7f899b; /* form controls, 3:1 for UI: 3.53 / 3.29 */
 
   /* Intent */
-  --color-primary: #0066cc; /* 5.57 / 5.11 */
-  --color-danger: #c62828; /* was red (4.00:1); now 5.62 / 5.16 */
-  --color-success: #2e7d32; /* was green; now 5.13 / 4.70 */
+  --color-primary: #3451d1; /* 6.47 / 6.04; white on it 6.47 */
+  --color-primary-hover: #2a43b4; /* white on it 8.20 */
+  --color-primary-subtle: #eef2ff; /* primary text on it 5.79 */
+  --color-danger: #b42318; /* 6.57 / 6.13 */
+  --color-danger-subtle: #fef3f2; /* danger text on it 6.05 */
+  --color-success: #067647; /* 5.69 */
+  --color-success-subtle: #ecfdf3; /* success text on it 5.40 */
+  --color-neutral-subtle: #f2f4f7; /* muted text on it 5.23 */
 
-  /* Severity (F2) */
-  --color-severity-high: #c62828; /* was red (4.00:1); now 5.62 / 5.16 */
-  --color-severity-medium: #b45309; /* was orange (1.97:1); now 5.02 / 4.61 */
-  --color-severity-low: #2e7d32; /* was green; now 5.13 / 4.70 */
+  /* Severity (F2): text color and the pill behind it */
+  --color-severity-high: #b42318; /* 6.57; 6.05 on its pill */
+  --color-severity-high-bg: #fef3f2;
+  --color-severity-medium: #b54708; /* 5.43; 5.20 on its pill */
+  --color-severity-medium-bg: #fffaeb;
+  --color-severity-low: #067647; /* 5.69; 5.40 on its pill */
+  --color-severity-low-bg: #ecfdf3;
 
   /* Spacing */
   --space-1: 4px;
@@ -46,11 +59,31 @@
   --space-8: 80px;
 
   /* Radii */
-  --radius-sm: 4px;
-  --radius-md: 6px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 999px;
+
+  /* Shadows */
+  --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --shadow-sm: 0 1px 3px rgba(16, 24, 40, 0.08), 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-md: 0 8px 24px -4px rgba(16, 24, 40, 0.1), 0 2px 6px -2px rgba(16, 24, 40, 0.05);
+  --shadow-lg: 0 20px 40px -8px rgba(16, 24, 40, 0.18), 0 4px 12px -4px rgba(16, 24, 40, 0.08);
+  --shadow-focus: 0 0 0 4px rgba(52, 81, 209, 0.18);
+  --shadow-inset-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  --shadow-glow: 0 -24px 120px 24px rgba(52, 81, 209, 0.12);
+
+  /* Motion (only under prefers-reduced-motion: no-preference) */
+  --duration-fast: 120ms;
+  --duration-normal: 180ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Layers */
+  --z-navbar: 10;
+  --z-toast: 1000;
 
   /* Typography */
-  --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
   --font-family-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-size-xs: 12px;
   --font-size-sm: 13px;
@@ -58,16 +91,30 @@
   --font-size-lg: 16px;
   --font-size-xl: 18px;
   --font-size-2xl: 20px;
-  --font-size-3xl: 22px;
-  --font-size-display: 48px;
+  --font-size-3xl: 24px;
+  --font-size-display: 56px;
+  --font-weight-medium: 500;
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
   --line-height: 1.5;
   --line-height-tight: 1.3;
+  --letter-spacing-tight: -0.02em;
+  --letter-spacing-wide: 0.04em;
 
   /* Layout */
-  --container-width: 1100px;
-  --modal-width: 400px;
+  --container-width: 1180px;
+  --modal-width: 420px;
   --field-width-lg: 400px;
-  --field-width-sm: 140px;
+  --field-width-sm: 160px;
+  --select-min-width: 112px;
+  --control-height-md: 36px;
+  --control-height-sm: 30px;
+  --navbar-height: 56px;
+  --panel-width: 560px;
+  --toast-width-min: 240px;
+  --toast-width-max: 400px;
+  --icon-button-size: 28px;
+  --dot-size: 6px;
+  --dot-gap: 6px;
+  --pill-padding-y: 2px;
 }

@@ -14,9 +14,10 @@
 /* Items in a row with the standard gap and space above: retry, pagination. */
 .inlineRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
-  margin-top: var(--space-3);
+  margin-top: var(--space-4);
 }
 
 /* Secondary text: hints, notes, the signed-in email. */
@@ -28,11 +29,26 @@
 /* Buttons side by side. */
 .buttonRow {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
+}
+
+/* As a table cell it stays a cell, so its borders line up with the row;
+   the buttons sit inline with the same gap. */
+td.buttonRow {
+  display: table-cell;
+  white-space: nowrap;
+}
+
+td.buttonRow > * + * {
+  margin-left: var(--space-2);
 }
 
 /* The loading and empty messages under a heading or table. */
 .statusText {
   margin-top: var(--space-3);
+  padding: var(--space-7) var(--space-4);
+  text-align: center;
   color: var(--color-text-muted);
 }

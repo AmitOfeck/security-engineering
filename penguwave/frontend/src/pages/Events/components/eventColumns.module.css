@@ -1,7 +1,22 @@
+/* Titles read as text and turn primary on hover, instead of a page of
+   underlined blue links (D-134). */
 .title {
+  color: var(--color-text-strong);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.title:hover {
   color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .mono {
   font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
 }

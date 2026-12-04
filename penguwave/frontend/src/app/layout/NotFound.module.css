@@ -6,8 +6,10 @@
 .art {
   display: inline-block;
   text-align: left;
+  font-family: var(--font-family-mono);
   font-size: var(--font-size-md);
   line-height: var(--line-height-tight);
+  color: var(--color-text-muted);
 }
 
 .code {
@@ -17,7 +19,8 @@
 
 .lead {
   font-size: var(--font-size-xl);
-  color: var(--color-text-muted);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-strong);
   margin-bottom: var(--space-2);
 }
 
@@ -26,6 +29,21 @@
   margin-bottom: var(--space-7);
 }
 
+/* The link back looks like a primary button. */
 .link {
-  color: var(--color-primary);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height-md);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+  box-shadow: var(--shadow-xs), var(--shadow-inset-highlight);
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.link:hover {
+  background: var(--color-primary-hover);
 }

@@ -1,12 +1,13 @@
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
   margin-bottom: var(--space-4);
 }
 
 .search {
-  flex: 1;
+  flex: 1 1 var(--field-width-sm);
   max-width: var(--field-width-lg);
 }
 
@@ -16,7 +17,19 @@
 
 .activeTag {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-4);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+@media (max-width: 720px) {
+  .search,
+  .severity {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: none;
+  }
 }
