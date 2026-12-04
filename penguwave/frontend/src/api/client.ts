@@ -1,7 +1,12 @@
+import { getAccessToken } from "../auth/token";
 import { ApiError, parseRetryAfter } from "./errors";
 
 // Same origin: Vite proxies /api to the backend in development (D-10)
 const API_BASE = "/api";
+
+// Login, refresh and logout are authenticated by the refresh cookie, never
+// by the access token (D-3), so the token is not sent to them.
+const COOKIE_ROUTES = new Set(["/auth/login", "/auth/refresh", "/auth/logout"]);
 
 export interface RequestOptions {
   method?: "GET" | "POST" | "PATCH" | "DELETE";
@@ -18,8 +23,8 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   if (body !== undefined) {
     headers["Content-Type"] = "application/json";
   }
-  const token = localStorage.getItem("token");
-  if (token) {
+  const token = getAccessToken();
+  if (token && !COOKIE_ROUTES.has(path)) {
     headers.Authorization = `Bearer ${token}`;
   }
 
@@ -51,15 +56,6 @@ async function errorMessageOf(res: Response): Promise<string | undefined> {
     // Not JSON (for example a proxy's HTML error page): show the generic message.
   }
   return undefined;
-}
-
-export async function login(email: string, password: string) {
-  const data = await request<{ token: string }>("/auth/login", {
-    method: "POST",
-    body: { email, password },
-  });
-  localStorage.setItem("token", data.token);
-  return data;
 }
 
 export function getEvents() {

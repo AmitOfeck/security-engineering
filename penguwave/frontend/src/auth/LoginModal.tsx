@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { login } from "../api/auth";
 
 interface LoginModalProps {
   onClose: () => void;
@@ -11,19 +12,8 @@ export default function LoginModal({ onClose }: LoginModalProps) {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Try to call backend (will fail if no backend running)
-    fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        localStorage.setItem("token", data.token);
-      })
-      .catch(() => {
-        // Backend not running — just close the modal
-      });
+    // Still closes on failure until the login gate replaces this modal (K7)
+    login(email, password).catch(() => {});
 
     onClose();
   };
