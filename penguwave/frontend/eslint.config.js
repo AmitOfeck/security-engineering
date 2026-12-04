@@ -71,6 +71,18 @@ export default defineConfig([
     },
   },
   ...pageBoundaries,
+  {
+    // Tables come from DataTable with column definitions (D-123); only the
+    // shared components write table markup.
+    files: ['src/**/*.tsx'],
+    ignores: ['src/shared/components/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'JSXOpeningElement[name.name=/^(table|thead|tbody|tr|th|td)$/]',
+          message: 'Use DataTable with a columns file instead of table markup (D-123).',
+        },
       ],
     },
   },

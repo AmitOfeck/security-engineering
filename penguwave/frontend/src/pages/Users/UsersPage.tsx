@@ -2,12 +2,11 @@ import { useState } from "react";
 import { messageFor } from "@/lib/api/errors";
 import { Button } from "@/shared/components/button";
 import { ConfirmDialog } from "@/shared/components/confirm-dialog";
-import { EmptyState } from "@/shared/components/empty-state";
 import { ErrorState } from "@/shared/components/error-state";
-import { LoadingState } from "@/shared/components/loading-state";
+import { DataTable } from "@/shared/components/data-table";
 import { useAuth } from "@/lib/auth";
 import { AddUserForm } from "@/pages/Users/components/AddUserForm";
-import { UsersTable } from "@/pages/Users/components/UsersTable";
+import { buildUserColumns } from "@/pages/Users/components/userColumns";
 import { useConfirmUserAction } from "@/pages/Users/hooks/useConfirmUserAction";
 import { useUserMutations } from "@/pages/Users/hooks/useUserMutations";
 import { useUsers } from "@/pages/Users/hooks/useUsers";
@@ -24,6 +23,13 @@ export default function UsersPage() {
     delete: remove,
   });
 
+  const columns = buildUserColumns({
+    currentUserId: auth.status === "authenticated" ? auth.user.id : null,
+    onRoleChange: changeRole,
+    onStatusChange: (user, status) => (status === "disabled" ? confirm.ask("disable", user) : changeStatus(user, status)),
+    onDelete: (user) => confirm.ask("delete", user),
+  });
+
   return (
     <div>
       <div className={styles.header}>
@@ -35,19 +41,18 @@ export default function UsersPage() {
 
       {showForm && <AddUserForm onCreated={() => setShowForm(false)} />}
 
-      {users.isPending && <LoadingState />}
-      {users.isError && <ErrorState message={messageFor(users.error)} onRetry={() => void users.refetch()} />}
-      {users.isSuccess && (
-        <>
-          <UsersTable
-            users={users.data}
-            currentUserId={auth.status === "authenticated" ? auth.user.id : null}
-            onRoleChange={changeRole}
-            onStatusChange={(user, status) => (status === "disabled" ? confirm.ask("disable", user) : changeStatus(user, status))}
-            onDelete={(user) => confirm.ask("delete", user)}
-          />
-          {users.data.length === 0 && <EmptyState>No users.</EmptyState>}
-        </>
+      {users.isError ? (
+        <ErrorState message={messageFor(users.error)} onRetry={() => void users.refetch()} />
+      ) : (
+        <DataTable
+          caption="Users"
+          hideCaption
+          columns={columns}
+          data={users.data ?? []}
+          getRowId={(user) => user.id}
+          isLoading={users.isPending}
+          emptyContent="No users."
+        />
       )}
 
       <ConfirmDialog {...confirm.dialog} />

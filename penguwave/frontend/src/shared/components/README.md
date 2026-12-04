@@ -10,7 +10,8 @@ Each component has its own folder (`shared/components/<name>/`) with an `index.t
 | `TextField` | `label` (required); `hideLabel`; `size`: `md`, `sm` | label shown, `md` |
 | `Select` | `label` (required); `hideLabel`; `size`: `md`, `sm`; `<option>` children | label shown, `md` |
 | `Badge` | `tone`: `high`, `medium`, `low`, `success`, `neutral` | `neutral` |
-| `Table` | `caption` (required); `hideCaption`; `density`: `normal`, `compact`; `<thead>`/`<tbody>` children | caption shown, `normal` |
+| `DataTable` | `caption` (required); `columns` (`key`, `header`, `renderCell`, `cellClassName`); `data`; `getRowId`; `hideCaption`; `density`; `isLoading`; `emptyContent`. Pages use this, never `Table` or table markup (D-123) | caption shown, not loading, no empty row |
+| `Table` | `caption` (required); `hideCaption`; `density`: `normal`, `compact`; `<thead>`/`<tbody>` children; used inside `DataTable` | caption shown, `normal` |
 | `EmptyState` | none (renders `<p role="status">`) | — |
 | `LoadingState` | none (renders `<p role="status">`) | text `Loading…` |
 | `ConfirmDialog` | `open`, `title`, `message` (text), `confirmLabel`, `onConfirm`, `onCancel`, `pending`; native `<dialog>` with `showModal()`, `role="alertdialog"`, focus on Cancel, Escape cancels, focus returns to the opener | not pending |
