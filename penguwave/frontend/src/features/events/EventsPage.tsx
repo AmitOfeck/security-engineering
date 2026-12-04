@@ -12,6 +12,7 @@ import { EventsTable } from "./EventsTable";
 import { Pagination } from "./Pagination";
 import { useEventFilters } from "./useEventFilters";
 import { useEvents } from "./useEvents";
+import { EXPORT_LIMIT, useExportEvents } from "./useExportEvents";
 import styles from "./EventsPage.module.css";
 
 export default function EventsPage() {
@@ -19,6 +20,7 @@ export default function EventsPage() {
 
   const events = useEvents(filters, page);
   const items = events.data?.items ?? [];
+  const exportFile = useExportEvents(filters);
 
   return (
     <div className="page-container">
@@ -58,7 +60,7 @@ export default function EventsPage() {
         </p>
       )}
 
-      {filters.search && events.data && (
+      {filters.search && events.data && !events.isPlaceholderData && (
         <p>
           Showing results for: <strong>{filters.search}</strong> ({events.data.total} events)
         </p>
@@ -76,21 +78,15 @@ export default function EventsPage() {
       )}
 
       <div className={styles.actions}>
-        <Button
-          size="sm"
-          onClick={() => {
-            const blob = new Blob([JSON.stringify(items, null, 2)], { type: "application/json" });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = "penguwave_events_export.json";
-            a.click();
-            // Revoke after the click has been handled, or the download can fail
-            setTimeout(() => URL.revokeObjectURL(url), 0);
-          }}
-        >
+        <Button size="sm" disabled={exportFile.isPending} onClick={() => exportFile.mutate()}>
           Export Events (JSON)
         </Button>
+        {events.data && events.data.total > EXPORT_LIMIT && (
+          <p className={styles.note}>
+            The file holds the newest {EXPORT_LIMIT} of the {events.data.total} matching events.
+          </p>
+        )}
+        {exportFile.isError && <ErrorState message={messageFor(exportFile.error)} />}
       </div>
     </div>
   );

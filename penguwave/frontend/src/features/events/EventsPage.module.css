@@ -18,6 +18,12 @@
   margin-top: var(--space-3);
 }
 
+.note {
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
 .activeTag {
   display: flex;
   align-items: center;

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { eventPage, makeEvent } from "../../test/events";
 import { installFetchMock, json } from "../../test/fetchMock";
@@ -23,6 +23,15 @@ function renderEvents(search = "") {
     </>,
     { pathname: "/events", search },
   );
+}
+
+/** jsdom's Blob has no text(); FileReader works. */
+function readText(blob: Blob): Promise<string> {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.readAsText(blob);
+  });
 }
 
 const location = () => screen.getByTestId("location").textContent;
@@ -94,9 +103,9 @@ describe("EventsPage", () => {
     const { container } = renderEvents();
     await userEvent.type(screen.getByRole("searchbox", { name: "Search events" }), "<b>x</b>");
 
+    await vi.waitFor(() => expect(api.requests.at(-1)?.query.get("search")).toBe("<b>x</b>"));
     expect(await screen.findByText(/Showing results for:/)).toHaveTextContent("Showing results for: <b>x</b> (0 events)");
     expect(container.querySelector("b")).toBeNull();
-    expect(api.requests.at(-1)?.query.get("search")).toBe("<b>x</b>");
   });
 
   it("AC-37: shows LoadingState while the page loads", async () => {
@@ -148,28 +157,53 @@ describe("EventsPage", () => {
     await vi.waitFor(() => expect(api.requests.at(-1)?.query.get("severity")).toBe("LOW"));
   });
 
-  it("AC-9 (5a): revokes the export URL only after the download starts", async () => {
-    serve(eventPage([makeEvent()]));
-    renderEvents();
+  it("AC-36: export requests the filtered events without paging and downloads the array", async () => {
+    const all = [makeEvent({ id: "evt-1" }), makeEvent({ id: "evt-2" })];
+    const api = installFetchMock().on("GET", "/api/events", (r) =>
+      r.query.has("page") ? json(200, eventPage([makeEvent()], 2)) : json(200, all),
+    );
+    renderEvents("?severity=HIGH&tag=malware&page=1");
     await screen.findByText("Hostile event");
 
-    vi.useFakeTimers();
-    const createObjectURL = vi.fn(() => "blob:test");
-    const revokeObjectURL = vi.fn();
+    const blobs: Blob[] = [];
     const original = { createObjectURL: URL.createObjectURL, revokeObjectURL: URL.revokeObjectURL };
-    Object.assign(URL, { createObjectURL, revokeObjectURL });
-    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    Object.assign(URL, {
+      createObjectURL: vi.fn((blob: Blob) => (blobs.push(blob), "blob:test")),
+      revokeObjectURL: vi.fn(),
+    });
+    let downloaded = "";
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      downloaded = this.download;
+    });
 
-    fireEvent.click(screen.getByRole("button", { name: "Export Events (JSON)" }));
+    await userEvent.click(screen.getByRole("button", { name: "Export Events (JSON)" }));
+    await vi.waitFor(() => expect(click).toHaveBeenCalledOnce());
 
-    expect(click).toHaveBeenCalledOnce();
-    expect(revokeObjectURL).not.toHaveBeenCalled();
-    vi.runAllTimers();
-    expect(revokeObjectURL).toHaveBeenCalledWith("blob:test");
+    expect(api.requests.at(-1)?.url).toBe("/api/events?severity=HIGH&tag=malware");
+    expect(downloaded).toBe("penguwave_events_export.json");
+    expect(JSON.parse(await readText(blobs[0]))).toEqual(all);
+    expect(screen.queryByText(/newest 100/)).not.toBeInTheDocument();
 
     click.mockRestore();
     Object.assign(URL, original);
-    vi.useRealTimers();
+  });
+
+  it("AC-36: with more than 100 matches the page says the file holds the newest 100", async () => {
+    serve(eventPage([makeEvent()], 120));
+    renderEvents();
+
+    expect(await screen.findByText("The file holds the newest 100 of the 120 matching events.")).toBeInTheDocument();
+  });
+
+  it("AC-36: a failed export shows its message", async () => {
+    installFetchMock().on("GET", "/api/events", (r) =>
+      r.query.has("page") ? json(200, eventPage([makeEvent()])) : json(429, { error: "Too many requests" }, { "Retry-After": "9" }),
+    );
+    renderEvents();
+    await screen.findByText("Hostile event");
+
+    await userEvent.click(screen.getByRole("button", { name: "Export Events (JSON)" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Too many requests. Try again in 9 seconds.");
   });
 });
 
