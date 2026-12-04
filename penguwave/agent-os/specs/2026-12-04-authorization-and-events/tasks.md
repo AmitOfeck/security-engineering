@@ -45,17 +45,17 @@ Commits: T4 (`feat: carry the user's permissions on each request`); T5 alone (`s
 
 ## Group C — Events API (D-5, D-11, D-13, D-29, D-78, D-79, D-84 to D-87)
 
-- [ ] **T6: The scope function**
+- [x] **T6: The scope function**
   `src/events/event-scope.ts`: `eventScope(user)` → `all`, `own` or `none`.
   ACs: AC-15.
   Verify: unit tests for all only, own only, both, none, unknown strings.
 
-- [ ] **T7: `GET /api/events/:id`**
+- [x] **T7: `GET /api/events/:id`**
   `EventsModule`, `EventsController` with `@RequirePermissions('events:read:all', 'events:read:own')`, `EventsService.scoped()` and `findOne`, `EventIdParam` (1-64), `toEventResponse` (nine keys, tags sorted, one tags query). 404 `Event not found` for missing and foreign ids alike, logged as `events.not_found`.
   ACs: AC-5 (events part), AC-8, AC-9, AC-10, AC-11, AC-12, AC-29, AC-33 (by id), AC-35.
   Verify: e2e role × endpoint matrix for by id; foreign and missing ids compared field by field (status, body, `Content-Type`); the two log lines differ only in `targetId` and `time`; disabled and deleted users → 401; viewer without permission rows → 403.
 
-- [ ] **T8: `GET /api/events` with filters and paging**
+- [x] **T8: `GET /api/events` with filters and paging**
   `ListEventsQuery` (closed list, single non-empty strings, strict number pattern, bounds); `EventsService.list` from `scoped()`: severity, tag (`EXISTS`), order `timestamp DESC, id ASC`, plain mode capped at 100, paged mode with `getCount()` on the same query, defaults `page=1`/`pageSize=20`, page past the end → `items: []`.
   ACs: AC-8, AC-9, AC-12, AC-13, AC-14, AC-16 (severity, tag, paging), AC-17 (tag), AC-18, AC-19, AC-24 to AC-28, AC-30 to AC-34.
   Verify: e2e: role matrix for the list; every filter compared with a direct database count of the caller's events; role and `role_permissions` changed in the database reflected on the next request; validation cases (unknown, repeated, empty, out-of-range, `1e2`, `01`); shapes and exact keys; tie order with inserted events; cap with 120 events.

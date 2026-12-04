@@ -273,6 +273,8 @@ describe('Authorization: the list of routes and their requirements (spec 3)', ()
       'POST /api/auth/refresh': 'public',
       'POST /api/auth/logout': 'public',
       'GET /api/auth/me': 'authenticated',
+      'GET /api/events': 'events:read:all or events:read:own',
+      'GET /api/events/:id': 'events:read:all or events:read:own',
     });
   });
 });
