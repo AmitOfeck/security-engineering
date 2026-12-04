@@ -43,8 +43,8 @@ Recommended (not required): install/run instructions and screenshots, so a revie
 
 ## Open decisions
 To be settled in `/shape-spec` and recorded in `agent-os/product/decisions.md`.
-- **O1** Which signals to implement, and why those.
-- **O2** Scoring model: how signals combine into a score and verdict thresholds.
+- **O1** Which signals to implement, and why those. **Decided:** D-1, D-2, D-3.
+- **O2** Scoring model: how signals combine into a score and verdict thresholds. **Decided:** D-4 to D-8.
 - **O3** External enrichment: which service(s), how API keys are protected, and the privacy cost of sending email data out.
 - **O4** Backend service or Apps Script only.
 - **O5** Which of X-4 and X-5 to build, and where that data is stored.
