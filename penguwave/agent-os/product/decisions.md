@@ -30,6 +30,8 @@ The architectural choices that shape the system most. Start here; each links to 
 | [D-104](#d-104-get-apiauthme-returns-the-callers-permissions) | The frontend shows links from the permissions `/me` returns, never from role names; display only, the server enforces |
 | [D-105](#d-105-login-is-a-page-the-return-target-is-an-internal-path-from-router-state) | Login is a page, and the return target comes from router state and must be an internal path, so no link can redirect a user off-site |
 | [D-106](#d-106-one-refresh-at-a-time-started-outside-react) | One refresh at a time, in a tab and across tabs, started outside React, so a reused refresh token never revokes a healthy session |
+| [D-114](#d-114-logout-is-not-rate-limited) | Logout is never rate limited, so it always ends the session on the server; a refused logout would leave the session alive while the user believes it ended |
+| [D-115](#d-115-after-a-logout-the-next-login-starts-at-events) | After a logout the next login starts at `/events`, so the next person never lands on the page the previous user had open; after an expiry the same user returns to their page |
 
 ## D-1: Backend stack — NestJS, TypeScript, TypeORM, SQLite
 - **Decision:** NestJS (TypeScript) with TypeORM over SQLite. Tests with Jest and supertest. *(Amended by D-36: NestJS 12, Vitest instead of Jest.)*
