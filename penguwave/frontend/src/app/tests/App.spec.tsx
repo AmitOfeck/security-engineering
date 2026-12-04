@@ -27,18 +27,18 @@ afterEach(() => {
 });
 
 /** The fetch mock with an empty events list, which the events page asks for. */
-function mockApi(): FetchMock {
+const mockApi = (): FetchMock => {
   return installFetchMock()
     .on("GET", "/api/events", json(200, eventPage([])))
     .on("GET", "/api/events/evt-001", json(200, makeEvent({ id: "evt-001", title: "Event one" })))
     .on("GET", "/api/users", json(200, USERS));
-}
+};
 
-function renderApp(pathname: string) {
+const renderApp = (pathname: string) => {
   return renderWithProviders(<App />, { pathname });
-}
+};
 
-function renderWithLocation(pathname: string, search = "") {
+const renderWithLocation = (pathname: string, search = "") => {
   return renderWithProviders(
     <>
       <App />
@@ -46,11 +46,11 @@ function renderWithLocation(pathname: string, search = "") {
     </>,
     { pathname, search },
   );
-}
+};
 
-function signedIn(): FetchMock {
+const signedIn = (): FetchMock => {
   return mockApi().on("POST", "/api/auth/refresh", SESSION).on("GET", "/api/auth/me", json(200, ADMIN));
-}
+};
 
 describe("route gate (K7)", () => {
   it("AC-4: nothing protected renders until the refresh and /me finish", async () => {
@@ -162,7 +162,7 @@ describe("route gate (K7)", () => {
 });
 
 describe("logout (K21)", () => {
-  async function logOut(api: FetchMock) {
+  const logOut = async (api: FetchMock) => {
     await startSession();
     renderApp("/events");
     await screen.findByRole("heading", { name: "Security Events" });
@@ -177,7 +177,7 @@ describe("logout (K21)", () => {
     expect(queryClient.getQueryCache().getAll().filter((q) => q.state.data !== undefined)).toEqual([]);
     await vi.waitFor(() => expect(api.calls("POST", "/api/auth/logout")).toHaveLength(1));
     expect(api.calls("POST", "/api/auth/logout")[0].headers.authorization).toBeUndefined();
-  }
+  };
 
   it("AC-16: clears the token and the cache, tells the server, and shows /login", async () => {
     await logOut(signedIn().on("POST", "/api/auth/logout", json(200, { message: "Logged out" })));
@@ -283,7 +283,7 @@ describe("switching users (D-52)", () => {
   const analystLogin = () =>
     json(200, { token: "analyst-token", user: { id: ANALYST_ME.id, email: ANALYST_ME.email, role: "analyst" } });
 
-  async function signInAsAnalyst(api: FetchMock) {
+  const signInAsAnalyst = async (api: FetchMock) => {
     api
       .on("POST", "/api/auth/login", analystLogin())
       .on("GET", "/api/auth/me", (r) => json(200, r.headers.authorization === "Bearer analyst-token" ? ANALYST_ME : ADMIN));
@@ -292,7 +292,7 @@ describe("switching users (D-52)", () => {
     await user.type(screen.getByLabelText("Password"), "a-long-test-password");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
     expect(await screen.findByRole("heading", { name: "Security Events" })).toBeInTheDocument();
-  }
+  };
 
   it("QA F-2: after the admin logs out on /users, the next user lands on /events, not on the admin's page", async () => {
     const api = signedIn().on("POST", "/api/auth/logout", json(200, { message: "Logged out" }));

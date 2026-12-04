@@ -7,10 +7,10 @@ import { signOut } from "./session";
  * signed-out app is never drawn on the old page. `replace` keeps Back from
  * returning to it (AC-19).
  */
-export function useLogout(): () => void {
+export const useLogout = (): () => void => {
   const navigate = useNavigate();
   return () => {
     void signOut();
     navigate("/login", { replace: true });
   };
-}
+};

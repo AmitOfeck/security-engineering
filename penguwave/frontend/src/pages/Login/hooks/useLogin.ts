@@ -10,10 +10,10 @@ export interface LoginState {
 
 const INITIAL: LoginState = { email: "", error: null };
 
-function field(form: FormData, name: string): string {
+const field = (form: FormData, name: string): string => {
   const value = form.get(name);
   return typeof value === "string" ? value : "";
-}
+};
 
 /**
  * Submits the login form through a React form action. React resets the form
@@ -21,7 +21,7 @@ function field(form: FormData, name: string): string {
  * the password lives only in the FormData of that one call. A mutation would
  * keep it as `variables` in the cache, so none is used here.
  */
-export function useLogin() {
+export const useLogin = () => {
   return useActionState(async (_previous: LoginState, form: FormData): Promise<LoginState> => {
     const email = field(form, "email");
     try {
@@ -32,4 +32,4 @@ export function useLogin() {
       return { email, error: messageFor(error, "login") };
     }
   }, INITIAL);
-}
+};

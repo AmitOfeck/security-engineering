@@ -17,6 +17,6 @@ export interface BadgeProps extends ComponentProps<"span"> {
 }
 
 /** A short status label, such as an event severity or a user status. */
-export function Badge({ tone = "neutral", className, ...rest }: BadgeProps) {
+export const Badge = ({ tone = "neutral", className, ...rest }: BadgeProps) => {
   return <span className={cx(styles.badge, toneClass[tone], className)} {...rest} />;
-}
+};

@@ -4,7 +4,12 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ConfirmDialog } from "../ConfirmDialog";
 
-function Harness({ pending = false, onConfirm = () => {} }: { pending?: boolean; onConfirm?: () => void }) {
+interface HarnessProps {
+  pending?: boolean;
+  onConfirm?: () => void;
+}
+
+const Harness = ({ pending = false, onConfirm = () => {} }: HarnessProps) => {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -20,15 +25,15 @@ function Harness({ pending = false, onConfirm = () => {} }: { pending?: boolean;
       />
     </>
   );
-}
+};
 
-async function openDialog(props: Parameters<typeof Harness>[0] = {}) {
+const openDialog = async (props: Parameters<typeof Harness>[0] = {}) => {
   const user = userEvent.setup();
   render(<Harness {...props} />);
   const opener = screen.getByRole("button", { name: "Delete user" });
   await user.click(opener);
   return { user, opener };
-}
+};
 
 describe("ConfirmDialog", () => {
   it("AC-48: is a modal alertdialog named by its title and described by its message", async () => {

@@ -21,21 +21,21 @@ const ME = {
 
 let locks: FakeLockManager;
 
-function session(token: string) {
+const session = (token: string) => {
   return json(200, { token, user: { id: ME.id, email: ME.email, role: ME.role } });
-}
+};
 
 /** /api/users answers 401 unless the request carries `token`. */
-function usersOnlyFor(api: FetchMock, token: string) {
+const usersOnlyFor = (api: FetchMock, token: string) => {
   return api.on("GET", "/api/users", (r) =>
     r.headers.authorization === `Bearer ${token}` ? json(200, []) : json(401, { error: "Authentication required" }),
   );
-}
+};
 
-function Probe() {
+const Probe = () => {
   const auth = useAuth();
   return <p>{auth.status === "authenticated" ? `signed in as ${auth.user.email}` : auth.status}</p>;
-}
+};
 
 beforeEach(() => {
   locks = new FakeLockManager();

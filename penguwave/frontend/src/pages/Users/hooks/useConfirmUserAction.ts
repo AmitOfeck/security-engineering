@@ -9,7 +9,7 @@ type RiskyAction = keyof typeof USERS_TEXT.confirm;
  * Disable and delete wait for a confirmation that names the user and the
  * effect (K14). `ask` opens the dialog; `dialog` is its props.
  */
-export function useConfirmUserAction(actions: Record<RiskyAction, (user: User) => void>) {
+export const useConfirmUserAction = (actions: Record<RiskyAction, (user: User) => void>) => {
   const [pending, setPending] = useState<{ action: RiskyAction; user: User } | null>(null);
   const text = USERS_TEXT.confirm[pending?.action ?? "delete"];
 
@@ -26,4 +26,4 @@ export function useConfirmUserAction(actions: Record<RiskyAction, (user: User) =
   };
 
   return { ask: (action: RiskyAction, user: User) => setPending({ action, user }), dialog };
-}
+};

@@ -5,12 +5,12 @@ import { request } from "@/lib/api/client";
 import { installFetchMock, json } from "@/test/fetchMock";
 import { createQueryClient } from "../queryClient";
 
-function Users() {
+const Users = () => {
   const query = useQuery({ queryKey: ["users"], queryFn: () => request("/users") });
   return <p>{query.status}</p>;
-}
+};
 
-function renderWithClient() {
+const renderWithClient = () => {
   const client = createQueryClient({ retryDelay: 0 });
   render(
     <QueryClientProvider client={client}>
@@ -18,7 +18,7 @@ function renderWithClient() {
     </QueryClientProvider>,
   );
   return client;
-}
+};
 
 describe("query retry rules (D-112)", () => {
   it.each([403, 404, 429, 400, 409])("AC-54: a %i is requested once, never retried", async (status) => {

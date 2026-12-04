@@ -12,7 +12,7 @@ import { ErrorBoundary } from "@/shared/components/error-boundary";
  * /login is the only public page; everything else waits for the session (K7).
  * A render error anywhere below shows a fixed message instead of a blank page (D-113).
  */
-function App() {
+const App = () => {
   return (
     <ErrorBoundary>
       <Routes>
@@ -31,6 +31,6 @@ function App() {
       </Routes>
     </ErrorBoundary>
   );
-}
+};
 
 export default App;

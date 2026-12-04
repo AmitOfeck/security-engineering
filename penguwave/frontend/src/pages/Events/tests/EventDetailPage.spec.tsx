@@ -9,7 +9,7 @@ import EventDetailPage from "../EventDetailPage";
 
 const payload = '<img src=x onerror="alert(1)">';
 
-function renderDetail(pathname: string) {
+const renderDetail = (pathname: string) => {
   return renderWithProviders(
     <Routes>
       <Route path="/events/:id" element={<EventDetailPage />} />
@@ -17,7 +17,7 @@ function renderDetail(pathname: string) {
     </Routes>,
     { pathname },
   );
-}
+};
 
 describe("EventDetailPage (K30)", () => {
   it("AC-30: requests the event and shows the F4 fields and the raw JSON", async () => {

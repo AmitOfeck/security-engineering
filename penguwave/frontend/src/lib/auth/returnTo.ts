@@ -1,12 +1,12 @@
 export const DEFAULT_RETURN_TO = "/events";
 
 /** C0 controls, DEL and C1 controls. */
-function hasControl(value: string): boolean {
+const hasControl = (value: string): boolean => {
   return [...value].some((c) => {
     const code = c.charCodeAt(0);
     return code < 0x20 || (code >= 0x7f && code <= 0x9f);
   });
-}
+};
 
 /**
  * Where to go after login (D-105). The target comes from router state, never
@@ -14,7 +14,7 @@ function hasControl(value: string): boolean {
  * not `//` or `/\` (both mean another host), no control characters, raw or
  * percent-encoded, and the same origin once parsed. Anything else is `/events`.
  */
-export function returnTo(target: unknown): string {
+export const returnTo = (target: unknown): string => {
   if (typeof target !== "string" || !target.startsWith("/") || target.startsWith("//") || target.startsWith("/\\")) {
     return DEFAULT_RETURN_TO;
   }
@@ -32,10 +32,10 @@ export function returnTo(target: unknown): string {
     return DEFAULT_RETURN_TO;
   }
   return `${url.pathname}${url.search}${url.hash}`;
-}
+};
 
 /** Reads `from` out of router state, which can hold anything. */
-export function returnToFromState(state: unknown): string {
+export const returnToFromState = (state: unknown): string => {
   const from = typeof state === "object" && state !== null && "from" in state ? state.from : undefined;
   return returnTo(from);
-}
+};

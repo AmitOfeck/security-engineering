@@ -17,7 +17,7 @@ interface EventFiltersProps {
 }
 
 /** Search, severity and the active tag of the events list (F3, F4). */
-export function EventFilters({ filters, searchText, onSearchTextChange, onSeverityChange, onClearTag }: EventFiltersProps) {
+export const EventFilters = ({ filters, searchText, onSearchTextChange, onSeverityChange, onClearTag }: EventFiltersProps) => {
   return (
     <>
       <div className={styles.toolbar}>
@@ -51,4 +51,4 @@ export function EventFilters({ filters, searchText, onSearchTextChange, onSeveri
       )}
     </>
   );
-}
+};

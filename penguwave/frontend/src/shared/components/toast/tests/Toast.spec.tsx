@@ -5,18 +5,22 @@ import { ToastProvider, TOAST_MS } from "../Toast";
 import styles from "../Toast.module.css";
 import { useToast, type ToastMessage } from "../toastContext";
 
-function Trigger({ toast }: { toast: ToastMessage }) {
-  const showToast = useToast();
-  return <button onClick={() => showToast(toast)}>Show</button>;
+interface TriggerProps {
+  toast: ToastMessage;
 }
 
-function renderToast(toast: ToastMessage) {
+const Trigger = ({ toast }: TriggerProps) => {
+  const showToast = useToast();
+  return <button onClick={() => showToast(toast)}>Show</button>;
+};
+
+const renderToast = (toast: ToastMessage) => {
   render(
     <ToastProvider>
       <Trigger toast={toast} />
     </ToastProvider>,
   );
-}
+};
 
 afterEach(() => {
   vi.useRealTimers();

@@ -1,17 +1,17 @@
 import { request } from "@/lib/api/client";
 import type { MessageResponse, NewUser, Role, User, UserStatus } from "@shared/types";
 
-export function getUsers(): Promise<User[]> {
+export const getUsers = (): Promise<User[]> => {
   return request<User[]>("/users");
-}
+};
 
-export function createUser(user: NewUser): Promise<User> {
+export const createUser = (user: NewUser): Promise<User> => {
   return request<User>("/users", { method: "POST", body: user });
-}
+};
 
-export function deleteUser(id: string): Promise<MessageResponse> {
+export const deleteUser = (id: string): Promise<MessageResponse> => {
   return request<MessageResponse>(`/users/${encodeURIComponent(id)}`, { method: "DELETE" });
-}
+};
 
 /** Role, status or both; the server needs at least one (D-101). */
 export interface UserChanges {
@@ -19,6 +19,6 @@ export interface UserChanges {
   status?: UserStatus;
 }
 
-export function updateUser(id: string, changes: UserChanges): Promise<User> {
+export const updateUser = (id: string, changes: UserChanges): Promise<User> => {
   return request<User>(`/users/${encodeURIComponent(id)}`, { method: "PATCH", body: changes });
-}
+};

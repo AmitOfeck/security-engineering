@@ -9,12 +9,12 @@ import EventsPage from "../EventsPage";
 
 const payload = '<img src=x onerror="alert(1)">';
 
-function BackButton() {
+const BackButton = () => {
   const navigate = useNavigate();
   return <button onClick={() => navigate(-1)}>Back</button>;
-}
+};
 
-function renderEvents(search = "") {
+const renderEvents = (search = "") => {
   return renderWithProviders(
     <>
       <EventsPage />
@@ -23,22 +23,22 @@ function renderEvents(search = "") {
     </>,
     { pathname: "/events", search },
   );
-}
+};
 
 /** jsdom's Blob has no text(); FileReader works. */
-function readText(blob: Blob): Promise<string> {
+const readText = (blob: Blob): Promise<string> => {
   return new Promise((resolve) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
     reader.readAsText(blob);
   });
-}
+};
 
 const location = () => screen.getByTestId("location").textContent;
 
-function serve(body: unknown, status = 200, headers: Record<string, string> = {}) {
+const serve = (body: unknown, status = 200, headers: Record<string, string> = {}) => {
   return installFetchMock().on("GET", "/api/events", json(status, body, headers));
-}
+};
 
 describe("EventsPage", () => {
   it("AC-25: requests the first page from the API and shows the columns with a severity badge", async () => {

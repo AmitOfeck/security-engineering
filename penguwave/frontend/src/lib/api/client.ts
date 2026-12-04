@@ -15,9 +15,9 @@ const COOKIE_ROUTES = new Set(["/auth/login", "/auth/refresh", "/auth/logout"]);
 type UnauthorizedHandler = () => Promise<boolean>;
 let onUnauthorized: UnauthorizedHandler | null = null;
 
-export function setUnauthorizedHandler(handler: UnauthorizedHandler): void {
+export const setUnauthorizedHandler = (handler: UnauthorizedHandler): void => {
   onUnauthorized = handler;
-}
+};
 
 export interface RequestOptions {
   method?: "GET" | "POST" | "PATCH" | "DELETE";
@@ -29,7 +29,7 @@ export interface RequestOptions {
  * status: a non-2xx response or a network failure becomes an ApiError (K11).
  * A 401 outside the cookie routes waits for one refresh and is retried once.
  */
-export async function request<T>(path: string, options: RequestOptions = {}, isRetry = false): Promise<T> {
+export const request = async <T>(path: string, options: RequestOptions = {}, isRetry = false): Promise<T> => {
   const { method = "GET", body } = options;
   const headers: Record<string, string> = {};
   if (body !== undefined) {
@@ -58,10 +58,10 @@ export async function request<T>(path: string, options: RequestOptions = {}, isR
     throw new ApiError(res.status, await errorMessageOf(res), parseRetryAfter(res.headers.get("Retry-After")));
   }
   return (await res.json()) as T;
-}
+};
 
 /** The API's `{ "error": string }`, or nothing when the body is something else. */
-async function errorMessageOf(res: Response): Promise<string | undefined> {
+const errorMessageOf = async (res: Response): Promise<string | undefined> => {
   try {
     const data: unknown = await res.json();
     if (typeof data === "object" && data !== null && "error" in data && typeof data.error === "string") {
@@ -71,4 +71,4 @@ async function errorMessageOf(res: Response): Promise<string | undefined> {
     // Not JSON (for example a proxy's HTML error page): show the generic message.
   }
   return undefined;
-}
+};

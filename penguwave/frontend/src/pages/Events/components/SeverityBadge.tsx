@@ -7,6 +7,10 @@ const severityTone: Record<Severity, BadgeTone> = {
   LOW: "low",
 };
 
-export function SeverityBadge({ severity }: { severity: Severity }) {
-  return <Badge tone={severityTone[severity]}>{severity}</Badge>;
+export interface SeverityBadgeProps {
+  severity: Severity;
 }
+
+export const SeverityBadge = ({ severity }: SeverityBadgeProps) => {
+  return <Badge tone={severityTone[severity]}>{severity}</Badge>;
+};

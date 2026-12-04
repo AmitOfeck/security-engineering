@@ -3,7 +3,7 @@
  * and the object URL is revoked once the click has been handled, or the
  * download can fail.
  */
-export function downloadJson(data: unknown, filename: string): void {
+export const downloadJson = (data: unknown, filename: string): void => {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -11,4 +11,4 @@ export function downloadJson(data: unknown, filename: string): void {
   link.download = filename;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 0);
-}
+};

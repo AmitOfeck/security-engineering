@@ -11,6 +11,6 @@ export interface ToastMessage {
 export const ToastContext = createContext<(toast: ToastMessage) => void>(() => {});
 
 /** Returns `showToast`; needs a ToastProvider above. */
-export function useToast(): (toast: ToastMessage) => void {
+export const useToast = (): (toast: ToastMessage) => void => {
   return useContext(ToastContext);
-}
+};

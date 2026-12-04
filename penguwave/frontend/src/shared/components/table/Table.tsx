@@ -19,14 +19,14 @@ export interface TableProps extends ComponentProps<"table"> {
 }
 
 /** A data table. Pass <thead> and <tbody> as children. */
-export function Table({
+export const Table = ({
   caption,
   hideCaption = false,
   density = "normal",
   className,
   children,
   ...rest
-}: TableProps) {
+}: TableProps) => {
   return (
     <table className={cx(styles.table, densityClass[density], className)} {...rest}>
       <caption className={cx(styles.caption, hideCaption && shared.visuallyHidden)}>
@@ -35,4 +35,4 @@ export function Table({
       {children}
     </table>
   );
-}
+};

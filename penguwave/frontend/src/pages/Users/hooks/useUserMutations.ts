@@ -12,7 +12,7 @@ import { usersQueryKey } from "./useUsers";
  * errors are shown as toasts; the server's message explains a refusal
  * (last active admin, self-action).
  */
-export function useUserMutations() {
+export const useUserMutations = () => {
   const queryClient = useQueryClient();
   const showToast = useToast();
   const refetchUsers = () => queryClient.invalidateQueries({ queryKey: usersQueryKey });
@@ -55,4 +55,4 @@ export function useUserMutations() {
         onError: showError,
       }),
   };
-}
+};

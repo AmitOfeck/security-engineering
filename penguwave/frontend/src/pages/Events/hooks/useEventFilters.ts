@@ -12,7 +12,7 @@ export const SEARCH_DEBOUNCE_MS = 300;
  * history entry, except typing in the search box, which is debounced and
  * replaces the entry.
  */
-export function useEventFilters() {
+export const useEventFilters = () => {
   const [params, setParams] = useSearchParams();
   const query = useMemo(() => parseEventQuery(params), [params]);
   const canonical = toSearchParams(query).toString();
@@ -23,13 +23,13 @@ export function useEventFilters() {
     }
   }, [canonical, params, setParams]);
 
-  function setFilters(changes: Partial<EventFilters>, options: { replace?: boolean } = {}) {
+  const setFilters = (changes: Partial<EventFilters>, options: { replace?: boolean } = {}) => {
     setParams(toSearchParams({ filters: { ...query.filters, ...changes }, page: 1 }), options);
-  }
+  };
 
-  function setPage(page: number) {
+  const setPage = (page: number) => {
     setParams(toSearchParams({ ...query, page }));
-  }
+  };
 
   // The search box shows what is typed at once; the URL follows after a pause.
   const urlSearch = query.filters.search ?? "";
@@ -48,4 +48,4 @@ export function useEventFilters() {
   }, [searchText, syncedSearch]);
 
   return { filters: query.filters, page: query.page, setFilters, setPage, searchText, setSearchText };
-}
+};

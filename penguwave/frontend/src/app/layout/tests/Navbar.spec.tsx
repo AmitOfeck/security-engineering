@@ -5,16 +5,16 @@ import type { Permission, Role } from "@shared/types";
 import { AuthContext, type AuthState } from "@/lib/auth";
 import Navbar from "../Navbar";
 
-function user(role: Role, permissions: Permission[]): AuthState {
+const user = (role: Role, permissions: Permission[]): AuthState => {
   return {
     status: "authenticated",
     user: { id: "usr-x", email: `${role}@penguwave.io`, role, status: "active", permissions },
   };
-}
+};
 
 const ADMIN = user("admin", ["events:read:all", "users:manage"]);
 
-function renderAt(pathname: string, auth: AuthState) {
+const renderAt = (pathname: string, auth: AuthState) => {
   render(
     <AuthContext value={auth}>
       <MemoryRouter initialEntries={[pathname]}>
@@ -22,7 +22,7 @@ function renderAt(pathname: string, auth: AuthState) {
       </MemoryRouter>
     </AuthContext>,
   );
-}
+};
 
 describe("Navbar", () => {
   it.each([

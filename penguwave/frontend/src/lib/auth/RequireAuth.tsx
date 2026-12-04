@@ -9,7 +9,7 @@ import { useAuth } from "./useAuth";
  * may be someone else (QA F-2).
  * Display only: the server checks every request.
  */
-export default function RequireAuth() {
+const RequireAuth = () => {
   const auth = useAuth();
   const location = useLocation();
 
@@ -23,4 +23,6 @@ export default function RequireAuth() {
     return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}` }} />;
   }
   return <Outlet />;
-}
+};
+
+export default RequireAuth;

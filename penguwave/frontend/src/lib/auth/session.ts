@@ -26,35 +26,35 @@ let inflight: Promise<boolean> | null = null;
 let started = false;
 let channel: BroadcastChannel | null = null;
 
-export function getSessionState(): SessionState {
+export const getSessionState = (): SessionState => {
   return state;
-}
+};
 
-export function subscribeSession(listener: () => void): () => void {
+export const subscribeSession = (listener: () => void): () => void => {
   listeners.add(listener);
   return () => listeners.delete(listener);
-}
+};
 
-function setState(next: SessionState): void {
+const setState = (next: SessionState): void => {
   state = next;
   listeners.forEach((listener) => listener());
-}
+};
 
 /** Runs `task` while holding the cross-tab lock, where the browser has one (D-62). */
-function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
+const withRefreshLock = <T>(task: () => Promise<T>): Promise<T> => {
   if (typeof navigator !== "undefined" && "locks" in navigator && navigator.locks) {
     // The lock's type wraps the task's promise once more; `then` unwraps it.
     return navigator.locks.request(LOCK_NAME, task).then((result) => result);
   }
   return task();
-}
+};
 
 /**
  * Gets a new access token from the refresh cookie. Every caller in this tab
  * shares the one refresh in flight; tabs take turns through the lock, and a
  * waiting tab sends the cookie the previous one already rotated.
  */
-export function refreshSession(): Promise<boolean> {
+export const refreshSession = (): Promise<boolean> => {
   inflight ??= withRefreshLock(async () => {
     try {
       const { token } = await refreshRequest();
@@ -68,14 +68,14 @@ export function refreshSession(): Promise<boolean> {
     inflight = null;
   });
   return inflight;
-}
+};
 
 /**
  * Restores the session once per page load. Called from main.tsx before the
  * first render, never from an effect: StrictMode runs effects twice in
  * development, which would send two refreshes (D-106).
  */
-export function startSession(): Promise<void> {
+export const startSession = (): Promise<void> => {
   if (started) {
     return Promise.resolve();
   }
@@ -83,7 +83,7 @@ export function startSession(): Promise<void> {
   listenToOtherTabs();
   setState({ status: "loading" });
   return refreshSession().then((ok) => setState(ok ? { status: "signedIn" } : { status: "anonymous" }));
-}
+};
 
 /**
  * Ends the session in this tab: the token and every cached response go first,
@@ -91,32 +91,32 @@ export function startSession(): Promise<void> {
  * login page what to say and whether to send the next user back to this
  * page: after an expiry yes, after a logout no (D-105).
  */
-function endSession(reason: "expired" | "signedOut", tell = true): void {
+const endSession = (reason: "expired" | "signedOut", tell = true): void => {
   clearAccessToken();
   queryClient.clear();
   setState({ status: "anonymous", reason });
   if (tell) {
     post({ type: "logout" });
   }
-}
+};
 
 /** Signs in. The cache is cleared so nothing from a previous user remains (D-52). */
-export async function signIn(email: string, password: string): Promise<void> {
+export const signIn = async (email: string, password: string): Promise<void> => {
   await loginRequest(email, password);
   queryClient.clear();
   setState({ status: "signedIn" });
   post({ type: "login" });
-}
+};
 
 /** Signs out locally first, then tells the server; a failed request changes nothing here. */
-export async function signOut(): Promise<void> {
+export const signOut = async (): Promise<void> => {
   endSession("signedOut");
   try {
     await logoutRequest();
   } catch {
     // The local session is already gone; the server ends it on expiry (D-61).
   }
-}
+};
 
 // A request that got 401 waits for the shared refresh and is retried once.
 // When the refresh fails, the session has ended (D-3).
@@ -128,15 +128,15 @@ setUnauthorizedHandler(async () => {
   return false;
 });
 
-function post(message: AuthMessage): void {
+const post = (message: AuthMessage): void => {
   channel?.postMessage(message);
-}
+};
 
 /**
  * Other tabs share the cookie but keep their own token and cache (D-107).
  * Only `login` and `logout` are accepted; nothing else is read from a message.
  */
-function listenToOtherTabs(): void {
+const listenToOtherTabs = (): void => {
   if (channel || typeof BroadcastChannel === "undefined") {
     return;
   }
@@ -152,10 +152,10 @@ function listenToOtherTabs(): void {
       void refreshSession().then((ok) => setState(ok ? { status: "signedIn" } : { status: "anonymous" }));
     }
   };
-}
+};
 
 /** Test only: returns the module to its state before the first page load. */
-export function resetSessionForTests(): void {
+export const resetSessionForTests = (): void => {
   state = { status: "loading" };
   listeners.clear();
   inflight = null;
@@ -164,4 +164,4 @@ export function resetSessionForTests(): void {
   channel = null;
   clearAccessToken();
   queryClient.clear();
-}
+};

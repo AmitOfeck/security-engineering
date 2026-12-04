@@ -9,9 +9,9 @@ import UsersPage from "../UsersPage";
 import { AuthContext } from "@/lib/auth";
 
 
-function renderUsers() {
+const renderUsers = () => {
   return renderWithProviders(<UsersPage />, { pathname: "/users" });
-}
+};
 
 describe("UsersPage", () => {
   it("AC-38: shows the users from the API, with no password column", async () => {
@@ -70,13 +70,13 @@ describe("UsersPage", () => {
 
 const NEW_PASSWORD = "a-long-test-password";
 
-async function fillForm(email = "new@penguwave.io") {
+const fillForm = async (email = "new@penguwave.io") => {
   const user = userEvent.setup();
   await user.click(await screen.findByRole("button", { name: "Add User" }));
   await user.type(screen.getByLabelText("Email"), email);
   await user.type(screen.getByLabelText("Password"), NEW_PASSWORD);
   return user;
-}
+};
 
 describe("UsersPage create (K15)", () => {
   it("AC-39: the password field is masked, says 15-128 characters, and the role defaults to analyst", async () => {

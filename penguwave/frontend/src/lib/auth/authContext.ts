@@ -13,6 +13,6 @@ export const AuthContext = createContext<AuthState>({ status: "loading" });
 export const meQueryKey = ["me"] as const;
 
 /** Display only: the server checks every request (D-104, security.md). */
-export function hasPermission(auth: AuthState, ...permissions: Permission[]): boolean {
+export const hasPermission = (auth: AuthState, ...permissions: Permission[]): boolean => {
   return auth.status === "authenticated" && permissions.some((p) => auth.user.permissions.includes(p));
-}
+};

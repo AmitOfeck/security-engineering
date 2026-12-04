@@ -22,13 +22,13 @@ export interface ButtonProps extends ComponentProps<"button"> {
 }
 
 /** A native button. Defaults to type="button" so it never submits a form by accident. */
-export function Button({
+export const Button = ({
   variant = "secondary",
   size = "md",
   type = "button",
   className,
   ...rest
-}: ButtonProps) {
+}: ButtonProps) => {
   return (
     <button
       type={type}
@@ -36,4 +36,4 @@ export function Button({
       {...rest}
     />
   );
-}
+};

@@ -5,12 +5,16 @@ import { AuthContext, meQueryKey, type AuthState } from "./authContext";
 import { getSessionState, subscribeSession } from "./session";
 
 
+export interface AuthProviderProps {
+  children: ReactNode;
+}
+
 /**
  * Turns the session (auth/session.ts) and the current user (`/me`, D-104)
  * into one AuthState. The user is a query, so a demotion shows after
  * `['me']` is invalidated (D-52).
  */
-export function AuthProvider({ children }: { children: ReactNode }) {
+export const AuthProvider = ({ children }: AuthProviderProps) => {
   const session = useSyncExternalStore(subscribeSession, getSessionState);
   const me = useQuery({ queryKey: meQueryKey, queryFn: getMe, enabled: session.status === "signedIn" });
 
@@ -25,4 +29,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     auth = { status: "authenticated", user: me.data };
   }
   return <AuthContext value={auth}>{children}</AuthContext>;
-}
+};

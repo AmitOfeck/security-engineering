@@ -11,9 +11,9 @@ export const EXPORT_LIMIT = 100;
  * page on screen (F5, D-110). The server decides what the user may see.
  * A mutation, because it runs on a click and its result is not cached.
  */
-export function useExportEvents(filters: EventFilters) {
+export const useExportEvents = (filters: EventFilters) => {
   return useMutation({
     mutationFn: () => exportEvents(filters),
     onSuccess: (events) => downloadJson(events, EXPORT_FILENAME),
   });
-}
+};

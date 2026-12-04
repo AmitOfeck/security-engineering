@@ -10,12 +10,16 @@ interface ShownToast extends ToastMessage {
   id: number;
 }
 
+export interface ToastProviderProps {
+  children: ReactNode;
+}
+
 /**
  * Shows short messages after an action. Success uses role="status" and
  * errors role="alert", so screen readers announce them. Each toast closes
  * after five seconds or with its close button.
  */
-export function ToastProvider({ children }: { children: ReactNode }) {
+export const ToastProvider = ({ children }: ToastProviderProps) => {
   const [toasts, setToasts] = useState<ShownToast[]>([]);
   const nextId = useRef(0);
 
@@ -51,4 +55,4 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       </div>
     </ToastContext>
   );
-}
+};

@@ -6,10 +6,10 @@ import { listEvents, type EventFilters } from "@/pages/Events/api/eventsApi";
  * filters by role (D-5); the client never filters. The previous page stays
  * on screen while the next one loads.
  */
-export function useEvents(filters: EventFilters, page: number) {
+export const useEvents = (filters: EventFilters, page: number) => {
   return useQuery({
     queryKey: ["events", "list", { ...filters, page }],
     queryFn: () => listEvents(filters, page),
     placeholderData: keepPreviousData,
   });
-}
+};

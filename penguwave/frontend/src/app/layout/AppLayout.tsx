@@ -3,7 +3,7 @@ import Navbar from "./Navbar";
 import styles from "./AppLayout.module.css";
 
 /** The frame around every signed-in page. */
-export default function AppLayout() {
+const AppLayout = () => {
   return (
     <>
       <Navbar />
@@ -12,4 +12,6 @@ export default function AppLayout() {
       </main>
     </>
   );
-}
+};
+
+export default AppLayout;

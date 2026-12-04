@@ -21,7 +21,7 @@ afterEach(() => {
   resetSessionForTests();
 });
 
-function renderLogin(state?: unknown) {
+const renderLogin = (state?: unknown) => {
   return renderWithProviders(
     <Routes>
       <Route path="/login" element={<LoginPage />} />
@@ -29,14 +29,14 @@ function renderLogin(state?: unknown) {
     </Routes>,
     { pathname: "/login", state },
   );
-}
+};
 
-async function signIn(email: string, password: string) {
+const signIn = async (email: string, password: string) => {
   const user = userEvent.setup();
   await user.type(screen.getByLabelText("Email"), email);
   await user.type(screen.getByLabelText("Password"), password);
   await user.click(screen.getByRole("button", { name: "Sign in" }));
-}
+};
 
 describe("LoginPage", () => {
   it("AC-8: the form uses linked labels, a password input and the right autocomplete, and is not a dialog", () => {

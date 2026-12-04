@@ -21,7 +21,7 @@ export interface ConfirmDialogProps {
  * showModal(), so the page behind it is inert. Focus starts on Cancel, the
  * safe choice, and returns to the element that had it when the dialog closes.
  */
-export function ConfirmDialog({ open, title, message, confirmLabel, pending = false, onConfirm, onCancel }: ConfirmDialogProps) {
+export const ConfirmDialog = ({ open, title, message, confirmLabel, pending = false, onConfirm, onCancel }: ConfirmDialogProps) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
@@ -72,4 +72,4 @@ export function ConfirmDialog({ open, title, message, confirmLabel, pending = fa
       )}
     </dialog>
   );
-}
+};

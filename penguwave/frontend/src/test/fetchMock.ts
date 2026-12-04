@@ -60,23 +60,23 @@ export class FetchMock {
 let current: FetchMock | null = null;
 
 /** Replaces the global `fetch` for this test. */
-export function installFetchMock(): FetchMock {
+export const installFetchMock = (): FetchMock => {
   current = new FetchMock();
   vi.stubGlobal("fetch", current.fetch);
   return current;
-}
+};
 
 /** Called after each test by the setup file. */
-export function takeFetchMock(): FetchMock | null {
+export const takeFetchMock = (): FetchMock | null => {
   const mock = current;
   current = null;
   return mock;
-}
+};
 
 /** A JSON response. */
-export function json(status: number, body: unknown, headers: Record<string, string> = {}): Response {
+export const json = (status: number, body: unknown, headers: Record<string, string> = {}): Response => {
   return new Response(JSON.stringify(body), {
     status,
     headers: { "Content-Type": "application/json", ...headers },
   });
-}
+};

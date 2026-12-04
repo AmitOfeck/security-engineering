@@ -10,7 +10,7 @@ export const usersQueryKey = ["users"] as const;
  * users:manage since /me was read, so /me is fetched again and the page
  * and the Users link follow the new permissions (D-52, D-104).
  */
-export function useUsers() {
+export const useUsers = () => {
   const queryClient = useQueryClient();
   return useQuery({
     queryKey: usersQueryKey,
@@ -25,4 +25,4 @@ export function useUsers() {
       }
     },
   });
-}
+};

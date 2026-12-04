@@ -9,7 +9,7 @@ import { useUserMutations } from "./useUserMutations";
  * The new-user form: its fields, its error and the submit flow (D-56).
  * Errors stay next to the form; success is a toast (D-57).
  */
-export function useAddUserForm(onCreated: () => void) {
+export const useAddUserForm = (onCreated: () => void) => {
   const { create } = useUserMutations();
   const showToast = useToast();
   const [email, setEmail] = useState("");
@@ -17,7 +17,7 @@ export function useAddUserForm(onCreated: () => void) {
   const [role, setRole] = useState<Role>("analyst");
   const [error, setError] = useState<string | null>(null);
 
-  function submit(event: FormEvent) {
+  const submit = (event: FormEvent) => {
     event.preventDefault();
     setError(null);
     create.mutate(
@@ -36,7 +36,7 @@ export function useAddUserForm(onCreated: () => void) {
         },
       },
     );
-  }
+  };
 
   return {
     email,
@@ -50,4 +50,4 @@ export function useAddUserForm(onCreated: () => void) {
     setRole,
     submit,
   };
-}
+};

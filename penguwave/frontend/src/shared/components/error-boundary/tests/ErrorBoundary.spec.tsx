@@ -3,9 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ErrorBoundary } from "../ErrorBoundary";
 
-function Broken(): never {
+const Broken = (): never => {
   throw new Error("secret internal detail at db.query");
-}
+};
 
 describe("ErrorBoundary", () => {
   it("AC-50: a child that throws shows the fixed message and Reload, and no error text", async () => {

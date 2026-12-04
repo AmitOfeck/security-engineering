@@ -50,6 +50,13 @@ const pageBoundaries = pages.map((page) => ({
   },
 }))
 
+// A component's props are a named interface, never an inline type (D-122).
+// Repeated in every no-restricted-syntax list, which replaces earlier ones.
+const componentPropsRule = {
+  selector: 'VariableDeclarator[id.name=/^[A-Z]/] > ArrowFunctionExpression > ObjectPattern > TSTypeAnnotation > TSTypeLiteral',
+  message: 'Name the props: interface <Component>Props (D-122).',
+}
+
 // Markup only the shared components write (D-123 to D-128).
 const sharedMarkupRules = [
   {
@@ -107,6 +114,9 @@ export default defineConfig([
     },
     rules: {
       'no-restricted-imports': ['error', { patterns: importPatterns }],
+      // Components, hooks and helpers are const arrow functions (D-122).
+      'func-style': ['error', 'expression'],
+      'no-restricted-syntax': ['error', componentPropsRule],
       // frontend.md: no console output in committed code; it once leaked passwords (K8)
       'no-console': 'error',
       // Every request goes through src/api/client.ts, which adds the token,
@@ -133,7 +143,7 @@ export default defineConfig([
     files: ['src/**/*.tsx'],
     ignores: ['src/shared/components/**'],
     rules: {
-      'no-restricted-syntax': ['error', ...sharedMarkupRules],
+      'no-restricted-syntax': ['error', componentPropsRule, ...sharedMarkupRules],
     },
   },
   {
@@ -144,6 +154,7 @@ export default defineConfig([
     rules: {
       'no-restricted-syntax': [
         'error',
+        componentPropsRule,
         ...sharedMarkupRules,
         {
           selector: 'JSXText[value=/[A-Za-z]/]',
@@ -165,7 +176,7 @@ export default defineConfig([
     // Hooks and helpers set toast and dialog text through the same keys.
     files: ['src/pages/**/*.ts', 'src/app/**/*.ts'],
     ignores: ['**/tests/**', '**/constants.ts'],
-    rules: { 'no-restricted-syntax': ['error', textPropertyRule] },
+    rules: { 'no-restricted-syntax': ['error', componentPropsRule, textPropertyRule] },
   },
   {
     // The client reads the token directly: going through the auth barrel would

@@ -17,9 +17,9 @@ export class ApiError extends Error {
   }
 }
 
-export function isApiError(error: unknown, status?: number): error is ApiError {
+export const isApiError = (error: unknown, status?: number): error is ApiError => {
   return error instanceof ApiError && (status === undefined || error.status === status);
-}
+};
 
 /** Where the error happened, when that changes what the user should read. */
 export type ErrorContext = "login" | "default";
@@ -35,7 +35,7 @@ export const LOGIN_FAILED_MESSAGE = "Invalid email or password";
  * is always rendered as plain text. A 401 at login has one fixed message, so
  * the page never hints whether an account exists (D-15).
  */
-export function messageFor(error: unknown, context: ErrorContext = "default"): string {
+export const messageFor = (error: unknown, context: ErrorContext = "default"): string => {
   if (!(error instanceof ApiError)) {
     return GENERIC_MESSAGE;
   }
@@ -57,12 +57,12 @@ export function messageFor(error: unknown, context: ErrorContext = "default"): s
     default:
       return GENERIC_MESSAGE;
   }
-}
+};
 
 /** `Retry-After` in whole seconds; the API sends seconds (D-63). */
-export function parseRetryAfter(value: string | null): number | undefined {
+export const parseRetryAfter = (value: string | null): number | undefined => {
   if (value === null || !/^[0-9]{1,6}$/.test(value)) {
     return undefined;
   }
   return Number(value);
-}
+};
