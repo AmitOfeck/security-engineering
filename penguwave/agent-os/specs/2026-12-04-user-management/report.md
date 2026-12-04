@@ -98,7 +98,7 @@ Test files are in `backend/test/` unless they end in `.spec.ts` (unit tests next
   - D-99: a duplicate email is decided by the unique constraint.
   - D-100: one hand-written DTO per operation.
 - **Amended:** D-15, D-21, D-60, D-78, D-79, D-80 (notes pointing to the new decisions).
-- **Key decisions table:** not changed yet; waiting for the user's choice.
+- **Key decisions table:** rows for D-92 and D-94.
 - **Standards:**
   - `backend.md`: one DTO per operation, PATCH needs at least one field, 409 from the constraint, no transactions in request paths, conditional statement plus lock, admin logging.
   - `security.md`: three lines on user management.

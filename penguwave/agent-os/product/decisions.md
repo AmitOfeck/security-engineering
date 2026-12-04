@@ -25,6 +25,8 @@ The architectural choices that shape the system most. Start here; each links to 
 | [D-77](#d-77-every-non-public-route-declares-what-it-needs) | Every route declares the permission it needs, and a route that forgets is refused, so authorization is deny by default like authentication |
 | [D-79](#d-79-authorization-failures-in-the-security-log) | Refused requests and by-id misses are logged without telling "missing" from "someone else's", so probing shows in the log without a second, unscoped way to read events |
 | [D-84](#d-84-the-scope-function-returns-all-own-or-none) | One scope function decides which events a caller may see, and every read (list, count, by id, tags) starts from it inside the SQL query |
+| [D-92](#d-92-disabling-a-user-ends-all-their-sessions-a-role-change-does-not) | Disabling a user ends all their sessions at once and re-enabling brings none back; deleting removes them; a role change keeps the session and applies on the next request |
+| [D-94](#d-94-the-last-admin-rule-is-one-conditional-statement-under-an-in-process-lock) | The last-admin rule is one conditional SQL statement, and these changes run one at a time in the process, so two admins removing each other at once cannot both succeed; one instance only |
 
 ## D-1: Backend stack — NestJS, TypeScript, TypeORM, SQLite
 - **Decision:** NestJS (TypeScript) with TypeORM over SQLite. Tests with Jest and supertest. *(Amended by D-36: NestJS 12, Vitest instead of Jest.)*
