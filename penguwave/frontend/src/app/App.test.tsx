@@ -1,6 +1,7 @@
 import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { queryClient } from "./queryClient";
 import { resetSessionForTests, startSession } from "../auth/session";
 import { getAccessToken } from "../auth/token";
 import { installFetchMock, json, type FetchMock } from "../test/fetchMock";
@@ -134,6 +135,45 @@ describe("route gate (K7)", () => {
       expect(r.url).not.toMatch(/token-123|a-long-test-password/);
     }
     expect(window.location.href).not.toMatch(/token-123|a-long-test-password/);
+    for (const spy of consoleCalls) {
+      expect(spy).not.toHaveBeenCalled();
+    }
+  });
+});
+
+describe("logout (K21)", () => {
+  async function logOut(api: FetchMock) {
+    await startSession();
+    renderApp("/events");
+    await screen.findByRole("heading", { name: "Security Events" });
+    expect(screen.getByText(ADMIN.email)).toBeInTheDocument();
+    expect(queryClient.getQueryData(["me"])).toBeDefined();
+
+    await userEvent.setup().click(screen.getByRole("button", { name: "Logout" }));
+
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
+    expect(getAccessToken()).toBeNull();
+    // AuthProvider stays mounted, so an empty, disabled ['me'] query comes back; no data does.
+    expect(queryClient.getQueryCache().getAll().filter((q) => q.state.data !== undefined)).toEqual([]);
+    await vi.waitFor(() => expect(api.calls("POST", "/api/auth/logout")).toHaveLength(1));
+    expect(api.calls("POST", "/api/auth/logout")[0].headers.authorization).toBeUndefined();
+  }
+
+  it("AC-16: clears the token and the cache, tells the server, and shows /login", async () => {
+    await logOut(signedIn().on("POST", "/api/auth/logout", json(200, { message: "Logged out" })));
+  });
+
+  it("AC-16: does the same when the logout request fails with a network error", async () => {
+    await logOut(signedIn().on("POST", "/api/auth/logout", () => Promise.reject(new TypeError("Failed to fetch"))));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("AC-10: after logout, storage is empty and console was never called", async () => {
+    const consoleCalls = (["log", "info", "warn", "error", "debug"] as const).map((m) => vi.spyOn(console, m));
+    await logOut(signedIn().on("POST", "/api/auth/logout", json(200, { message: "Logged out" })));
+
+    expect(localStorage.length).toBe(0);
+    expect(sessionStorage.length).toBe(0);
     for (const spy of consoleCalls) {
       expect(spy).not.toHaveBeenCalled();
     }

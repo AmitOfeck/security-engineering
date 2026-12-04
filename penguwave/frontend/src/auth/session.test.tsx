@@ -81,6 +81,7 @@ describe("session (D-106, D-107)", () => {
 
     expect(await screen.findByText("signed in as analyst@penguwave.io")).toBeInTheDocument();
     expect(api.calls("POST", "/api/auth/refresh")).toHaveLength(1);
+    expect(api.calls("GET", "/api/auth/me")).toHaveLength(1);
   });
 
   it("AC-14: the refresh runs while holding the cross-tab lock", async () => {

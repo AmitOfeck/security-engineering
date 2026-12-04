@@ -50,6 +50,11 @@ body {
   text-decoration: underline;
 }
 
+.navbar-user {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
 /* Container */
 .container {
   max-width: var(--container-width);
