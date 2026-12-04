@@ -16,7 +16,7 @@ export default function Navbar() {
   return (
     <nav className="navbar">
       <div className="navbar-brand">
-        <Link to="/events" style={{ textDecoration: "none", color: "inherit" }}>
+        <Link to="/events">
           PenguWave 🐧
         </Link>
       </div>
