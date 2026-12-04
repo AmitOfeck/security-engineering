@@ -6,6 +6,7 @@ import { renderWithProviders } from "../../test/renderApp";
 import { queryClient } from "../../app/queryClient";
 import { USERS } from "../../test/users";
 import UsersPage from "./UsersPage";
+import { AuthContext } from "../../auth/authContext";
 
 
 function renderUsers() {
@@ -271,5 +272,25 @@ describe("UsersPage confirmations (K14)", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("User deleted");
     expect(api.calls("DELETE", "/api/users/usr-003")).toHaveLength(1);
     await vi.waitFor(() => expect(api.calls("GET", "/api/users")).toHaveLength(2));
+  });
+});
+
+describe("UsersPage own row (D-15)", () => {
+  it("AC-45: on the admin's own row the controls are disabled and the row says (you)", async () => {
+    installFetchMock().on("GET", "/api/users", json(200, USERS));
+    renderWithProviders(
+      <AuthContext value={{ status: "authenticated", user: { ...USERS[0], permissions: ["events:read:all", "users:manage"] } }}>
+        <UsersPage />
+      </AuthContext>,
+      { pathname: "/users" },
+    );
+
+    expect(await screen.findByText("(you)")).toBeInTheDocument();
+    expect(screen.getByText("(you)").closest("td")).toHaveTextContent("admin@penguwave.io (you)");
+    expect(screen.getByRole("combobox", { name: "Role for admin@penguwave.io" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Disable admin@penguwave.io" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Delete admin@penguwave.io" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Delete analyst@penguwave.io" })).toBeEnabled();
+    expect(screen.getAllByText("(you)")).toHaveLength(1);
   });
 });

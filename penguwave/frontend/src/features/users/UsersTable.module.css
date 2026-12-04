@@ -2,3 +2,7 @@
   display: flex;
   gap: var(--space-2);
 }
+
+.self {
+  color: var(--color-text-muted);
+}

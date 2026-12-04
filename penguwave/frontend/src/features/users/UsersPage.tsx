@@ -5,6 +5,7 @@ import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
+import { useAuth } from "../../auth/useAuth";
 import { AddUserForm } from "./AddUserForm";
 import { UsersTable } from "./UsersTable";
 import { useConfirmUserAction } from "./useConfirmUserAction";
@@ -14,6 +15,7 @@ import styles from "./UsersPage.module.css";
 
 /** User management for holders of users:manage; the route checks the permission (K3). */
 export default function UsersPage() {
+  const auth = useAuth();
   const users = useUsers();
   const { changeRole, changeStatus, remove } = useUserMutations();
   const [showForm, setShowForm] = useState(false);
@@ -39,6 +41,7 @@ export default function UsersPage() {
         <>
           <UsersTable
             users={users.data}
+            currentUserId={auth.status === "authenticated" ? auth.user.id : null}
             onRoleChange={changeRole}
             onStatusChange={(user, status) => (status === "disabled" ? confirm.ask("disable", user) : changeStatus(user, status))}
             onDelete={(user) => confirm.ask("delete", user)}
