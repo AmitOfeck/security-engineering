@@ -1,12 +1,12 @@
 import { useState } from "react";
-import mockEvents from "../../data/mock_events.json";
-import { SecurityEvent } from "../types";
-import { Button } from "../components/ui/Button";
-import { TextField } from "../components/ui/TextField";
-import { Select } from "../components/ui/Select";
-import { Badge, type BadgeTone } from "../components/ui/Badge";
-import { Table } from "../components/ui/Table";
-import { EmptyState } from "../components/ui/EmptyState";
+import mockEvents from "../../../data/mock_events.json";
+import { SecurityEvent } from "../../api/types";
+import { Button } from "../../components/ui/Button";
+import { TextField } from "../../components/ui/TextField";
+import { Select } from "../../components/ui/Select";
+import { Badge, type BadgeTone } from "../../components/ui/Badge";
+import { Table } from "../../components/ui/Table";
+import { EmptyState } from "../../components/ui/EmptyState";
 import styles from "./EventsPage.module.css";
 
 const severityTone: Record<SecurityEvent["severity"], BadgeTone> = {

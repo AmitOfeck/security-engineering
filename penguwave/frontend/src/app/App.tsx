@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
-import Navbar from "./components/Navbar";
-import LoginModal from "./components/LoginModal";
-import EventsPage from "./pages/EventsPage";
-import UsersPage from "./pages/UsersPage";
-import NotFound from "./pages/NotFound";
+import Navbar from "./Navbar";
+import LoginModal from "../auth/LoginModal";
+import EventsPage from "../features/events/EventsPage";
+import UsersPage from "../features/users/UsersPage";
+import NotFound from "./NotFound";
 
 function App() {
   // Show login modal on first visit

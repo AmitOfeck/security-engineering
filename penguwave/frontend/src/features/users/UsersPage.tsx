@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { User } from "../types";
-import { Button } from "../components/ui/Button";
-import { TextField } from "../components/ui/TextField";
-import { Select } from "../components/ui/Select";
-import { Badge } from "../components/ui/Badge";
-import { Table } from "../components/ui/Table";
-import { EmptyState } from "../components/ui/EmptyState";
+import { User } from "../../api/types";
+import { Button } from "../../components/ui/Button";
+import { TextField } from "../../components/ui/TextField";
+import { Select } from "../../components/ui/Select";
+import { Badge } from "../../components/ui/Badge";
+import { Table } from "../../components/ui/Table";
+import { EmptyState } from "../../components/ui/EmptyState";
 import styles from "./UsersPage.module.css";
 
 export default function UsersPage() {

@@ -5,7 +5,7 @@ import EventsPage from "./EventsPage";
 
 const { payload } = vi.hoisted(() => ({ payload: '<img src=x onerror="alert(1)">' }));
 
-vi.mock("../../data/mock_events.json", () => ({
+vi.mock("../../../data/mock_events.json", () => ({
   default: [
     {
       id: "evt-test",

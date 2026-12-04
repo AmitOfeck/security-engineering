@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { deleteUser, getUsers, login } from "./api";
+import { deleteUser, getUsers, login } from "./client";
 
 function mockFetch() {
   const fetchMock = vi.fn().mockImplementation(async () => new Response("{}", { status: 200 }));
