@@ -1,7 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { DataSource, IsNull } from 'typeorm';
-import { RefreshToken } from '../src/auth/entities/refresh-token.entity.js';
-import { RefreshTokenService } from '../src/auth/services/refresh-token.service.js';
+import { RefreshToken } from '../src/sessions/refresh-token.entity.js';
+import { RefreshTokenService } from '../src/sessions/refresh-token.service.js';
 import { createTestApp } from './test-app.js';
 
 const MINUTE = 60_000;

@@ -1,7 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { DataSource, IsNull } from 'typeorm';
-import { RefreshToken } from '../src/auth/entities/refresh-token.entity.js';
+import { RefreshToken } from '../src/sessions/refresh-token.entity.js';
 import { User } from '../src/users/user.entity.js';
 import {
   USERS,
@@ -405,7 +405,7 @@ describe('Login, refresh and logout (e2e)', () => {
 
   const TEST_PW = 'test-only-extra-user-pw';
   async function insertUser(id: string, email: string) {
-    const { hashPassword } = await import('../src/auth/services/password.js');
+    const { hashPassword } = await import('../src/common/password.js');
     const now = new Date().toISOString();
     await db.getRepository(User).insert({
       id,

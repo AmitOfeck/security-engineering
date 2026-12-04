@@ -35,6 +35,10 @@ const USER_ENTITIES = [
 /** The users module owns these tables; the seed and the database setup are the exceptions (D-72). */
 const ALLOWED = ['users/', 'seed/', 'database/'];
 
+const SESSION_ENTITY = 'sessions/refresh-token.entity.js';
+/** The sessions module owns refresh_tokens; the database setup lists every entity (D-90). */
+const SESSIONS_ALLOWED = ['sessions/', 'database/'];
+
 describe('module boundaries', () => {
   it('AC-2: there is no barrel index.ts under src/ (D-74)', () => {
     expect(files.filter((file) => /(^|\/)index\.ts$/.test(file))).toEqual([]);
@@ -51,8 +55,20 @@ describe('module boundaries', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('AC-1 (spec 4): only sessions/ and database/ import the RefreshToken entity as a value (D-90)', () => {
+    const offenders = files
+      .filter((file) => !SESSIONS_ALLOWED.some((dir) => file.startsWith(dir)))
+      .filter((file) =>
+        valueImports(file).some((spec) => spec.endsWith(SESSION_ENTITY)),
+      );
+    expect(offenders).toEqual([]);
+  });
+
   it('finds the source files and their imports (guards the checks above)', () => {
     expect(files).toContain('auth/auth.module.ts');
     expect(valueImports('users/users.module.ts')).toContain('./user.entity.js');
+    expect(valueImports('database/database.module.ts')).toContain(
+      '../sessions/refresh-token.entity.js',
+    );
   });
 });

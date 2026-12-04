@@ -3,11 +3,11 @@ import { JwtService } from '@nestjs/jwt';
 import { SecurityLogService } from '../../common/security-log.service.js';
 import type { User } from '../../users/user.entity.js';
 import { UsersService } from '../../users/users.service.js';
-import { createDummyHash, verifyPassword } from './password.js';
+import { createDummyHash, verifyPassword } from '../../common/password.js';
 import {
   type IssuedRefreshToken,
   RefreshTokenService,
-} from './refresh-token.service.js';
+} from '../../sessions/refresh-token.service.js';
 
 /** What a successful login or refresh hands back to the controller. */
 export interface SessionTokens {

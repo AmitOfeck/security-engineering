@@ -2,8 +2,8 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, LessThanOrEqual, MoreThan, Repository } from 'typeorm';
-import { SESSION_ABSOLUTE_MS, SESSION_IDLE_MS } from '../auth.constants.js';
-import { RefreshToken } from '../entities/refresh-token.entity.js';
+import { SESSION_ABSOLUTE_MS, SESSION_IDLE_MS } from './sessions.constants.js';
+import { RefreshToken } from './refresh-token.entity.js';
 
 /** A refresh token handed to the client, and what it belongs to. */
 export interface IssuedRefreshToken {

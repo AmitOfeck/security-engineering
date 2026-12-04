@@ -9,7 +9,7 @@ import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { DataSource, type EntityManager, In } from 'typeorm';
 import type { Environment } from '../config/environment.js';
-import { hashPassword } from '../auth/services/password.js';
+import { hashPassword } from '../common/password.js';
 import { EventTag } from '../events/event-tag.entity.js';
 import { SecurityEvent } from '../events/event.entity.js';
 import { ROLE_PERMISSIONS } from '../users/permissions.js';
