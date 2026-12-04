@@ -1,0 +1,15 @@
+/* Document-wide base styles only (D-48). Components style themselves with
+   CSS Modules; values come from tokens.css. */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: var(--font-family);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: var(--font-size-md);
+}

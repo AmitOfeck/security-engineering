@@ -2,7 +2,7 @@ import { Button } from "../../../components/ui/Button";
 import { Select } from "../../../components/ui/Select";
 import { TextField } from "../../../components/ui/TextField";
 import { useAddUserForm } from "../hooks/useAddUserForm";
-import styles from "../UsersPage.module.css";
+import styles from "./AddUserForm.module.css";
 
 /** Creates a user through the API (K15). Errors show next to the form. */
 export function AddUserForm({ onCreated }: { onCreated: () => void }) {

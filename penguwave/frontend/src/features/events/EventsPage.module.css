@@ -1,3 +1,9 @@
+.title {
+  font-size: var(--font-size-3xl);
+  margin-bottom: var(--space-4);
+  color: var(--color-text-strong);
+}
+
 .toolbar {
   display: flex;
   align-items: center;

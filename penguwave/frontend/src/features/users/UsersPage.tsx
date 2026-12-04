@@ -25,9 +25,9 @@ export default function UsersPage() {
   });
 
   return (
-    <div className="page-container">
+    <div>
       <div className={styles.header}>
-        <h1>User Management</h1>
+        <h1 className={styles.title}>User Management</h1>
         <Button variant="primary" onClick={() => setShowForm(!showForm)}>
           {showForm ? "Cancel" : "Add User"}
         </Button>

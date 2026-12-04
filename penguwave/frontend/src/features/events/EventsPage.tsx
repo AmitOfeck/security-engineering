@@ -23,8 +23,8 @@ export default function EventsPage() {
   const exportFile = useExportEvents(filters);
 
   return (
-    <div className="page-container">
-      <h1>Security Events</h1>
+    <div>
+      <h1 className={styles.title}>Security Events</h1>
 
       <div className={styles.toolbar}>
         <TextField

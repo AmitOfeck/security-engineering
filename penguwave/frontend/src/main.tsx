@@ -8,7 +8,7 @@ import { startSession } from "./auth/session";
 import App from "./app/App.tsx";
 import { ToastProvider } from "./components/ui/Toast";
 import "./styles/tokens.css";
-import "./App.css";
+import "./styles/global.css";
 
 // Restore the session once per page load, before React renders (D-106).
 void startSession();
