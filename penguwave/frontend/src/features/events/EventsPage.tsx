@@ -10,6 +10,7 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { SEARCH_MAX } from "./eventQuery";
+import { formatTimestamp } from "../../lib/formatTimestamp";
 import { Pagination } from "./Pagination";
 import { useEventFilters } from "./useEventFilters";
 import { useEvents } from "./useEvents";
@@ -103,7 +104,7 @@ export default function EventsPage() {
                 {event.sourceIp}
               </td>
               <td>
-                {new Date(event.timestamp).toLocaleString()}
+                {formatTimestamp(event.timestamp)}
               </td>
             </tr>
           ))}
@@ -162,7 +163,7 @@ export default function EventsPage() {
             <strong>Tags:</strong> {selectedEvent.tags.join(", ")}
           </p>
           <p>
-            <strong>Timestamp:</strong> {new Date(selectedEvent.timestamp).toLocaleString()}
+            <strong>Timestamp:</strong> {formatTimestamp(selectedEvent.timestamp)}
           </p>
           <h3>Raw Event Data</h3>
           <pre>{JSON.stringify(selectedEvent, null, 2)}</pre>

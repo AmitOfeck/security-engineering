@@ -44,6 +44,7 @@ describe("EventsPage", () => {
     expect(within(row!).getByText("HIGH")).toBeInTheDocument();
     expect(within(row!).getByText("host-1")).toBeInTheDocument();
     expect(within(row!).getByText("203.0.113.5")).toBeInTheDocument();
+    expect(within(row!).getByText("2026-01-01 00:00:00 UTC")).toBeInTheDocument();
   });
 
   it("AC-25: no source file imports the bundled mock events (K6)", () => {
