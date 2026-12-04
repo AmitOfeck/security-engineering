@@ -3,7 +3,7 @@ import { Form } from "@/shared/components/form";
 import { Select } from "@/shared/components/select";
 import { TextField } from "@/shared/components/text-field";
 import { useAddUserForm } from "@/pages/Users/hooks/useAddUserForm";
-import { ROLE_OPTIONS } from "@/pages/Users/constants";
+import { ROLE_OPTIONS, USERS_TEXT } from "@/pages/Users/constants";
 import styles from "./AddUserForm.module.css";
 
 export interface AddUserFormProps {
@@ -15,30 +15,30 @@ export const AddUserForm = ({ onCreated }: AddUserFormProps) => {
   const form = useAddUserForm(onCreated);
 
   return (
-    <Form className={styles.panel} title="New User" error={form.error} onSubmit={form.submit}>
+    <Form className={styles.panel} title={USERS_TEXT.form.title} error={form.error} onSubmit={form.submit}>
       <TextField
-        label="Email"
+        label={USERS_TEXT.form.emailLabel}
         type="email"
         autoComplete="off"
         value={form.email}
         onChange={(e) => form.setEmail(e.target.value)}
-        placeholder="user@penguwave.io"
+        placeholder={USERS_TEXT.form.emailPlaceholder}
         required
       />
       <TextField
-        label="Password"
+        label={USERS_TEXT.form.passwordLabel}
         type="password"
         autoComplete="new-password"
-        hint="15-128 characters"
+        hint={USERS_TEXT.form.passwordHint}
         minLength={15}
         maxLength={128}
         value={form.password}
         onChange={(e) => form.setPassword(e.target.value)}
         required
       />
-      <Select label="Role" options={ROLE_OPTIONS} value={form.role} onValueChange={form.setRole} />
+      <Select label={USERS_TEXT.form.role} options={ROLE_OPTIONS} value={form.role} onValueChange={form.setRole} />
       <Button className={styles.submit} type="submit" variant="primary" disabled={form.isPending}>
-        Create User
+        {USERS_TEXT.form.submit}
       </Button>
     </Form>
   );

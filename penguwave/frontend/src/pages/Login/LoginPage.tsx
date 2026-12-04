@@ -7,6 +7,7 @@ import { TextField } from "@/shared/components/text-field";
 import styles from "./LoginPage.module.css";
 import { returnToFromState, useAuth } from "@/lib/auth";
 import { useLogin } from "@/pages/Login/hooks/useLogin";
+import { LOGIN_TEXT } from "@/pages/Login/constants";
 
 const REASON_MESSAGE = {
   expired: SESSION_ENDED_MESSAGE,
@@ -32,13 +33,13 @@ const LoginPage = () => {
     <main className={styles.page}>
       <PageHeader
         className={styles.header}
-        title="Sign in"
-        description="Enter your credentials to access PenguWave"
+        title={LOGIN_TEXT.title}
+        description={LOGIN_TEXT.description}
         size="md"
       />
       <Form action={formAction} error={message}>
         <TextField
-          label="Email"
+          label={LOGIN_TEXT.emailLabel}
           name="email"
           type="email"
           autoComplete="username"
@@ -46,14 +47,14 @@ const LoginPage = () => {
           required
         />
         <TextField
-          label="Password"
+          label={LOGIN_TEXT.passwordLabel}
           name="password"
           type="password"
           autoComplete="current-password"
           required
         />
         <Button className={styles.submit} variant="primary" type="submit" disabled={isPending}>
-          {isPending ? "Signing in…" : "Sign in"}
+          {isPending ? LOGIN_TEXT.submitting : LOGIN_TEXT.submit}
         </Button>
       </Form>
     </main>

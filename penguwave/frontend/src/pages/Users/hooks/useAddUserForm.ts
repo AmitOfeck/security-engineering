@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { messageFor } from "@/lib/api/errors";
+import { USERS_TEXT } from "@/pages/Users/constants";
 import type { Role } from "@shared/types";
 import { useToast } from "@/shared/components/toast";
 import { useUserMutations } from "./useUserMutations";
@@ -23,7 +24,7 @@ export function useAddUserForm(onCreated: () => void) {
       { email, password, role },
       {
         onSuccess: () => {
-          showToast({ tone: "success", text: "User created" });
+          showToast({ tone: "success", text: USERS_TEXT.toast.created });
           onCreated();
         },
         onError: (failure) => setError(messageFor(failure)),

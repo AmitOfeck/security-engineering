@@ -1,21 +1,9 @@
 import { useState } from "react";
 import type { User } from "@shared/types";
 import type { ConfirmDialogProps } from "@/shared/components/confirm-dialog";
+import { USERS_TEXT } from "@/pages/Users/constants";
 
-type RiskyAction = "disable" | "delete";
-
-const TEXT: Record<RiskyAction, { title: string; confirmLabel: string; message: (email: string) => string }> = {
-  disable: {
-    title: "Disable user",
-    confirmLabel: "Disable",
-    message: (email) => `Disable ${email}? They are signed out everywhere at once.`,
-  },
-  delete: {
-    title: "Delete user",
-    confirmLabel: "Delete",
-    message: (email) => `Delete ${email}? This cannot be undone. Their events are kept.`,
-  },
-};
+type RiskyAction = keyof typeof USERS_TEXT.confirm;
 
 /**
  * Disable and delete wait for a confirmation that names the user and the
@@ -23,7 +11,7 @@ const TEXT: Record<RiskyAction, { title: string; confirmLabel: string; message: 
  */
 export function useConfirmUserAction(actions: Record<RiskyAction, (user: User) => void>) {
   const [pending, setPending] = useState<{ action: RiskyAction; user: User } | null>(null);
-  const text = TEXT[pending?.action ?? "delete"];
+  const text = USERS_TEXT.confirm[pending?.action ?? "delete"];
 
   const dialog: ConfirmDialogProps = {
     open: pending !== null,

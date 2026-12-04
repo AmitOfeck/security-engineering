@@ -5,7 +5,7 @@ import { Button } from "@/shared/components/button";
 import { Select } from "@/shared/components/select";
 import { TextField } from "@/shared/components/text-field";
 import { SEARCH_MAX } from "@/pages/Events/hooks/eventQuery";
-import { ALL_SEVERITIES, SEVERITY_FILTER_OPTIONS } from "@/pages/Events/constants";
+import { ALL_SEVERITIES, EVENTS_TEXT, SEVERITY_FILTER_OPTIONS } from "@/pages/Events/constants";
 import styles from "./EventFilters.module.css";
 
 interface EventFiltersProps {
@@ -22,17 +22,17 @@ export function EventFilters({ filters, searchText, onSearchTextChange, onSeveri
     <>
       <div className={styles.toolbar}>
         <TextField
-          label="Search events"
+          label={EVENTS_TEXT.filters.search}
           hideLabel
           type="search"
-          placeholder="Search events..."
+          placeholder={EVENTS_TEXT.filters.searchPlaceholder}
           maxLength={SEARCH_MAX}
           value={searchText}
           onChange={(e) => onSearchTextChange(e.target.value)}
           className={styles.search}
         />
         <Select
-          label="Severity"
+          label={EVENTS_TEXT.filters.severity}
           hideLabel
           options={SEVERITY_FILTER_OPTIONS}
           value={filters.severity ?? ALL_SEVERITIES}
@@ -43,9 +43,9 @@ export function EventFilters({ filters, searchText, onSearchTextChange, onSeveri
 
       {filters.tag && (
         <p className={styles.activeTag}>
-          Tag: <Badge>{filters.tag}</Badge>
+          {EVENTS_TEXT.filters.tag} <Badge>{filters.tag}</Badge>
           <Button size="sm" onClick={onClearTag}>
-            Clear tag
+            {EVENTS_TEXT.filters.clearTag}
           </Button>
         </p>
       )}

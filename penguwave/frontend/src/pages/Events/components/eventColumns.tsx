@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import type { SecurityEvent } from "@shared/types";
 import type { Column } from "@/shared/components/data-table";
 import { formatTimestamp } from "@/shared/utils/formatTimestamp";
+import { EVENTS_TEXT } from "@/pages/Events/constants";
 import { SeverityBadge } from "./SeverityBadge";
 import styles from "./eventColumns.module.css";
 
@@ -12,19 +13,19 @@ import styles from "./eventColumns.module.css";
 export const eventColumns: Column<SecurityEvent>[] = [
   {
     key: "severity",
-    header: "Severity",
+    header: EVENTS_TEXT.columns.severity,
     renderCell: (event) => <SeverityBadge severity={event.severity} />,
   },
   {
     key: "title",
-    header: "Title",
+    header: EVENTS_TEXT.columns.title,
     renderCell: (event) => (
       <Link className={styles.title} to={`/events/${encodeURIComponent(event.id)}`}>
         {event.title}
       </Link>
     ),
   },
-  { key: "asset", header: "Asset", renderCell: (event) => event.assetHostname, cellClassName: styles.mono },
-  { key: "sourceIp", header: "Source IP", renderCell: (event) => event.sourceIp, cellClassName: styles.mono },
-  { key: "timestamp", header: "Timestamp", renderCell: (event) => formatTimestamp(event.timestamp) },
+  { key: "asset", header: EVENTS_TEXT.columns.asset, renderCell: (event) => event.assetHostname, cellClassName: styles.mono },
+  { key: "sourceIp", header: EVENTS_TEXT.columns.sourceIp, renderCell: (event) => event.sourceIp, cellClassName: styles.mono },
+  { key: "timestamp", header: EVENTS_TEXT.columns.timestamp, renderCell: (event) => formatTimestamp(event.timestamp) },
 ];

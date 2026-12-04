@@ -3,7 +3,7 @@ import { Badge } from "@/shared/components/badge";
 import { Button } from "@/shared/components/button";
 import type { Column } from "@/shared/components/data-table";
 import { Select } from "@/shared/components/select";
-import { ROLE_OPTIONS } from "@/pages/Users/constants";
+import { ROLE_OPTIONS, USERS_TEXT } from "@/pages/Users/constants";
 import shared from "@/shared/components/shared.module.css";
 import styles from "./userColumns.module.css";
 
@@ -27,20 +27,20 @@ export const buildUserColumns = ({
   return [
     {
       key: "email",
-      header: "Email",
+      header: USERS_TEXT.columns.email,
       renderCell: (user) => (
         <>
           {user.email}
-          {isSelf(user) && <span className={styles.self}> (you)</span>}
+          {isSelf(user) && <span className={styles.self}>{USERS_TEXT.columns.you}</span>}
         </>
       ),
     },
     {
       key: "role",
-      header: "Role",
+      header: USERS_TEXT.columns.role,
       renderCell: (user) => (
         <Select
-          label={`Role for ${user.email}`}
+          label={USERS_TEXT.columns.roleFor(user.email)}
           hideLabel
           size="sm"
           options={ROLE_OPTIONS}
@@ -52,21 +52,21 @@ export const buildUserColumns = ({
     },
     {
       key: "status",
-      header: "Status",
+      header: USERS_TEXT.columns.status,
       renderCell: (user) => <Badge tone={user.status === "active" ? "success" : "neutral"}>{user.status}</Badge>,
     },
     {
       key: "actions",
-      header: "Actions",
+      header: USERS_TEXT.columns.actions,
       cellClassName: shared.buttonRow,
       renderCell: (user) => {
         const nextStatus: UserStatus = user.status === "active" ? "disabled" : "active";
-        const statusLabel = user.status === "active" ? "Disable" : "Enable";
+        const statusLabel = user.status === "active" ? USERS_TEXT.columns.disable : USERS_TEXT.columns.enable;
         return (
           <>
             <Button
               size="sm"
-              aria-label={`${statusLabel} ${user.email}`}
+              aria-label={USERS_TEXT.columns.actionFor(statusLabel, user.email)}
               disabled={isSelf(user)}
               onClick={() => onStatusChange(user, nextStatus)}
             >
@@ -75,11 +75,11 @@ export const buildUserColumns = ({
             <Button
               variant="danger"
               size="sm"
-              aria-label={`Delete ${user.email}`}
+              aria-label={USERS_TEXT.columns.actionFor(USERS_TEXT.columns.delete, user.email)}
               disabled={isSelf(user)}
               onClick={() => onDelete(user)}
             >
-              Delete
+              {USERS_TEXT.columns.delete}
             </Button>
           </>
         );

@@ -10,6 +10,7 @@ import { buildUserColumns } from "@/pages/Users/components/userColumns";
 import { useConfirmUserAction } from "@/pages/Users/hooks/useConfirmUserAction";
 import { useUserMutations } from "@/pages/Users/hooks/useUserMutations";
 import { useUsers } from "@/pages/Users/hooks/useUsers";
+import { USERS_TEXT } from "@/pages/Users/constants";
 
 /** User management for holders of users:manage; the route checks the permission (K3). */
 const UsersPage = () => {
@@ -32,10 +33,10 @@ const UsersPage = () => {
   return (
     <div>
       <PageHeader
-        title="User Management"
+        title={USERS_TEXT.list.title}
         actions={
           <Button variant="primary" onClick={() => setShowForm(!showForm)}>
-            {showForm ? "Cancel" : "Add User"}
+            {showForm ? USERS_TEXT.list.cancel : USERS_TEXT.list.addUser}
           </Button>
         }
       />
@@ -45,12 +46,12 @@ const UsersPage = () => {
       <QueryBoundary query={users}>
         {(data) => (
           <DataTable
-            caption="Users"
+            caption={USERS_TEXT.list.caption}
             hideCaption
             columns={columns}
             data={data}
             getRowId={(user) => user.id}
-            emptyContent="No users."
+            emptyContent={USERS_TEXT.list.empty}
           />
         )}
       </QueryBoundary>

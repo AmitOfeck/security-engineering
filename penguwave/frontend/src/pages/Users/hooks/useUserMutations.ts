@@ -3,9 +3,8 @@ import { messageFor } from "@/lib/api/errors";
 import type { NewUser, Role, User, UserStatus } from "@shared/types";
 import { createUser, deleteUser, updateUser, type UserChanges } from "@/pages/Users/api/usersApi";
 import { useToast } from "@/shared/components/toast";
+import { USERS_TEXT } from "@/pages/Users/constants";
 import { usersQueryKey } from "./useUsers";
-
-const STATUS_DONE: Record<UserStatus, string> = { active: "User enabled", disabled: "User disabled" };
 
 /**
  * Changes to users. Each one refetches the list when it settles, success or
@@ -43,16 +42,16 @@ export function useUserMutations() {
     changeRole: (user: User, role: Role) =>
       update.mutate(
         { id: user.id, changes: { role } },
-        { onSuccess: () => showToast({ tone: "success", text: "Role changed" }), onError: showError },
+        { onSuccess: () => showToast({ tone: "success", text: USERS_TEXT.toast.roleChanged }), onError: showError },
       ),
     changeStatus: (user: User, status: UserStatus) =>
       update.mutate(
         { id: user.id, changes: { status } },
-        { onSuccess: () => showToast({ tone: "success", text: STATUS_DONE[status] }), onError: showError },
+        { onSuccess: () => showToast({ tone: "success", text: USERS_TEXT.toast.status[status] }), onError: showError },
       ),
     remove: (user: User) =>
       remove.mutate(user.id, {
-        onSuccess: () => showToast({ tone: "success", text: "User deleted" }),
+        onSuccess: () => showToast({ tone: "success", text: USERS_TEXT.toast.deleted }),
         onError: showError,
       }),
   };

@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { PageHeader } from "@/shared/components/page-header";
+import { APP_TEXT } from "@/app/constants";
 import styles from "./NotFound.module.css";
 
 const NotFound = () => {
@@ -16,15 +17,15 @@ const NotFound = () => {
    \\___)=(___/
 `}
       </pre>
-      <PageHeader className={styles.code} title="404" size="display" />
+      <PageHeader className={styles.code} title={APP_TEXT.notFound.title} size="display" />
       <p className={styles.lead}>
-        This penguin got lost at sea 🐧
+        {APP_TEXT.notFound.lead}
       </p>
       <p className={styles.hint}>
-        The page you're looking for doesn't exist or has been moved.
+        {APP_TEXT.notFound.hint}
       </p>
       <Link to="/events" className={styles.link}>
-        ← Back to shore
+        {APP_TEXT.notFound.back}
       </Link>
     </div>
   );

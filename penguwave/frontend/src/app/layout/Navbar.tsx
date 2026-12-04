@@ -2,6 +2,7 @@ import { Link, NavLink } from "react-router-dom";
 import { Button } from "@/shared/components/button";
 import { hasPermission, useAuth, useLogout } from "@/lib/auth";
 import shared from "@/shared/components/shared.module.css";
+import { APP_TEXT } from "@/app/constants";
 import styles from "./Navbar.module.css";
 
 /**
@@ -17,17 +18,17 @@ export default function Navbar() {
     <nav className={styles.navbar}>
       <div className={styles.brand}>
         <Link to="/events">
-          PenguWave 🐧
+          {APP_TEXT.brand}
         </Link>
       </div>
       <div className={styles.links}>
-        {hasPermission(auth, "events:read:all", "events:read:own") && <NavLink to="/events">Events</NavLink>}
-        {hasPermission(auth, "users:manage") && <NavLink to="/users">Users</NavLink>}
+        {hasPermission(auth, "events:read:all", "events:read:own") && <NavLink to="/events">{APP_TEXT.nav.events}</NavLink>}
+        {hasPermission(auth, "users:manage") && <NavLink to="/users">{APP_TEXT.nav.users}</NavLink>}
         {auth.status === "authenticated" && (
           <>
             <span className={shared.mutedText}>{auth.user.email}</span>
             <Button size="sm" onClick={logout}>
-              Logout
+              {APP_TEXT.nav.logout}
             </Button>
           </>
         )}

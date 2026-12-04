@@ -50,6 +50,47 @@ const pageBoundaries = pages.map((page) => ({
   },
 }))
 
+// Markup only the shared components write (D-123 to D-128).
+const sharedMarkupRules = [
+  {
+    selector: 'JSXOpeningElement[name.name=/^(table|thead|tbody|tr|th|td)$/]',
+    message: 'Use DataTable with a columns file instead of table markup (D-123).',
+  },
+  {
+    selector: 'JSXOpeningElement[name.name=/^(dl|dt|dd)$/]',
+    message: 'Use DetailList with a fields file instead of description-list markup (D-126).',
+  },
+  {
+    selector: 'JSXOpeningElement[name.name="h1"]',
+    message: 'Render the page title through PageHeader (D-127).',
+  },
+  {
+    selector: 'JSXOpeningElement[name.name="form"]',
+    message: 'Use Form, which lays out the fields and shows the submit error (D-128).',
+  },
+  {
+    selector: 'JSXAttribute[name.name="role"][value.value="alert"]',
+    message: 'Show an error through Form, ErrorState or a toast (D-128).',
+  },
+  {
+    selector: 'JSXOpeningElement[name.name="option"]',
+    message: 'Pass options to Select, built from the shared lists with labels from constants.ts (D-124).',
+  },
+  {
+    selector: 'JSXOpeningElement[name.name="ErrorState"] > JSXAttribute[name.name="onRetry"]',
+    message: 'Retry a query through QueryBoundary (D-125); ErrorState alone is for mutations and fixed messages.',
+  },
+]
+
+// Props whose string value users read (D-131).
+const textProps = 'title|label|description|placeholder|caption|message|notFoundMessage|confirmLabel|hint|aria-label|alt'
+
+// Object keys whose string value users read: columns, fields, toasts, dialogs (D-131).
+const textPropertyRule = {
+  selector: 'Property[key.name=/^(header|label|text|title|message|confirmLabel|description)$/] > Literal',
+  message: 'Move this text to the page constants.ts (D-131).',
+}
+
 export default defineConfig([
   globalIgnores(['dist']),
   {
@@ -92,38 +133,39 @@ export default defineConfig([
     files: ['src/**/*.tsx'],
     ignores: ['src/shared/components/**'],
     rules: {
+      'no-restricted-syntax': ['error', ...sharedMarkupRules],
+    },
+  },
+  {
+    // User-facing text lives in the page's constants.ts (D-131): no letters in
+    // JSX text, and no string literal for a prop or field that users read.
+    files: ['src/pages/**/*.tsx', 'src/app/**/*.tsx'],
+    ignores: ['**/tests/**'],
+    rules: {
       'no-restricted-syntax': [
         'error',
+        ...sharedMarkupRules,
         {
-          selector: 'JSXOpeningElement[name.name=/^(table|thead|tbody|tr|th|td)$/]',
-          message: 'Use DataTable with a columns file instead of table markup (D-123).',
+          selector: 'JSXText[value=/[A-Za-z]/]',
+          message: 'Move this text to the page constants.ts (D-131).',
         },
         {
-          selector: 'JSXOpeningElement[name.name=/^(dl|dt|dd)$/]',
-          message: 'Use DetailList with a fields file instead of description-list markup (D-126).',
+          selector: `JSXAttribute[name.name=/^(${textProps})$/] > Literal`,
+          message: 'Move this text to the page constants.ts (D-131).',
         },
-        {
-          selector: 'JSXOpeningElement[name.name="h1"]',
-          message: 'Render the page title through PageHeader (D-127).',
-        },
-        {
-          selector: 'JSXOpeningElement[name.name="form"]',
-          message: 'Use Form, which lays out the fields and shows the submit error (D-128).',
-        },
-        {
-          selector: 'JSXAttribute[name.name="role"][value.value="alert"]',
-          message: 'Show an error through Form, ErrorState or a toast (D-128).',
-        },
-        {
-          selector: 'JSXOpeningElement[name.name="option"]',
-          message: 'Pass options to Select, built from the shared lists with labels from constants.ts (D-124).',
-        },
-        {
-          selector: 'JSXOpeningElement[name.name="ErrorState"] > JSXAttribute[name.name="onRetry"]',
-          message: 'Retry a query through QueryBoundary (D-125); ErrorState alone is for mutations and fixed messages.',
-        },
+        ...['', 'ConditionalExpression > ', 'LogicalExpression > '].map((via) => ({
+          selector: `:matches(JSXElement, JSXFragment) > JSXExpressionContainer > ${via}Literal[value=/[A-Za-z]/]`,
+          message: 'Move this text to the page constants.ts (D-131).',
+        })),
+        textPropertyRule,
       ],
     },
+  },
+  {
+    // Hooks and helpers set toast and dialog text through the same keys.
+    files: ['src/pages/**/*.ts', 'src/app/**/*.ts'],
+    ignores: ['**/tests/**', '**/constants.ts'],
+    rules: { 'no-restricted-syntax': ['error', textPropertyRule] },
   },
   {
     // The client reads the token directly: going through the auth barrel would

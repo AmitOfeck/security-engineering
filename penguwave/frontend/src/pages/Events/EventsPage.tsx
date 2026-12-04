@@ -9,6 +9,7 @@ import { QueryBoundary } from "@/shared/components/query-boundary";
 import { EventFilters } from "@/pages/Events/components/EventFilters";
 import { eventColumns } from "@/pages/Events/components/eventColumns";
 import { Pagination } from "@/shared/components/pagination";
+import { EVENTS_TEXT } from "@/pages/Events/constants";
 import { useEventFilters } from "@/pages/Events/hooks/useEventFilters";
 import { useEvents } from "@/pages/Events/hooks/useEvents";
 import { EXPORT_LIMIT, useExportEvents } from "@/pages/Events/hooks/useExportEvents";
@@ -22,7 +23,7 @@ const EventsPage = () => {
 
   return (
     <div>
-      <PageHeader title="Security Events" />
+      <PageHeader title={EVENTS_TEXT.list.title} />
 
       <EventFilters
         filters={filters}
@@ -34,7 +35,7 @@ const EventsPage = () => {
 
       {filters.search && events.data && !events.isPlaceholderData && (
         <p>
-          Showing results for: <strong>{filters.search}</strong> ({events.data.total} events)
+          {EVENTS_TEXT.list.resultsFor} <strong>{filters.search}</strong> {EVENTS_TEXT.list.resultsCount(events.data.total)}
         </p>
       )}
 
@@ -42,12 +43,12 @@ const EventsPage = () => {
         {(data) => (
           <>
             <DataTable
-              caption="Security events"
+              caption={EVENTS_TEXT.list.caption}
               hideCaption
               columns={eventColumns}
               data={data.items}
               getRowId={(event) => event.id}
-              emptyContent="No events found."
+              emptyContent={EVENTS_TEXT.list.empty}
             />
             <Pagination page={page} total={data.total} pageSize={data.pageSize} onPageChange={setPage} />
           </>
@@ -56,11 +57,11 @@ const EventsPage = () => {
 
       <div className={styles.actions}>
         <Button size="sm" disabled={exportFile.isPending} onClick={() => exportFile.mutate()}>
-          Export Events (JSON)
+          {EVENTS_TEXT.list.export}
         </Button>
         {events.data && events.data.total > EXPORT_LIMIT && (
           <p className={cx(shared.mutedText, styles.note)}>
-            The file holds the newest {EXPORT_LIMIT} of the {events.data.total} matching events.
+            {EVENTS_TEXT.list.exportNote(EXPORT_LIMIT, events.data.total)}
           </p>
         )}
         {exportFile.isError && <ErrorState message={messageFor(exportFile.error)} />}
