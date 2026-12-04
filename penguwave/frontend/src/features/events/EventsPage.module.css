@@ -14,22 +14,8 @@
   width: var(--field-width-sm);
 }
 
-.clickableRow {
-  cursor: pointer;
-}
-
-.mono {
-  font-family: var(--font-family-mono);
-}
-
 .actions {
   margin-top: var(--space-3);
-}
-
-.detailHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
 }
 
 .activeTag {

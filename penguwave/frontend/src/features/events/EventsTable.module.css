@@ -1,0 +1,7 @@
+.clickableRow {
+  cursor: pointer;
+}
+
+.mono {
+  font-family: var(--font-family-mono);
+}

@@ -55,13 +55,20 @@ describe("EventsPage", () => {
     expect(importers).toEqual([]);
   });
 
-  it("AC-33: renders a hostile event description as text", async () => {
-    serve(eventPage([makeEvent({ description: payload, title: payload })]));
+  it("AC-33: renders hostile event text as text in the table", async () => {
+    serve(eventPage([makeEvent({ title: payload, assetHostname: payload })]));
     const { container } = renderEvents();
-    await userEvent.click(await screen.findByRole("cell", { name: payload }));
 
-    expect(screen.getByText(payload, { selector: ".event-description" })).toBeInTheDocument();
+    expect(await screen.findAllByText(payload)).toHaveLength(2);
     expect(container.querySelector("img")).toBeNull();
+  });
+
+  it("AC-30: a row opens the event's own page", async () => {
+    serve(eventPage([makeEvent({ id: "evt/1?x" })]));
+    renderEvents();
+    await userEvent.click(await screen.findByText("Hostile event"));
+
+    expect(location()).toBe("/events/evt%2F1%3Fx");
   });
 
   it("AC-28: renders the search term and the server's total as text", async () => {

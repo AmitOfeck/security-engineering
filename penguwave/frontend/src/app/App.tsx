@@ -3,6 +3,7 @@ import AppLayout from "./AppLayout";
 import LoginPage from "../auth/LoginPage";
 import RequireAuth from "../auth/RequireAuth";
 import RequirePermission from "../auth/RequirePermission";
+import EventDetailPage from "../features/events/EventDetailPage";
 import EventsPage from "../features/events/EventsPage";
 import UsersPage from "../features/users/UsersPage";
 import NotFound from "./NotFound";
@@ -16,6 +17,7 @@ function App() {
         <Route element={<AppLayout />}>
           <Route index element={<Navigate to="/events" replace />} />
           <Route path="/events" element={<EventsPage />} />
+          <Route path="/events/:id" element={<EventDetailPage />} />
           <Route element={<RequirePermission permission="users:manage" />}>
             <Route path="/users" element={<UsersPage />} />
           </Route>

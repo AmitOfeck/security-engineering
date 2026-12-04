@@ -27,7 +27,9 @@ afterEach(() => {
 
 /** The fetch mock with an empty events list, which the events page asks for. */
 function mockApi(): FetchMock {
-  return installFetchMock().on("GET", "/api/events", json(200, eventPage([])));
+  return installFetchMock()
+    .on("GET", "/api/events", json(200, eventPage([])))
+    .on("GET", "/api/events/evt-001", json(200, makeEvent({ id: "evt-001", title: "Event one" })));
 }
 
 function renderApp(pathname: string) {
@@ -80,8 +82,7 @@ describe("route gate (K7)", () => {
 
       await screen.findByRole("navigation");
       expect(screen.queryByRole("heading", { name: "Sign in" })).not.toBeInTheDocument();
-      // /events/evt-001 has no page until T22, so the signed-in 404 shows.
-      const expected = { "/events": "Security Events", "/events?severity=HIGH": "Security Events", "/users": "User Management", "/events/evt-001": "404" }[target];
+      const expected = { "/events": "Security Events", "/events?severity=HIGH": "Security Events", "/users": "User Management", "/events/evt-001": "Event one" }[target];
       expect(await screen.findByRole("heading", { name: expected })).toBeInTheDocument();
     },
   );
