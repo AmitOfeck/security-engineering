@@ -59,7 +59,7 @@ Commit for T4 to T6: `feat: change and delete users with the safety rules`.
 
 ## Group E — Verification, report and QA
 
-- [ ] **T8: Full check and report**
+- [x] **T8: Full check and report**
   Fresh build (`dist/` deleted); `npm run build`, `lint`, `npx prettier --check src test`, `npm test`, `npm run test:e2e`, `npm run test:e2e:postgres`, `npm audit`, `npm audit --omit=dev`. Check every AC with its evidence. Write `report.md`: results, mutation checks, deviations, decisions and standards changed, documentation gaps, known limitations (one instance for D-94, ASVS deviations of D-95, 7.4.5), notes for spec 5b (the four endpoints, their errors and messages, the admin's own row, confirming destructive actions, what happens to sessions, `/me` and the nav after a role change), and the README content (managing users safely, the last-admin rule, sessions on account changes).
   ACs: AC-33, and AC-30 and AC-31 confirmed across the suite.
   Verify: every command exits 0 and its output is quoted in the report; `git status` shows no `.env`, database or `dist/` file.
