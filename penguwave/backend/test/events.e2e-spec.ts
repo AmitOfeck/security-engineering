@@ -80,7 +80,7 @@ type Setup = Awaited<ReturnType<typeof setup>>;
 
 /** Spec 2 helper's style: a non-seed user for tests that disable or delete. */
 async function addAnalyst(db: DataSource, email: string): Promise<string> {
-  const { hashPassword } = await import('../src/auth/services/password.js');
+  const { hashPassword } = await import('../src/common/password.js');
   const id = `usr-events-${email.split('@')[0]}`;
   const now = new Date().toISOString();
   await db.getRepository(User).insert({

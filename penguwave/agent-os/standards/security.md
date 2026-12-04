@@ -30,6 +30,8 @@ Sources: OWASP Authorization and IDOR Prevention Cheat Sheets, OWASP ASVS 5.0 (V
 - Another user's object returns the same 404 and body as a missing one (D-5). A missing permission returns `403 { "error": "Forbidden" }`.
 - Every read path (list, count, by id, and anything loaded alongside, such as tags) starts from the scoped query, so nothing outside the caller's scope can be returned, counted or inferred.
 - Authorization failures are logged (D-79); the log never contains the data that was refused.
+- A request body may set only the fields its operation allows (one DTO per operation). A field the caller may not change, such as their own role, an `id` or a hash, is refused with 400, never silently dropped (D-101).
+- A rule that protects the system as a whole (such as "never zero active admins") must hold when two requests run at once, not only one after the other; it is tested with parallel requests on both databases (D-95).
 
 ## Tokens and cookies
 Sources: RFC 8725, OWASP JSON Web Token and Session Management Cheat Sheets, OWASP ASVS 5.0 (V3.3, V3.5, V7, V9).
@@ -46,6 +48,7 @@ Sources: RFC 8725, OWASP JSON Web Token and Session Management Cheat Sheets, OWA
 
 ## Logging
 - Log security-relevant events (login success/failure, permission denials, admin actions) without sensitive values.
+- An admin action records who did it, to whom (by id) and what changed. Personal data such as email addresses stays out of the log; ids are enough (D-97).
 - Never log passwords, tokens, or full email bodies.
 
 ## Least privilege

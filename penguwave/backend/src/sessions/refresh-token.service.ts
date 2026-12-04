@@ -2,8 +2,8 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, LessThanOrEqual, MoreThan, Repository } from 'typeorm';
-import { SESSION_ABSOLUTE_MS, SESSION_IDLE_MS } from '../auth.constants.js';
-import { RefreshToken } from '../entities/refresh-token.entity.js';
+import { SESSION_ABSOLUTE_MS, SESSION_IDLE_MS } from './sessions.constants.js';
+import { RefreshToken } from './refresh-token.entity.js';
 
 /** A refresh token handed to the client, and what it belongs to. */
 export interface IssuedRefreshToken {
@@ -113,6 +113,18 @@ export class RefreshTokenService {
   async revokeFamily(familyId: string): Promise<void> {
     await this.tokens.update(
       { familyId, revokedAt: IsNull() },
+      { revokedAt: new Date().toISOString() },
+    );
+  }
+
+  /**
+   * Ends every session of a user (D-93): used when the user is disabled, so
+   * re-enabling the account never brings an old session or a stolen token
+   * back. Revoked tokens are kept, as for logout, so reuse is still seen.
+   */
+  async revokeAllForUser(userId: string): Promise<void> {
+    await this.tokens.update(
+      { userId, revokedAt: IsNull() },
       { revokedAt: new Date().toISOString() },
     );
   }

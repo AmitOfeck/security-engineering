@@ -1,7 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { DataSource, IsNull } from 'typeorm';
-import { RefreshToken } from '../src/auth/entities/refresh-token.entity.js';
-import { RefreshTokenService } from '../src/auth/services/refresh-token.service.js';
+import { RefreshToken } from '../src/sessions/refresh-token.entity.js';
+import { RefreshTokenService } from '../src/sessions/refresh-token.service.js';
 import { createTestApp } from './test-app.js';
 
 const MINUTE = 60_000;
@@ -90,6 +90,22 @@ describe('Refresh-token sessions (e2e, real database)', () => {
     expect(results.map((r) => r.status).sort()).toEqual(['reused', 'rotated']);
     // The server stays strict (D-62): the session is gone.
     expect(await service.isSessionActive(familyId)).toBe(false);
+  });
+
+  it('AC-17 (spec 4): revokeAllForUser ends every session of that user and no other', async () => {
+    const first = await service.startSession('usr-002');
+    const second = await service.startSession('usr-002');
+    const other = await service.startSession('usr-003');
+    await service.revokeAllForUser('usr-002');
+    expect(await service.isSessionActive(first.familyId)).toBe(false);
+    expect(await service.isSessionActive(second.familyId)).toBe(false);
+    expect(await service.isSessionActive(other.familyId)).toBe(true);
+    expect(
+      await db
+        .getRepository(RefreshToken)
+        .countBy({ userId: 'usr-002', revokedAt: IsNull() }),
+    ).toBe(0);
+    expect((await service.rotate(first.token)).status).toBe('reused');
   });
 
   it('AC-21: a token unused for more than an hour is refused', async () => {

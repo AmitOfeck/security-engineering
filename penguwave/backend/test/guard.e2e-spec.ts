@@ -312,7 +312,7 @@ describe('Global authentication guard (e2e)', () => {
   const TEST_PW = 'test-only-guard-user-pw';
   let added = 0;
   async function addUser(email: string): Promise<string> {
-    const { hashPassword } = await import('../src/auth/services/password.js');
+    const { hashPassword } = await import('../src/common/password.js');
     const id = `usr-guard-${++added}`;
     const now = new Date().toISOString();
     await db.getRepository(User).insert({

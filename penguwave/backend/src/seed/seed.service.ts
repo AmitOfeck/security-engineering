@@ -9,7 +9,7 @@ import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { DataSource, type EntityManager, In } from 'typeorm';
 import type { Environment } from '../config/environment.js';
-import { hashPassword } from '../auth/services/password.js';
+import { hashPassword } from '../common/password.js';
 import { EventTag } from '../events/event-tag.entity.js';
 import { SecurityEvent } from '../events/event.entity.js';
 import { ROLE_PERMISSIONS } from '../users/permissions.js';
@@ -63,7 +63,8 @@ const SEED_USERS: {
 
 /**
  * Seeds the database on every start, after migrations (D-31). Insert-only: it
- * creates what is missing and never changes existing rows (D-26). Everything
+ * creates what is missing and never changes existing rows (D-26); users are
+ * created on the first start only (D-102). Everything
  * runs in one transaction, so a failure writes nothing and stops startup.
  */
 @Injectable()
@@ -95,17 +96,20 @@ export class SeedService implements OnApplicationBootstrap {
   }
 
   /**
-   * Creates missing seed users. A password is required only for a user that
-   * is created now (D-26); its length was already checked with the rest of
-   * the configuration (D-17, D-32). Existing users are never changed.
+   * Creates the seed users on the first start only, while the users table is
+   * empty (D-102). After that, users are managed through the API: a deleted
+   * seed user stays deleted, and its email may be reused. The table cannot
+   * become empty again through the API, because one active admin always
+   * remains (D-95). The passwords' length was already checked with the rest
+   * of the configuration (D-17, D-32).
    */
   private async seedUsers(manager: EntityManager): Promise<number> {
     const repo = manager.getRepository(User);
+    if ((await repo.count()) > 0) {
+      return 0;
+    }
     let added = 0;
     for (const { passwordVariable, ...user } of SEED_USERS) {
-      if (await repo.existsBy({ id: user.id })) {
-        continue;
-      }
       const password = this.config.get(passwordVariable, { infer: true });
       if (!password) {
         throw new Error(

@@ -14,7 +14,7 @@ import {
   type AuthenticatedRequest,
   IS_PUBLIC,
 } from '../decorators/auth.decorators.js';
-import { RefreshTokenService } from '../services/refresh-token.service.js';
+import { RefreshTokenService } from '../../sessions/refresh-token.service.js';
 
 /** Every failure gives the same answer, so a client cannot tell which check failed. */
 const unauthenticated = () =>

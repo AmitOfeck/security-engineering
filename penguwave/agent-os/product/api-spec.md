@@ -21,8 +21,8 @@ The API we implement. Based on the provided contract (`frontend/docs/api_contrac
 | 403 | Authenticated but not permitted: `{ "error": "Forbidden" }` | C, D-77 |
 | 404 | Resource not found, or not visible to this user | C, **Δ** D-5 |
 | 413 | Request body too large (limit 10 kB) | **Δ** D-27 |
-| 409 | Conflict: duplicate email, or would remove the last active admin | **Δ** D-14 |
-| 429 | Too many requests (rate limits on auth and events endpoints): `{ "error": "Too many requests" }` with `Retry-After` | **Δ** D-14, D-63, D-80 |
+| 409 | Conflict: duplicate email, or would remove the last active admin | **Δ** D-14, D-95, D-100 |
+| 429 | Too many requests (rate limits on auth, events and users endpoints): `{ "error": "Too many requests" }` with `Retry-After` | **Δ** D-14, D-63, D-80, D-98 |
 | 500 | Server error; no internal details in the body | C |
 
 ## Health
@@ -74,26 +74,28 @@ Event shape (contract): `{ "id", "timestamp", "severity", "title", "description"
 - **404:** `{ "error": "Event not found" }` when it does not exist **or** belongs to another user; the two cases are indistinguishable (D-5).
 
 ## Users
-All user endpoints require `users:manage` (admins). Others get **403** `{ "error": "Forbidden" }` (C-5.4). Passwords and hashes are never returned (C-5.5).
+All user endpoints require `users:manage` (admins). Others get **403** `{ "error": "Forbidden" }` (C-5.4), whatever the body or id, so they learn nothing about users. Passwords and hashes are never returned (C-5.5). These routes share each user's 120-requests-a-minute budget with the events routes; beyond it, **429** (**Δ** D-98).
 
-User shape: `{ "id", "email", "role", "status" }`; `role` ∈ `admin|analyst|viewer`; `status` ∈ `active|disabled`.
+User shape: `{ "id", "email", "role", "status" }`; `role` ∈ `admin|analyst|viewer`; `status` ∈ `active|disabled`. `:id` is 1-64 characters, else **400**.
+
+An "active admin" is an active user whose role grants `users:manage` (D-94). No request, alone or concurrent with another, may leave none (D-15, D-95).
 
 ### `GET /api/users`
-- **200:** array of users.
+- **200:** array of every user, ordered by `email`, then `id`; no paging and no cap (**Δ** D-99).
 
 ### `POST /api/users`
-- **Body:** `{ "email": string, "password": string, "role": "admin"|"analyst"|"viewer" }`
-- **Validation:** valid email, max 254 chars, stored lowercased (D-4); password per D-17 and D-60 (15-128 characters); role from the list.
-- **201:** the created user, status `active`.
-- **400:** validation error. **409:** email already exists (D-14).
+- **Body:** `{ "email": string, "password": string, "role": "admin"|"analyst"|"viewer" }`, all required, no other field (`status`, `id` → 400).
+- **Validation:** valid email, max 254 chars, stored lowercased (D-4); password 15-128 characters, no composition rules (D-17, D-60, D-96); role from the list.
+- **201:** the created user: a new random UUID, status `active`.
+- **400:** validation error. **409:** `{ "error": "Email already exists" }`, also in another letter case and when two requests race (D-14, D-100).
 
 ### `PATCH /api/users/:id`
 - **Body:** `{ "role"?: ..., "status"?: "active"|"disabled" }`, at least one field. No other fields accepted.
-- **200:** the updated user. Disabling a user revokes their refresh tokens.
-- **400:** invalid body, or an admin changing their own role or status (D-15).
-- **404:** `{ "error": "User not found" }`. **409:** would leave no active admin (D-15).
+- **200:** the updated user. Disabling a user revokes all their sessions at once; re-enabling does not bring them back. A role change takes effect on the user's next request and does not end their sessions (D-93).
+- **400:** invalid body, or `{ "error": "You cannot change your own role or status" }` (D-15).
+- **404:** `{ "error": "User not found" }`. **409:** `{ "error": "At least one active admin must remain" }` (D-15, D-95).
 
 ### `DELETE /api/users/:id`
-- **200:** `{ "message": "User deleted" }`. Revokes the user's refresh tokens.
-- **400:** an admin deleting themselves (D-15).
-- **404:** `{ "error": "User not found" }`. **409:** would leave no active admin (D-15).
+- **200:** `{ "message": "User deleted" }`. The user's sessions are deleted with them. Their events stay, visible to admins only; ids are never reused (D-20).
+- **400:** `{ "error": "You cannot delete your own account" }` (D-15).
+- **404:** `{ "error": "User not found" }`. **409:** `{ "error": "At least one active admin must remain" }` (D-15, D-95).

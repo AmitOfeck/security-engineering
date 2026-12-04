@@ -1,4 +1,5 @@
 import { Global, Injectable, Logger, Module } from '@nestjs/common';
+import type { Role, UserStatus } from '../users/user.entity.js';
 
 /** The security events of D-21. A fixed list, so free text cannot slip in. */
 export type SecurityEventName =
@@ -25,6 +26,11 @@ export interface SecurityEvent {
   targetId: string | null;
   ip: string | null;
   result: 'success' | 'failure' | 'denied';
+  /**
+   * What an admin action changed: the new values only, of fields that are
+   * never secret (D-97). Typed, so no free text, password or email fits.
+   */
+  changes?: { role?: Role; status?: UserStatus };
 }
 
 /**

@@ -2,10 +2,6 @@
 
 /** Access token lifetime: 15 minutes (D-3). */
 export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
-/** A session ends after this long without a refresh (D-61). */
-export const SESSION_IDLE_MS = 60 * 60 * 1000;
-/** A session ends this long after login, however often it is refreshed (D-61). */
-export const SESSION_ABSOLUTE_MS = 8 * 60 * 60 * 1000;
 
 /** Refresh cookie (D-66). The prefix makes browsers require `Secure`. */
 export const REFRESH_COOKIE = '__Secure-refresh_token';

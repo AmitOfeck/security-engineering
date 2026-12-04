@@ -7,11 +7,13 @@ const mainJs = join(import.meta.dirname, '..', 'dist', 'main.js');
  * Starts the built app (dist/main.js, built by pretest:e2e) as a separate
  * process with only the given environment, and collects its output until it
  * exits, the time limit passes, or the given text appears in its output. Used for startup behaviour that cannot be
- * tested inside one process.
+ * tested inside one process. The limit is generous because the suite starts
+ * several of these processes in parallel; an app that fails its
+ * configuration exits on its own long before it.
  */
 export function runBuiltApp(
   env: Record<string, string>,
-  timeoutMs = 3000,
+  timeoutMs = 15_000,
   stopWhenOutputContains?: string,
 ): Promise<{ exitCode: number | null; output: string }> {
   return new Promise((resolve) => {

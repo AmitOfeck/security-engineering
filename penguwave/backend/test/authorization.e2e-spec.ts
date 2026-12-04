@@ -266,7 +266,7 @@ describe('Authorization: the list of routes and their requirements (spec 3)', ()
     return routes;
   }
 
-  it('AC-5: every route and what it requires', () => {
+  it('AC-5 (spec 3), AC-4 (spec 4): every route and what it requires', () => {
     expect(routeRequirements()).toEqual({
       'GET /api/health': 'public',
       'POST /api/auth/login': 'public',
@@ -275,6 +275,10 @@ describe('Authorization: the list of routes and their requirements (spec 3)', ()
       'GET /api/auth/me': 'authenticated',
       'GET /api/events': 'events:read:all or events:read:own',
       'GET /api/events/:id': 'events:read:all or events:read:own',
+      'GET /api/users': 'users:manage',
+      'POST /api/users': 'users:manage',
+      'PATCH /api/users/:id': 'users:manage',
+      'DELETE /api/users/:id': 'users:manage',
     });
   });
 });
