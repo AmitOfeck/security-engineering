@@ -206,3 +206,37 @@ describe("EventsPage filters in the URL (D-54)", () => {
     expect(location()).toBe("/events?severity=HIGH&search=phish");
   });
 });
+
+describe("EventsPage pagination", () => {
+  it("AC-29: Next and Previous change the page, and the last page disables Next", async () => {
+    const api = installFetchMock().on("GET", "/api/events", (r) => {
+      const page = Number(r.query.get("page"));
+      return json(200, eventPage([makeEvent({ id: `evt-${page}`, title: `Event on page ${page}` })], 45, page));
+    });
+    renderEvents("?page=2");
+    const user = userEvent.setup();
+
+    expect(await screen.findByText("Event on page 2")).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Pagination" })).toHaveTextContent("Page 2 of 3");
+
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(await screen.findByText("Event on page 3")).toBeInTheDocument();
+    expect(location()).toBe("/events?page=3");
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+
+    await user.click(screen.getByRole("button", { name: "Previous" }));
+    await user.click(screen.getByRole("button", { name: "Previous" }));
+    expect(await screen.findByText("Event on page 1")).toBeInTheDocument();
+    expect(location()).toBe("/events");
+    expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
+    expect(api.requests.map((r) => r.query.get("page"))).toEqual(["2", "3", "2", "1"]);
+  });
+
+  it("AC-29: a page past the end shows the empty state", async () => {
+    serve({ items: [], total: 45, page: 9, pageSize: 20 });
+    renderEvents("?page=9");
+
+    expect(await screen.findByText("No events found.")).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Pagination" })).toHaveTextContent("Page 9 of 3");
+  });
+});

@@ -10,6 +10,7 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { SEARCH_MAX } from "./eventQuery";
+import { Pagination } from "./Pagination";
 import { useEventFilters } from "./useEventFilters";
 import { useEvents } from "./useEvents";
 import styles from "./EventsPage.module.css";
@@ -21,7 +22,7 @@ const severityTone: Record<SecurityEvent["severity"], BadgeTone> = {
 };
 
 export default function EventsPage() {
-  const { filters, page, setFilters, searchText, setSearchText } = useEventFilters();
+  const { filters, page, setFilters, setPage, searchText, setSearchText } = useEventFilters();
   const [selectedEvent, setSelectedEvent] = useState<SecurityEvent | null>(null);
 
   const events = useEvents(filters, page);
@@ -110,6 +111,10 @@ export default function EventsPage() {
       </Table>
 
       {events.isSuccess && items.length === 0 && <EmptyState>No events found.</EmptyState>}
+
+      {events.data && (
+        <Pagination page={page} total={events.data.total} pageSize={events.data.pageSize} onPageChange={setPage} />
+      )}
 
       <div className={styles.actions}>
         <Button
