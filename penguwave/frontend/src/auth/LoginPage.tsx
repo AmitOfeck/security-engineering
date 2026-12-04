@@ -9,6 +9,8 @@ import { useLogin } from "./useLogin";
 
 const REASON_MESSAGE = {
   expired: SESSION_ENDED_MESSAGE,
+  // The user chose to log out; nothing to explain.
+  signedOut: null,
   // The session is fine but /me failed after its retries (network or 5xx).
   unavailable: GENERIC_MESSAGE,
 } as const;

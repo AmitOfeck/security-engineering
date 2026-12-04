@@ -13,7 +13,7 @@ import { clearAccessToken, setAccessToken } from "./token";
 export type SessionState =
   | { status: "loading" }
   | { status: "signedIn" }
-  | { status: "anonymous"; reason?: "expired" };
+  | { status: "anonymous"; reason?: "expired" | "signedOut" };
 
 const LOCK_NAME = "penguwave-refresh";
 const CHANNEL_NAME = "penguwave-auth";
@@ -87,12 +87,14 @@ export function startSession(): Promise<void> {
 
 /**
  * Ends the session in this tab: the token and every cached response go first,
- * without waiting for the server (ASVS 14.3.1, D-52).
+ * without waiting for the server (ASVS 14.3.1, D-52). The reason tells the
+ * login page what to say and whether to send the next user back to this
+ * page: after an expiry yes, after a logout no (D-105).
  */
-function endSession(reason?: "expired", tell = true): void {
+function endSession(reason: "expired" | "signedOut", tell = true): void {
   clearAccessToken();
   queryClient.clear();
-  setState(reason ? { status: "anonymous", reason } : { status: "anonymous" });
+  setState({ status: "anonymous", reason });
   if (tell) {
     post({ type: "logout" });
   }
@@ -108,7 +110,7 @@ export async function signIn(email: string, password: string): Promise<void> {
 
 /** Signs out locally first, then tells the server; a failed request changes nothing here. */
 export async function signOut(): Promise<void> {
-  endSession();
+  endSession("signedOut");
   try {
     await logoutRequest();
   } catch {
@@ -142,7 +144,7 @@ function listenToOtherTabs(): void {
   channel.onmessage = (event: MessageEvent<unknown>) => {
     const type = typeof event.data === "object" && event.data !== null && "type" in event.data ? event.data.type : null;
     if (type === "logout") {
-      endSession(undefined, false);
+      endSession("signedOut", false);
     } else if (type === "login") {
       clearAccessToken();
       queryClient.clear();

@@ -5,7 +5,7 @@ import type { Me, Permission } from "../api/types";
 export type AuthState =
   | { status: "loading" }
   | { status: "authenticated"; user: Me }
-  | { status: "anonymous"; reason?: "expired" | "unavailable" };
+  | { status: "anonymous"; reason?: "expired" | "signedOut" | "unavailable" };
 
 export const AuthContext = createContext<AuthState>({ status: "loading" });
 

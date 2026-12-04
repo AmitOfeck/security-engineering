@@ -775,6 +775,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** Router state is set only by the app's own navigation, so a link from another site cannot choose the target; the check covers the rest, as the OWASP Unvalidated Redirects Cheat Sheet asks (allow local URLs only, parse rather than match prefixes). A page also gives the login form its own URL, heading and focus order, and removes the inaccessible modal (K7, K27).
 - **Alternatives:** A login dialog over the protected page (the provided design; the protected page would render behind it before authentication); a `?next=` query parameter (shareable, but attacker-controlled and the usual open-redirect source).
 - **Trade-off:** The target is lost when the user reloads the login page; they land on `/events`.
+- **Amended by D-115:** after a logout the target is dropped.
 
 ## D-106: One refresh at a time, started outside React
 - **Decision:** All refreshes go through one function in `src/auth/`:
@@ -842,3 +843,10 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** The QA showed that a few logins and reloads in one minute used up the shared budget, so the next logout got 429. The client still cleared itself (D-52), but the server session and the refresh cookie stayed valid, and a reload signed the user back in. Logout can only remove access, so limiting it protects nothing and breaks server-side termination (ASVS 7.4.1).
 - **Alternatives:** A separate, higher limit for logout (still refusable, so the same failure at a higher rate); keep the limit and warn the user in the UI when logout fails (the session still stays alive).
 - **Trade-off:** An unauthenticated client can call logout without limit. Each call is one token lookup, like `/api/auth/me` and health, which are not limited either. A logout lost on the network still leaves the session until it expires (D-61).
+
+## D-115: After a logout, the next login starts at `/events`
+- **Decision:** The session records why it ended: `expired` (a refused refresh) or `signedOut` (logout in this tab or another). After `signedOut`, the route guard sends the tab to `/login` without a return target. After an expiry, or for a visitor who arrives signed out, the target is kept as D-105 says. From the spec 5b QA (F-2).
+- **Why:** The QA showed that after the admin logged out on `/users`, the analyst who signed in next landed on `/users`. The return target is meant for the person who asked for the page; after a logout the next person may be someone else, and the path alone tells them what the previous user had open.
+- **Alternatives:** Clear the target in the logout hook only (misses a logout from another tab); never keep a target (an expired session would lose its place).
+- **Trade-off:** A user who logs out and signs straight back in starts at `/events`.
+

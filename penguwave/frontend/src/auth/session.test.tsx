@@ -124,7 +124,7 @@ describe("session (D-106, D-107)", () => {
     const otherTab = new FakeBroadcastChannel("penguwave-auth");
 
     otherTab.postMessage({ type: "logout" });
-    await vi.waitFor(() => expect(getSessionState()).toEqual({ status: "anonymous" }));
+    await vi.waitFor(() => expect(getSessionState()).toEqual({ status: "anonymous", reason: "signedOut" }));
 
     expect(getAccessToken()).toBeNull();
     expect(queryClient.getQueryCache().getAll()).toHaveLength(0);

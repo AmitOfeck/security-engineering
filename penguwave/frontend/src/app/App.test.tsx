@@ -6,7 +6,8 @@ import { resetSessionForTests, startSession } from "../auth/session";
 import { getAccessToken } from "../auth/token";
 import { eventPage, makeEvent } from "../test/events";
 import { installFetchMock, json, type FetchMock } from "../test/fetchMock";
-import { renderWithProviders } from "../test/renderApp";
+import { CurrentLocation, renderWithProviders } from "../test/renderApp";
+import { FakeBroadcastChannel } from "../test/browserFakes";
 import { USERS } from "../test/users";
 import App from "./App";
 
@@ -36,6 +37,16 @@ function mockApi(): FetchMock {
 
 function renderApp(pathname: string) {
   return renderWithProviders(<App />, { pathname });
+}
+
+function renderWithLocation(pathname: string, search = "") {
+  return renderWithProviders(
+    <>
+      <App />
+      <CurrentLocation />
+    </>,
+    { pathname, search },
+  );
 }
 
 function signedIn(): FetchMock {
@@ -267,5 +278,65 @@ describe("switching users (D-52)", () => {
     const cached = JSON.stringify(queryClient.getQueryCache().getAll().map((q) => q.state.data));
     expect(cached).not.toContain("Admin event");
     expect(cached).not.toContain(ADMIN.email);
+  });
+
+  const ANALYST_ME = { ...ADMIN, id: "usr-002", email: "analyst@penguwave.io", role: "analyst", permissions: ["events:read:own"] };
+  const analystLogin = () =>
+    json(200, { token: "analyst-token", user: { id: ANALYST_ME.id, email: ANALYST_ME.email, role: "analyst" } });
+
+  async function signInAsAnalyst(api: FetchMock) {
+    api
+      .on("POST", "/api/auth/login", analystLogin())
+      .on("GET", "/api/auth/me", (r) => json(200, r.headers.authorization === "Bearer analyst-token" ? ANALYST_ME : ADMIN));
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText("Email"), ANALYST_ME.email);
+    await user.type(screen.getByLabelText("Password"), "a-long-test-password");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByRole("heading", { name: "Security Events" })).toBeInTheDocument();
+  }
+
+  it("QA F-2: after the admin logs out on /users, the next user lands on /events, not on the admin's page", async () => {
+    const api = signedIn().on("POST", "/api/auth/logout", json(200, { message: "Logged out" }));
+    await startSession();
+    renderWithLocation("/users");
+    await screen.findByRole("heading", { name: "User Management" });
+
+    await userEvent.setup().click(screen.getByRole("button", { name: "Logout" }));
+    await signInAsAnalyst(api);
+
+    expect(screen.getByTestId("location")).toHaveTextContent(/^\/events$/);
+  });
+
+  it("QA F-2: after a logout in another tab, the next user lands on /events", async () => {
+    vi.stubGlobal("BroadcastChannel", FakeBroadcastChannel);
+    const api = signedIn();
+    await startSession();
+    renderWithLocation("/users");
+    await screen.findByRole("heading", { name: "User Management" });
+
+    act(() => new FakeBroadcastChannel("penguwave-auth").postMessage({ type: "logout" }));
+    await signInAsAnalyst(api);
+
+    expect(screen.getByTestId("location")).toHaveTextContent(/^\/events$/);
+    FakeBroadcastChannel.open.clear();
+  });
+
+  it("QA F-2: an expired session still returns the same user to the page they were on", async () => {
+    const api = signedIn();
+    await startSession();
+    renderWithLocation("/events", "?severity=HIGH");
+    await screen.findByRole("heading", { name: "Security Events" });
+
+    api.on("POST", "/api/auth/refresh", NO_SESSION).on("GET", "/api/events", NO_SESSION);
+    await act(() => queryClient.invalidateQueries({ queryKey: ["events"] }));
+    expect(await screen.findByText("Your session has ended. Sign in again.")).toBeInTheDocument();
+
+    api.on("POST", "/api/auth/login", SESSION).on("GET", "/api/events", json(200, eventPage([])));
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Email"), ADMIN.email);
+    await user.type(screen.getByLabelText("Password"), "a-long-test-password");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    await vi.waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/events?severity=HIGH"));
   });
 });
