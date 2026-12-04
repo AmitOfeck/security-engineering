@@ -745,6 +745,10 @@ describe('Users: changing (spec 4)', () => {
     ['role null', { role: null }],
     ['status locked', { status: 'locked' }],
     ['role Admin', { role: 'Admin' }],
+    // QA F-3: null is a value, not an absent field.
+    ['status null', { status: null }],
+    ['role plus status null', { role: 'viewer', status: null }],
+    ['role null plus status', { role: null, status: 'active' }],
     ['role plus email', { role: 'viewer', email: 'x@test.penguwave.io' }],
     [
       'role plus password',

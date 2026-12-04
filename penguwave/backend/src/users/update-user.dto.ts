@@ -1,4 +1,4 @@
-import { IsDefined, IsIn, IsOptional, ValidateIf } from 'class-validator';
+import { IsDefined, IsIn, ValidateIf } from 'class-validator';
 import {
   ROLES,
   type Role,
@@ -11,7 +11,9 @@ import {
  * `email`, `password` and anything else are refused by the global pipe.
  * At least one field is required. class-validator has no class-level rule
  * for that, so `role` is validated whenever `status` is missing: then it
- * must be present, and `{}` fails with one message.
+ * must be present, and `{}` fails with one message. `status` is validated
+ * whenever it is sent: `@IsOptional` would also skip `null`, and a null
+ * status would pass as if absent (QA F-3).
  */
 export class UpdateUserDto {
   @ValidateIf(
@@ -22,7 +24,7 @@ export class UpdateUserDto {
   @IsIn(ROLES)
   role?: Role;
 
-  @IsOptional()
+  @ValidateIf((body: UpdateUserDto) => body.status !== undefined)
   @IsIn(USER_STATUSES)
   status?: UserStatus;
 }

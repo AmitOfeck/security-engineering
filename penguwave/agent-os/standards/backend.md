@@ -30,6 +30,7 @@ How backend code in `backend/` is written. Complements `security.md` (what must 
 - JSON body size is limited globally in `main.ts`.
 - Each write operation has its own DTO that lists exactly the fields it may set; a request body is never bound to an entity. Fields the server owns (`id`, `passwordHash`, timestamps) and fields another operation owns are simply absent, so `forbidNonWhitelisted` refuses them (Mass Assignment, ASVS 15.3.3, D-101).
 - A PATCH body needs at least one field: `@ValidateIf` plus `@IsDefined` on one of them, not `PartialType`, whose added `@IsOptional` would skip the check (D-101).
+- An optional body field is validated whenever it is sent: `@ValidateIf((body) => body.field !== undefined)`, not `@IsOptional()`, which also lets `null` through unvalidated (spec 4 QA, F-3).
 
 ## Output
 - Never return an entity directly. Map it to an explicit response object, so new columns (such as a password hash) can never leak by accident.
