@@ -12,6 +12,8 @@ Each component has its own folder (`shared/components/<name>/`) with an `index.t
 | `Badge` | `tone`: `high`, `medium`, `low`, `success`, `neutral` | `neutral` |
 | `QueryBoundary` | `query` (a TanStack Query result); `children(data)`; `notFoundMessage` (a fixed text without Retry on 404). Shows `LoadingState`, or `ErrorState` with the `messageFor` text and Retry. Pages render every query through it (D-125) | no not-found text |
 | `DataTable` | `caption` (required); `columns` (`key`, `header`, `renderCell`, `cellClassName`); `data`; `getRowId`; `hideCaption`; `density`; `emptyContent`. Pages use this, never `Table` or table markup (D-123) | caption shown, no empty row |
+| `DetailList` | `fields` (`key`, `label`, `renderValue`, `valueClassName`); `item`. Renders a `<dl>` grid; pages pass a fields file, never `dl`/`dt`/`dd` markup (D-126) | — |
+| `PageHeader` | `title` (required); `description`; `actions`; `size`: `lg`, `md`, `sm`, `display`. Renders the page's only `<h1>`; pages never write `<h1>` (D-127) | `lg` |
 | `Table` | `caption` (required); `hideCaption`; `density`: `normal`, `compact`; `<thead>`/`<tbody>` children; used inside `DataTable` | caption shown, `normal` |
 | `EmptyState` | none (renders `<p role="status">`) | — |
 | `LoadingState` | none (renders `<p role="status">`) | text `Loading…` |
@@ -29,17 +31,15 @@ For `TextField` and `Select`, `className` styles the wrapper (label and field); 
 
 <TextField label="Search events" hideLabel type="search" value={q} onChange={(e) => setQ(e.target.value)} />
 
-<Select label="Role" value={role} onChange={(e) => setRole(e.target.value)}>
-  <option value="analyst">Analyst</option>
-  <option value="viewer">Viewer</option>
-</Select>
+<Select label="Role" options={ROLE_OPTIONS} value={role} onValueChange={setRole} />
 
 <Badge tone="high">HIGH</Badge>
 
-<Table caption="Users" hideCaption>
-  <thead>…</thead>
-  <tbody>…</tbody>
-</Table>
+<DataTable caption="Users" hideCaption columns={userColumns} data={users} getRowId={(u) => u.id} />
+
+<PageHeader title="User Management" actions={<Button>Add User</Button>} />
+
+<DetailList fields={eventFields} item={event} />
 
 <EmptyState>No users.</EmptyState>
 
@@ -57,7 +57,7 @@ For `TextField` and `Select`, `className` styles the wrapper (label and field); 
 const showToast = useToast(); // inside <ToastProvider>
 showToast({ tone: "success", text: "User created" });
 
-<ErrorState message={messageFor(error)} onRetry={() => refetch()} />
+<QueryBoundary query={events}>{(data) => <EventsList events={data} />}</QueryBoundary>
 ```
 
 ## Adding a component

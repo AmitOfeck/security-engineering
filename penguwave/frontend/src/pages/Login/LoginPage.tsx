@@ -1,6 +1,7 @@
 import { Navigate, useLocation } from "react-router-dom";
 import { GENERIC_MESSAGE, SESSION_ENDED_MESSAGE } from "@/lib/api/errors";
 import { Button } from "@/shared/components/button";
+import { PageHeader } from "@/shared/components/page-header";
 import { TextField } from "@/shared/components/text-field";
 import styles from "./LoginPage.module.css";
 import { returnToFromState, useAuth } from "@/lib/auth";
@@ -15,7 +16,7 @@ const REASON_MESSAGE = {
 } as const;
 
 /** A page, not a dialog (K27): nothing behind it to close or dismiss. */
-export default function LoginPage() {
+const LoginPage = () => {
   const auth = useAuth();
   const location = useLocation();
   const [state, formAction, isPending] = useLogin();
@@ -28,8 +29,12 @@ export default function LoginPage() {
 
   return (
     <main className={styles.page}>
-      <h1 className={styles.title}>Sign in</h1>
-      <p className={styles.lead}>Enter your credentials to access PenguWave</p>
+      <PageHeader
+        className={styles.header}
+        title="Sign in"
+        description="Enter your credentials to access PenguWave"
+        size="md"
+      />
       <form action={formAction}>
         {message && (
           <p role="alert" className={styles.error}>
@@ -59,4 +64,6 @@ export default function LoginPage() {
       </form>
     </main>
   );
-}
+};
+
+export default LoginPage;

@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
+import { PageHeader } from "@/shared/components/page-header";
 import styles from "./NotFound.module.css";
 
-export default function NotFound() {
+const NotFound = () => {
   return (
     <div className={styles.page}>
       <pre className={styles.art}>
@@ -15,7 +16,7 @@ export default function NotFound() {
    \\___)=(___/
 `}
       </pre>
-      <h1 className={styles.code}>404</h1>
+      <PageHeader className={styles.code} title="404" size="display" />
       <p className={styles.lead}>
         This penguin got lost at sea 🐧
       </p>
@@ -27,4 +28,6 @@ export default function NotFound() {
       </Link>
     </div>
   );
-}
+};
+
+export default NotFound;

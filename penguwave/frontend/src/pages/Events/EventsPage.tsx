@@ -2,6 +2,7 @@ import { messageFor } from "@/lib/api/errors";
 import { Button } from "@/shared/components/button";
 import { ErrorState } from "@/shared/components/error-state";
 import { DataTable } from "@/shared/components/data-table";
+import { PageHeader } from "@/shared/components/page-header";
 import { QueryBoundary } from "@/shared/components/query-boundary";
 import { EventFilters } from "@/pages/Events/components/EventFilters";
 import { eventColumns } from "@/pages/Events/components/eventColumns";
@@ -11,7 +12,7 @@ import { useEvents } from "@/pages/Events/hooks/useEvents";
 import { EXPORT_LIMIT, useExportEvents } from "@/pages/Events/hooks/useExportEvents";
 import styles from "./EventsPage.module.css";
 
-export default function EventsPage() {
+const EventsPage = () => {
   const { filters, page, setFilters, setPage, searchText, setSearchText } = useEventFilters();
 
   const events = useEvents(filters, page);
@@ -19,7 +20,7 @@ export default function EventsPage() {
 
   return (
     <div>
-      <h1 className={styles.title}>Security Events</h1>
+      <PageHeader title="Security Events" />
 
       <EventFilters
         filters={filters}
@@ -64,4 +65,6 @@ export default function EventsPage() {
       </div>
     </div>
   );
-}
+};
+
+export default EventsPage;

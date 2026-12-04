@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/shared/components/button";
 import { ConfirmDialog } from "@/shared/components/confirm-dialog";
 import { DataTable } from "@/shared/components/data-table";
+import { PageHeader } from "@/shared/components/page-header";
 import { QueryBoundary } from "@/shared/components/query-boundary";
 import { useAuth } from "@/lib/auth";
 import { AddUserForm } from "@/pages/Users/components/AddUserForm";
@@ -9,10 +10,9 @@ import { buildUserColumns } from "@/pages/Users/components/userColumns";
 import { useConfirmUserAction } from "@/pages/Users/hooks/useConfirmUserAction";
 import { useUserMutations } from "@/pages/Users/hooks/useUserMutations";
 import { useUsers } from "@/pages/Users/hooks/useUsers";
-import styles from "./UsersPage.module.css";
 
 /** User management for holders of users:manage; the route checks the permission (K3). */
-export default function UsersPage() {
+const UsersPage = () => {
   const auth = useAuth();
   const users = useUsers();
   const { changeRole, changeStatus, remove } = useUserMutations();
@@ -31,12 +31,14 @@ export default function UsersPage() {
 
   return (
     <div>
-      <div className={styles.header}>
-        <h1 className={styles.title}>User Management</h1>
-        <Button variant="primary" onClick={() => setShowForm(!showForm)}>
-          {showForm ? "Cancel" : "Add User"}
-        </Button>
-      </div>
+      <PageHeader
+        title="User Management"
+        actions={
+          <Button variant="primary" onClick={() => setShowForm(!showForm)}>
+            {showForm ? "Cancel" : "Add User"}
+          </Button>
+        }
+      />
 
       {showForm && <AddUserForm onCreated={() => setShowForm(false)} />}
 
@@ -56,4 +58,6 @@ export default function UsersPage() {
       <ConfirmDialog {...confirm.dialog} />
     </div>
   );
-}
+};
+
+export default UsersPage;

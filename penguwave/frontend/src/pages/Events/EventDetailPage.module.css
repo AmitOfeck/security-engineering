@@ -4,36 +4,6 @@
   border: 1px solid var(--color-border);
 }
 
-.title {
-  font-size: var(--font-size-xl);
-  margin-bottom: var(--space-3);
-}
-
-.fields {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: var(--space-2) var(--space-4);
-  line-height: var(--line-height);
-}
-
-.fields dt {
-  font-weight: var(--font-weight-semibold);
-}
-
-.description {
-  white-space: pre-wrap;
-}
-
-.tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.tags a {
-  color: var(--color-primary);
-}
-
 .rawTitle {
   font-size: var(--font-size-md);
   margin-top: var(--space-4);

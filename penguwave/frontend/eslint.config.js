@@ -85,9 +85,9 @@ export default defineConfig([
     rules: { 'no-restricted-imports': ['error', { patterns: sharedComponentPatterns }] },
   },
   {
-    // Tables come from DataTable with column definitions (D-123) and selects
-    // from Select with options (D-124); only the shared components write
-    // table or option markup.
+    // Tables come from DataTable (D-123), selects from Select (D-124), detail
+    // lists from DetailList (D-126) and page titles from PageHeader (D-127);
+    // only the shared components write that markup.
     files: ['src/**/*.tsx'],
     ignores: ['src/shared/components/**'],
     rules: {
@@ -96,6 +96,14 @@ export default defineConfig([
         {
           selector: 'JSXOpeningElement[name.name=/^(table|thead|tbody|tr|th|td)$/]',
           message: 'Use DataTable with a columns file instead of table markup (D-123).',
+        },
+        {
+          selector: 'JSXOpeningElement[name.name=/^(dl|dt|dd)$/]',
+          message: 'Use DetailList with a fields file instead of description-list markup (D-126).',
+        },
+        {
+          selector: 'JSXOpeningElement[name.name="h1"]',
+          message: 'Render the page title through PageHeader (D-127).',
         },
         {
           selector: 'JSXOpeningElement[name.name="option"]',
