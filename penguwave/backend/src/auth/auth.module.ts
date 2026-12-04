@@ -5,7 +5,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import type { Environment } from '../config/environment.js';
-import { User } from '../users/user.entity.js';
+import { UsersModule } from '../users/users.module.js';
 import {
   ACCESS_TOKEN_TTL_SECONDS,
   ACCESS_TOKEN_TYPE,
@@ -21,7 +21,8 @@ import { RefreshTokenService } from './services/refresh-token.service.js';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([RefreshToken, User]),
+    UsersModule,
+    TypeOrmModule.forFeature([RefreshToken]),
     // In-memory counters: one instance only. A shared store (e.g. Redis)
     // is needed with several instances (D-63, README).
     ThrottlerModule.forRoot({

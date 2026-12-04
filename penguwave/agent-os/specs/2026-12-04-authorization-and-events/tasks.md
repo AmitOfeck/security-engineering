@@ -17,12 +17,12 @@ Commits follow the task groups (D-59): at least one commit per group, and a secu
   Verify: build, lint, unit and e2e tests pass with no test changed except import lines; `git diff -M --stat` shows renames; `git diff -M` shows only import lines.
   Commit (alone): `refactor: group auth files into subfolders by kind`.
 
-- [ ] **T2: `UsersModule` and `UsersService` (D-72)**
+- [x] **T2: `UsersModule` and `UsersService` (D-72)**
   `UsersModule` registers `User` and `RolePermission` and exports only `UsersService` (`findById`, `findByEmail`). `AuthModule` imports it and registers only `RefreshToken`; `AuthGuard` and `AuthService` use the service. `RefreshToken` drops its `@ManyToOne` relation to `User` (the foreign key stays in the migration).
   ACs: AC-1 (module part), AC-4.
   Verify: every spec 1 and 2 test passes unchanged, including spec 1 AC-12 (user delete cascades to tokens) and the "no pending migration" check, on SQLite and Postgres.
 
-- [ ] **T3: Boundary tests (D-81)**
+- [x] **T3: Boundary tests (D-81)**
   `src/architecture.spec.ts`: no `index.ts` under `src/`; no value import of `users/user.entity.js` or `users/role-permission.entity.js` outside `src/users/`, `src/seed/`, `src/database/` (`import type` allowed).
   ACs: AC-1, AC-2.
   Verify: unit tests pass; temporarily adding `src/events/index.ts`, or a value import of `User` in `src/auth/`, makes them fail (checked by hand, reverted).

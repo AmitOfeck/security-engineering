@@ -6,11 +6,9 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService, TokenExpiredError } from '@nestjs/jwt';
-import { InjectRepository } from '@nestjs/typeorm';
 import type { Request } from 'express';
-import type { Repository } from 'typeorm';
 import { SecurityLogService } from '../../common/security-log.service.js';
-import { User } from '../../users/user.entity.js';
+import { UsersService } from '../../users/users.service.js';
 import { ACCESS_TOKEN_TYPE } from '../auth.constants.js';
 import {
   type AuthenticatedRequest,
@@ -42,7 +40,7 @@ export class AuthGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly jwt: JwtService,
-    @InjectRepository(User) private readonly users: Repository<User>,
+    private readonly users: UsersService,
     private readonly refreshTokens: RefreshTokenService,
     private readonly securityLog: SecurityLogService,
   ) {}
@@ -57,7 +55,7 @@ export class AuthGuard implements CanActivate {
     }
     const request = context.switchToHttp().getRequest<Request>();
     const claims = await this.verify(request);
-    const user = await this.users.findOneBy({ id: claims.sub });
+    const user = await this.users.findById(claims.sub);
     if (
       !user ||
       user.status !== 'active' ||
