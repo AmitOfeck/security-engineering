@@ -4,7 +4,7 @@ import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import type { DataSourceOptions } from 'typeorm';
-import { RefreshToken } from '../auth/refresh-token.entity.js';
+import { RefreshToken } from '../auth/entities/refresh-token.entity.js';
 import type { Environment } from '../config/environment.js';
 import { EventTag } from '../events/event-tag.entity.js';
 import { SecurityEvent } from '../events/event.entity.js';

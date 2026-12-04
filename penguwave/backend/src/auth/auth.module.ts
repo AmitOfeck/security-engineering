@@ -12,12 +12,12 @@ import {
   JWT_AUDIENCE,
   JWT_ISSUER,
 } from './auth.constants.js';
-import { AUTH_THROTTLERS } from './auth-throttler.guard.js';
-import { AuthController } from './auth.controller.js';
-import { AuthGuard } from './auth.guard.js';
-import { AuthService } from './auth.service.js';
-import { RefreshToken } from './refresh-token.entity.js';
-import { RefreshTokenService } from './refresh-token.service.js';
+import { AUTH_THROTTLERS } from './guards/auth-throttler.guard.js';
+import { AuthController } from './controllers/auth.controller.js';
+import { AuthGuard } from './guards/auth.guard.js';
+import { AuthService } from './services/auth.service.js';
+import { RefreshToken } from './entities/refresh-token.entity.js';
+import { RefreshTokenService } from './services/refresh-token.service.js';
 
 @Module({
   imports: [

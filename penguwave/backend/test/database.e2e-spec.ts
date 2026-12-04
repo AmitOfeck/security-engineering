@@ -1,6 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { DataSource } from 'typeorm';
-import { RefreshToken } from '../src/auth/refresh-token.entity.js';
+import { RefreshToken } from '../src/auth/entities/refresh-token.entity.js';
 import { EventTag } from '../src/events/event-tag.entity.js';
 import { SecurityEvent } from '../src/events/event.entity.js';
 import { User } from '../src/users/user.entity.js';

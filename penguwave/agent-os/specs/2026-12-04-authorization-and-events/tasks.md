@@ -4,14 +4,14 @@ Commits follow the task groups (D-59): at least one commit per group, and a secu
 
 ## Group 0 — Documents
 
-- [ ] **T0: Shape, spec, decisions and standards**
+- [x] **T0: Shape, spec, decisions and standards**
   Already written: `shape.md`, `spec.md`, this file, D-77 to D-88, amendment notes on D-1, D-6, D-11, D-21, D-63 and D-72, Key decisions rows (D-77, D-79, D-84), `security.md` (Authorization), `backend.md` (Structure, Input, Access control, Database), `testing.md` (Authorization tests), `api-spec.md`, `roadmap.md`, `docs/threat-model.md`.
   Verify: links in the Key decisions table resolve to their headings; `git diff` touches only documents.
   Commits: `docs: add standards for authorization, module structure and query input`, then `docs: shape and specify authorization and the events API (D-77 to D-88)`.
 
 ## Group A — Structure (D-72 to D-74, D-81)
 
-- [ ] **T1: Move `auth/` into subfolders (D-73)**
+- [x] **T1: Move `auth/` into subfolders (D-73)**
   `git mv` the 13 files into `controllers/`, `services/`, `guards/`, `decorators/`, `dto/`, `entities/` as listed in the spec; `auth.module.ts` and `auth.constants.ts` stay at the root. Only import paths change, in `src/` and `test/`.
   ACs: AC-3.
   Verify: build, lint, unit and e2e tests pass with no test changed except import lines; `git diff -M --stat` shows renames; `git diff -M` shows only import lines.

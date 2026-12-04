@@ -9,11 +9,14 @@ import { JwtService, TokenExpiredError } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import type { Request } from 'express';
 import type { Repository } from 'typeorm';
-import { SecurityLogService } from '../common/security-log.service.js';
-import { User } from '../users/user.entity.js';
-import { ACCESS_TOKEN_TYPE } from './auth.constants.js';
-import { type AuthenticatedRequest, IS_PUBLIC } from './auth.decorators.js';
-import { RefreshTokenService } from './refresh-token.service.js';
+import { SecurityLogService } from '../../common/security-log.service.js';
+import { User } from '../../users/user.entity.js';
+import { ACCESS_TOKEN_TYPE } from '../auth.constants.js';
+import {
+  type AuthenticatedRequest,
+  IS_PUBLIC,
+} from '../decorators/auth.decorators.js';
+import { RefreshTokenService } from '../services/refresh-token.service.js';
 
 /** Every failure gives the same answer, so a client cannot tell which check failed. */
 const unauthenticated = () =>

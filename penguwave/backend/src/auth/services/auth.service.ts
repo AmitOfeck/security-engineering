@@ -2,8 +2,8 @@ import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import type { Repository } from 'typeorm';
-import { SecurityLogService } from '../common/security-log.service.js';
-import { User } from '../users/user.entity.js';
+import { SecurityLogService } from '../../common/security-log.service.js';
+import { User } from '../../users/user.entity.js';
 import { createDummyHash, verifyPassword } from './password.js';
 import {
   type IssuedRefreshToken,

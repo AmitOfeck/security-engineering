@@ -10,7 +10,7 @@ import {
   type ThrottlerStorage,
 } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
-import { SecurityLogService } from '../common/security-log.service.js';
+import { SecurityLogService } from '../../common/security-log.service.js';
 
 const MINUTE = 60_000;
 
