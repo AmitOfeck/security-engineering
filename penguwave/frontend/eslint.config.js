@@ -5,6 +5,26 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
+// Feature folders never import each other; shared code lives in api/, auth/,
+// components/ui/ or lib/ (D-111).
+const features = ['events', 'users']
+const featureBoundaries = features.map((feature) => ({
+  files: [`src/features/${feature}/**/*.{ts,tsx}`],
+  rules: {
+    'no-restricted-imports': [
+      'error',
+      {
+        patterns: features
+          .filter((other) => other !== feature)
+          .map((other) => ({
+            group: [`**/features/${other}/**`, `../${other}/**`],
+            message: 'A feature never imports another feature (D-111). Move shared code to src/lib, src/api or src/components/ui.',
+          })),
+      },
+    ],
+  },
+}))
+
 export default defineConfig([
   globalIgnores(['dist']),
   {
@@ -24,4 +44,5 @@ export default defineConfig([
       'no-console': 'error',
     },
   },
+  ...featureBoundaries,
 ])
