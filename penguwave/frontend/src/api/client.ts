@@ -1,48 +1,79 @@
+import { ApiError, parseRetryAfter } from "./errors";
+
 // Same origin: Vite proxies /api to the backend in development (D-10)
 const API_BASE = "/api";
 
+export interface RequestOptions {
+  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  body?: unknown;
+}
+
+/**
+ * The only function that calls `fetch` (frontend.md, D-111). It checks every
+ * status: a non-2xx response or a network failure becomes an ApiError (K11).
+ */
+export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const { method = "GET", body } = options;
+  const headers: Record<string, string> = {};
+  if (body !== undefined) {
+    headers["Content-Type"] = "application/json";
+  }
+  const token = localStorage.getItem("token");
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0);
+  }
+
+  if (!res.ok) {
+    throw new ApiError(res.status, await errorMessageOf(res), parseRetryAfter(res.headers.get("Retry-After")));
+  }
+  return (await res.json()) as T;
+}
+
+/** The API's `{ "error": string }`, or nothing when the body is something else. */
+async function errorMessageOf(res: Response): Promise<string | undefined> {
+  try {
+    const data: unknown = await res.json();
+    if (typeof data === "object" && data !== null && "error" in data && typeof data.error === "string") {
+      return data.error;
+    }
+  } catch {
+    // Not JSON (for example a proxy's HTML error page): show the generic message.
+  }
+  return undefined;
+}
+
 export async function login(email: string, password: string) {
-  const res = await fetch(`${API_BASE}/auth/login`, {
+  const data = await request<{ token: string }>("/auth/login", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
+    body: { email, password },
   });
-  const data = await res.json();
   localStorage.setItem("token", data.token);
   return data;
 }
 
-export async function getEvents() {
-  const token = localStorage.getItem("token");
-  const res = await fetch(`${API_BASE}/events`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  return res.json();
+export function getEvents() {
+  return request("/events");
 }
 
-export async function getUsers() {
-  const token = localStorage.getItem("token");
-  const res = await fetch(`${API_BASE}/users`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  return res.json();
+export function getUsers() {
+  return request("/users");
 }
 
-export async function createUser(user: { email: string; password: string; role: string }) {
-  const token = localStorage.getItem("token");
-  const res = await fetch(`${API_BASE}/users`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify(user),
-  });
-  return res.json();
+export function createUser(user: { email: string; password: string; role: string }) {
+  return request("/users", { method: "POST", body: user });
 }
 
-export async function deleteUser(id: string) {
-  const token = localStorage.getItem("token");
-  const res = await fetch(`${API_BASE}/users/${encodeURIComponent(id)}`, {
-    method: "DELETE",
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  return res.json();
+export function deleteUser(id: string) {
+  return request(`/users/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
