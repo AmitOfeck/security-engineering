@@ -1,6 +1,6 @@
 # Research: which signals to check
 
-Evidence behind decisions D-1, D-2 and D-3 in `../decisions.md`.
+Evidence behind decisions D-1, D-2 and D-3 in `../decisions.md`. For a plain-language walkthrough of how each check works physically, see `../../../docs/how-detection-works.md`.
 
 ## How this research was done
 1. The agent proposed a signal list from general knowledge, without searching.
