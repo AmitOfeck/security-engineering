@@ -1,10 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 
-interface NavbarProps {
-  onLoginClick: () => void;
-}
-
-export default function Navbar({ onLoginClick }: NavbarProps) {
+export default function Navbar() {
   const location = useLocation();
 
   return (
@@ -27,9 +23,9 @@ export default function Navbar({ onLoginClick }: NavbarProps) {
         >
           Users
         </Link>
-        <button onClick={onLoginClick} className="navbar-login-btn">
+        <Link to="/login" className="navbar-login-btn">
           Login
-        </button>
+        </Link>
       </div>
     </nav>
   );
