@@ -77,7 +77,7 @@ Commits: T6 to T8 (`feat: serve events through one ownership scope`); T9 (`feat:
 
 ## Group E — Verification and report
 
-- [ ] **T11: Full check and report**
+- [x] **T11: Full check and report**
   Run every command including `npm run test:e2e:postgres`, `npm audit` and `npm audit --omit=dev`. Mutation checks by hand, then reverted: remove the scope condition (e2e must fail), remove the marker check in `PermissionsGuard` (AC-6 must fail), remove the wildcard escaping (AC-21 must fail). Check every AC with its evidence. Write `report.md`: results, deviations, decisions and standards changed, documentation gaps, notes for spec 4 (`users:manage`, `UsersService`), notes for spec 5b (filters, both response shapes, 404 handling, tags, nav links by permission), and what the README's "How authorization is enforced" section needs (A-5.3, A-7.3).
   ACs: AC-36, AC-38 (confirmed across the suite), AC-40, AC-41.
   Verify: all commands exit 0 and their output is quoted in the report; `git status` shows no `.env`, database or `dist/` file.

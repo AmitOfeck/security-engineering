@@ -24,7 +24,7 @@ How backend code in `backend/` is written. Complements `security.md` (what must 
 - Every variable is listed in `backend/.env.example` with a placeholder and a one-line comment. Each spec adds its own variables.
 
 ## Input
-- Global `ValidationPipe` with `whitelist`, `forbidNonWhitelisted` and `transform`. Every body, query and route parameter is a DTO or a validated parameter.
+- Global `ValidationPipe` with `whitelist`, `forbidNonWhitelisted` and `transform`. Every body, query and route parameter is a DTO or a validated parameter. A `__proto__` key is refused explicitly (in JSON while parsing, in queries by the pipe), because the DTO transformation drops it before `forbidNonWhitelisted` can see it.
 - Every string has a maximum length; every enum is an explicit list; numbers have bounds.
 - Query parameters form a closed list. Each value is exactly one non-empty string: a repeated parameter (which Express turns into an array) or an empty value is rejected, never guessed at. Numbers are matched against a strict pattern (`^[1-9][0-9]*$`) before conversion, because `Number('')` is `0` (D-86).
 - JSON body size is limited globally in `main.ts`.
@@ -42,7 +42,7 @@ How backend code in `backend/` is written. Complements `security.md` (what must 
 ## Access control
 - Authentication is enforced by one global guard (`APP_GUARD`) on every route. A route is public only with the `@Public()` decorator. An e2e test lists the public routes and fails when a new one appears.
 - The guard verifies the token, loads the user, and rejects a missing, disabled or deleted user with 401 `Authentication required`. Controllers read the current user with `@CurrentUser()`, which holds the user loaded from the database, never the token payload.
-- Rate limiting uses `@nestjs/throttler` on the authentication routes. All limits are configured in one place.
+- Rate limiting uses `@nestjs/throttler`: per address and email on the authentication routes (D-63), per user on the events routes (D-80). All named limits are registered in one place, and each throttler guard applies only its own limits, so a route never needs a skip decorator to avoid another guard's limits.
 - Express `trust proxy` comes from configuration and is never `true`. Client IPs for rate limiting and logs are read from `req.ip`.
 - Authorization checks permissions, never role names (D-6). A second global guard, `PermissionsGuard`, runs after the authentication guard and enforces `@RequirePermissions(...)` (any of the listed) or `@Authenticated()` on every non-public route; an undeclared route is refused (D-77). Rules in `security.md`, "Authorization".
 - The guard attaches a plain user object (`id`, `email`, `role`, `status`, `permissions`) to the request, never the entity (D-83).
