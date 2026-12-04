@@ -22,3 +22,33 @@ describe("source rules (frontend.md)", () => {
     expect(sources.length).toBeGreaterThan(40);
   });
 });
+
+// Every file under src, tests included (paths only).
+const allPaths = Object.keys(import.meta.glob("/src/**/*.{ts,tsx}"));
+
+// The shared wire types, read as text to learn the names they declare.
+const sharedTypes = Object.values(
+  import.meta.glob("@shared/types/*.ts", { query: "?raw", import: "default", eager: true }),
+).map(String);
+const sharedNames = sharedTypes.flatMap((text) =>
+  [...text.matchAll(/^export (?:const|interface|type|function) (\w+)/gm)].map((match) => match[1]),
+);
+
+describe("layout rules (D-118, D-121)", () => {
+  it("tests end in .spec and sit in a tests/ folder (D-118)", () => {
+    const misplaced = allPaths.filter(
+      (path) => /\.test\.tsx?$/.test(path) || (/\.spec\.tsx?$/.test(path) && !path.includes("/tests/")),
+    );
+    expect(misplaced).toEqual([]);
+  });
+
+  it("the check sees the shared types", () => {
+    expect(sharedNames).toEqual(expect.arrayContaining(["SecurityEvent", "User", "ROLES", "isRole"]));
+  });
+
+  it("no source file declares again a type, list or guard from @shared/types (D-121)", () => {
+    const declaration = new RegExp(`^\\s*(?:export\\s+)?(?:interface|type|const|function) (?:${sharedNames.join("|")})\\b`, "m");
+    const offenders = sources.filter(([, text]) => declaration.test(String(text))).map(([path]) => path);
+    expect(offenders).toEqual([]);
+  });
+});

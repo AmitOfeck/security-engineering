@@ -9,6 +9,17 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 // (D-111, D-117).
 const fetchMessage = 'Call the API through src/lib/api (D-111); only src/lib/api/client.ts calls fetch.'
 
+// Import rules that hold everywhere (D-119, D-120). Repeated in every override
+// below, because a later no-restricted-imports entry replaces an earlier one.
+const importPatterns = [
+  { group: ['../../*'], message: 'Import through @/ instead of climbing folders (D-119).' },
+  {
+    group: ['@/shared/components/*/*'],
+    message: 'Import a shared component from its folder, e.g. @/shared/components/button (D-120).',
+  },
+  { group: ['@/lib/auth/*'], message: 'Import auth from @/lib/auth (D-120).' },
+]
+
 const pages = ['Events', 'Users', 'Login']
 const pageBoundaries = pages.map((page) => ({
   files: [`src/pages/${page}/**/*.{ts,tsx}`],
@@ -16,12 +27,15 @@ const pageBoundaries = pages.map((page) => ({
     'no-restricted-imports': [
       'error',
       {
-        patterns: pages
-          .filter((other) => other !== page)
-          .map((other) => ({
-            group: [`@/pages/${other}/**`, `**/pages/${other}/**`, `../${other}/**`, `../../${other}/**`],
-            message: 'A page folder never imports another page folder (D-111). Move shared code to src/lib or src/shared.',
-          })),
+        patterns: [
+          ...importPatterns,
+          ...pages
+            .filter((other) => other !== page)
+            .map((other) => ({
+              group: [`@/pages/${other}/**`, `**/pages/${other}/**`, `../${other}/**`],
+              message: 'A page folder never imports another page folder (D-111). Move shared code to src/lib or src/shared.',
+            })),
+        ],
       },
     ],
   },
@@ -42,6 +56,7 @@ export default defineConfig([
       globals: globals.browser,
     },
     rules: {
+      'no-restricted-imports': ['error', { patterns: importPatterns }],
       // frontend.md: no console output in committed code; it once leaked passwords (K8)
       'no-console': 'error',
       // Every request goes through src/api/client.ts, which adds the token,
@@ -56,6 +71,20 @@ export default defineConfig([
     },
   },
   ...pageBoundaries,
+      ],
+    },
+  },
+  {
+    // The client reads the token directly: going through the auth barrel would
+    // be an import cycle, because lib/auth/authApi imports the client (D-120).
+    files: ['src/lib/api/client.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: importPatterns.filter((p) => !p.group.includes('@/lib/auth/*')) },
+      ],
+    },
+  },
   {
     // The client itself, and the test helper that replaces fetch.
     files: ['src/lib/api/client.ts', 'src/test/**'],
