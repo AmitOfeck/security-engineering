@@ -5,13 +5,16 @@ import { render } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { queryClient } from "../app/queryClient";
 import { AuthProvider } from "../auth/AuthProvider";
+import { ToastProvider } from "../components/ui/Toast";
 
-/** Renders with the real query client, auth provider and an in-memory router. */
+/** Renders with the real query client, auth provider, toasts and an in-memory router. */
 export function renderWithProviders(ui: ReactNode, entry: { pathname: string; search?: string; state?: unknown }) {
   return render(
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <MemoryRouter initialEntries={[entry]}>{ui}</MemoryRouter>
+        <MemoryRouter initialEntries={[entry]}>
+          <ToastProvider>{ui}</ToastProvider>
+        </MemoryRouter>
       </AuthProvider>
     </QueryClientProvider>,
   );

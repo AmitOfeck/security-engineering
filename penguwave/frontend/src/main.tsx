@@ -6,6 +6,7 @@ import { queryClient } from "./app/queryClient";
 import { AuthProvider } from "./auth/AuthProvider";
 import { startSession } from "./auth/session";
 import App from "./app/App.tsx";
+import { ToastProvider } from "./components/ui/Toast";
 import "./styles/tokens.css";
 import "./App.css";
 
@@ -17,7 +18,9 @@ createRoot(document.getElementById("root")!).render(
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <BrowserRouter>
-          <App />
+          <ToastProvider>
+            <App />
+          </ToastProvider>
         </BrowserRouter>
       </AuthProvider>
     </QueryClientProvider>

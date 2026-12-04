@@ -13,6 +13,7 @@ Tests sit next to each component (`*.test.tsx`) and cover the variants, the acce
 | `Table` | `caption` (required); `hideCaption`; `density`: `normal`, `compact`; `<thead>`/`<tbody>` children | caption shown, `normal` |
 | `EmptyState` | none (renders `<p role="status">`) | — |
 | `LoadingState` | none (renders `<p role="status">`) | text `Loading…` |
+| `ToastProvider`, `useToast` | `showToast({ tone: "success" \| "error", text })`; success is `role="status"`, error `role="alert"`; closes after 5 s or with Dismiss | — |
 | `ErrorState` | `message` (required, text); `onRetry` shows a Retry button (renders `role="alert"`) | no Retry button |
 
 For `TextField` and `Select`, `className` styles the wrapper (label and field); every other prop goes to the `<input>` or `<select>`.
@@ -39,6 +40,9 @@ For `TextField` and `Select`, `className` styles the wrapper (label and field); 
 <EmptyState>No users.</EmptyState>
 
 <LoadingState />
+
+const showToast = useToast(); // inside <ToastProvider>
+showToast({ tone: "success", text: "User created" });
 
 <ErrorState message={messageFor(error)} onRetry={() => refetch()} />
 ```
