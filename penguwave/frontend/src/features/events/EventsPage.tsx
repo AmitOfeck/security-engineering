@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { messageFor } from "../../api/errors";
-import type { EventFilters } from "../../api/events";
 import { isSeverity, type SecurityEvent } from "../../api/types";
 import { Button } from "../../components/ui/Button";
 import { TextField } from "../../components/ui/TextField";
@@ -10,6 +9,8 @@ import { Table } from "../../components/ui/Table";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
+import { SEARCH_MAX } from "./eventQuery";
+import { useEventFilters } from "./useEventFilters";
 import { useEvents } from "./useEvents";
 import styles from "./EventsPage.module.css";
 
@@ -20,15 +21,10 @@ const severityTone: Record<SecurityEvent["severity"], BadgeTone> = {
 };
 
 export default function EventsPage() {
-  const [search, setSearch] = useState("");
-  const [severityFilter, setSeverityFilter] = useState("ALL");
+  const { filters, page, setFilters, searchText, setSearchText } = useEventFilters();
   const [selectedEvent, setSelectedEvent] = useState<SecurityEvent | null>(null);
 
-  const filters: EventFilters = {
-    search: search || undefined,
-    severity: isSeverity(severityFilter) ? severityFilter : undefined,
-  };
-  const events = useEvents(filters, 1);
+  const events = useEvents(filters, page);
   const items = events.data?.items ?? [];
 
   return (
@@ -41,15 +37,16 @@ export default function EventsPage() {
           hideLabel
           type="search"
           placeholder="Search events..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          maxLength={SEARCH_MAX}
+          value={searchText}
+          onChange={(e) => setSearchText(e.target.value)}
           className={styles.search}
         />
         <Select
           label="Severity"
           hideLabel
-          value={severityFilter}
-          onChange={(e) => setSeverityFilter(e.target.value)}
+          value={filters.severity ?? "ALL"}
+          onChange={(e) => setFilters({ severity: isSeverity(e.target.value) ? e.target.value : undefined })}
           className={styles.severity}
         >
           <option value="ALL">All Severities</option>
@@ -59,9 +56,18 @@ export default function EventsPage() {
         </Select>
       </div>
 
-      {search && events.data && (
+      {filters.tag && (
+        <p className={styles.activeTag}>
+          Tag: <Badge>{filters.tag}</Badge>
+          <Button size="sm" onClick={() => setFilters({ tag: undefined })}>
+            Clear tag
+          </Button>
+        </p>
+      )}
+
+      {filters.search && events.data && (
         <p>
-          Showing results for: <strong>{search}</strong> ({events.data.total} events)
+          Showing results for: <strong>{filters.search}</strong> ({events.data.total} events)
         </p>
       )}
 

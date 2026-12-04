@@ -31,3 +31,10 @@
   justify-content: space-between;
   align-items: center;
 }
+
+.activeTag {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}

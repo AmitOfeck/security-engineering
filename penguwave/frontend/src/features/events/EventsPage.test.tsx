@@ -3,14 +3,29 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { eventPage, makeEvent } from "../../test/events";
 import { installFetchMock, json } from "../../test/fetchMock";
-import { renderWithProviders } from "../../test/renderApp";
+import { CurrentLocation, renderWithProviders } from "../../test/renderApp";
+import { useNavigate } from "react-router-dom";
 import EventsPage from "./EventsPage";
 
 const payload = '<img src=x onerror="alert(1)">';
 
-function renderEvents() {
-  return renderWithProviders(<EventsPage />, { pathname: "/events" });
+function BackButton() {
+  const navigate = useNavigate();
+  return <button onClick={() => navigate(-1)}>Back</button>;
 }
+
+function renderEvents(search = "") {
+  return renderWithProviders(
+    <>
+      <EventsPage />
+      <CurrentLocation />
+      <BackButton />
+    </>,
+    { pathname: "/events", search },
+  );
+}
+
+const location = () => screen.getByTestId("location").textContent;
 
 function serve(body: unknown, status = 200, headers: Record<string, string> = {}) {
   return installFetchMock().on("GET", "/api/events", json(status, body, headers));
@@ -129,5 +144,65 @@ describe("EventsPage", () => {
     click.mockRestore();
     Object.assign(URL, original);
     vi.useRealTimers();
+  });
+});
+
+describe("EventsPage filters in the URL (D-54)", () => {
+  it("AC-26: filters from the URL are sent to the API and shown in the controls", async () => {
+    const api = serve(eventPage([makeEvent()], 45, 2));
+    renderEvents("?severity=HIGH&search=phish&tag=malware&page=2");
+    await screen.findByText("Hostile event");
+
+    expect(api.requests[0].url).toBe("/api/events?severity=HIGH&search=phish&tag=malware&page=2&pageSize=20");
+    expect(screen.getByRole("combobox", { name: "Severity" })).toHaveValue("HIGH");
+    expect(screen.getByRole("searchbox", { name: "Search events" })).toHaveValue("phish");
+    expect(screen.getByText("Tag:")).toHaveTextContent("Tag: malware");
+  });
+
+  it("AC-26: changing a filter resets the page, an empty filter is not sent, and Back restores the previous filters", async () => {
+    const api = serve(eventPage([makeEvent()], 45, 2));
+    renderEvents("?tag=malware&page=2");
+    await screen.findByText("Hostile event");
+    const user = userEvent.setup();
+
+    await user.selectOptions(screen.getByRole("combobox", { name: "Severity" }), "LOW");
+    expect(location()).toBe("/events?severity=LOW&tag=malware");
+    await vi.waitFor(() => expect(api.requests.at(-1)?.url).toBe("/api/events?severity=LOW&tag=malware&page=1&pageSize=20"));
+
+    await user.click(screen.getByRole("button", { name: "Clear tag" }));
+    expect(location()).toBe("/events?severity=LOW");
+    await vi.waitFor(() => expect(api.requests.at(-1)?.url).toBe("/api/events?severity=LOW&page=1&pageSize=20"));
+
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(location()).toBe("/events?severity=LOW&tag=malware");
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(location()).toBe("/events?tag=malware&page=2");
+    expect(screen.getByRole("combobox", { name: "Severity" })).toHaveValue("ALL");
+  });
+
+  it("AC-27: invalid values are dropped from the request and the URL", async () => {
+    const api = serve(eventPage([]));
+    renderEvents(`?severity=foo&page=10001&tag=Bad!&search=${"x".repeat(300)}`);
+
+    await vi.waitFor(() => expect(location()).toBe(`/events?search=${"x".repeat(200)}`));
+    expect(api.requests.every((r) => !r.query.has("severity") && !r.query.has("tag") && r.query.get("page") === "1")).toBe(true);
+    expect(api.requests.every((r) => r.query.get("search")?.length === 200)).toBe(true);
+  });
+
+  it("AC-28: typing a search sends one request after the pause and replaces the history entry", async () => {
+    const api = serve(eventPage([makeEvent()], 1));
+    renderEvents("?severity=HIGH");
+    await screen.findByText("Hostile event");
+    const user = userEvent.setup();
+
+    await user.type(screen.getByRole("searchbox", { name: "Search events" }), "phish");
+    expect(await screen.findByText(/Showing results for:/)).toHaveTextContent("Showing results for: phish (1 events)");
+
+    const searches = api.requests.filter((r) => r.query.has("search"));
+    expect(searches.map((r) => r.query.get("search"))).toEqual(["phish"]);
+    expect(location()).toBe("/events?severity=HIGH&search=phish");
+    // replace: Back leaves the page's first entry instead of undoing the search.
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(location()).toBe("/events?severity=HIGH&search=phish");
   });
 });
