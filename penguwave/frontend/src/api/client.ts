@@ -57,19 +57,3 @@ async function errorMessageOf(res: Response): Promise<string | undefined> {
   }
   return undefined;
 }
-
-export function getEvents() {
-  return request("/events");
-}
-
-export function getUsers() {
-  return request("/users");
-}
-
-export function createUser(user: { email: string; password: string; role: string }) {
-  return request("/users", { method: "POST", body: user });
-}
-
-export function deleteUser(id: string) {
-  return request(`/users/${encodeURIComponent(id)}`, { method: "DELETE" });
-}

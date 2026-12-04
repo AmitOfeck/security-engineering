@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { clearAccessToken, getAccessToken } from "../auth/token";
 import { installFetchMock, json } from "../test/fetchMock";
 import { login } from "./auth";
-import { getUsers } from "./client";
+import { getUsers } from "./users";
 
 afterEach(() => {
   clearAccessToken();

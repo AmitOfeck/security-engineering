@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { User } from "../../api/types";
+import { isRole, type Role, type User } from "../../api/types";
 import { Button } from "../../components/ui/Button";
 import { TextField } from "../../components/ui/TextField";
 import { Select } from "../../components/ui/Select";
@@ -21,7 +21,7 @@ export default function UsersPage() {
   const [showForm, setShowForm] = useState(false);
   const [newEmail, setNewEmail] = useState("");
   const [newPassword, setNewPassword] = useState("");
-  const [newRole, setNewRole] = useState("analyst");
+  const [newRole, setNewRole] = useState<Role>("analyst");
 
   const handleAddUser = (e: React.FormEvent) => {
     e.preventDefault();
@@ -81,7 +81,7 @@ export default function UsersPage() {
               />
             </div>
             <div className={styles.formRow}>
-              <Select label="Role" value={newRole} onChange={(e) => setNewRole(e.target.value)}>
+              <Select label="Role" value={newRole} onChange={(e) => isRole(e.target.value) && setNewRole(e.target.value)}>
                 <option value="admin">Admin</option>
                 <option value="analyst">Analyst</option>
                 <option value="viewer">Viewer</option>
