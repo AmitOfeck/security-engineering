@@ -10,7 +10,7 @@ import {
   MaxLength,
   ValidateIf,
 } from 'class-validator';
-import { SEVERITIES, type Severity } from '../events/event.entity.js';
+import { SEVERITIES, type Severity } from '../../../shared/types/index.js';
 
 export const UNKNOWN_IP = 'unknown';
 

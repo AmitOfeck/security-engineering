@@ -1,4 +1,4 @@
-import type { Permission } from '../users/permissions.js';
+import type { Permission } from '../../../shared/types/index.js';
 import { eventScope } from './event-scope.js';
 
 const caller = (permissions: string[]) => ({

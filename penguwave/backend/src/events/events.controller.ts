@@ -6,7 +6,10 @@ import {
 import { UserThrottlerGuard } from '../common/user-throttler.guard.js';
 import { RequirePermissions } from '../auth/decorators/permissions.decorators.js';
 import { EventIdParam } from './event-id.param.js';
-import type { EventPage, EventResponse } from './event.response.js';
+import type {
+  EventPage,
+  SecurityEvent as EventResponse,
+} from '../../../shared/types/index.js';
 import { EventsService } from './events.service.js';
 import { ListEventsQuery } from './list-events.query.js';
 

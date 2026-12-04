@@ -1,5 +1,5 @@
 import { IsIn, IsOptional, IsString, Length, Matches } from 'class-validator';
-import { SEVERITIES, type Severity } from './event.entity.js';
+import { SEVERITIES, type Severity } from '../../../shared/types/index.js';
 
 /**
  * Query of `GET /api/events` (D-11, D-86). The list is closed: the global

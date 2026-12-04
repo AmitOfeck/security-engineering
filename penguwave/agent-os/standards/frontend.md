@@ -12,7 +12,7 @@ How code in `frontend/` is written. Complements `security.md` and `tech-stack.md
 - Requests use the relative base path `/api` (D-10). No hard-coded hosts or ports.
 - Every call checks the response status. An error response becomes a thrown error carrying the server's `error` message; a 401 triggers one refresh attempt, then logout (D-3).
 - Values placed in a URL path are encoded with `encodeURIComponent`.
-- Types in `src/types.ts` mirror `agent-os/product/api-spec.md` exactly. A type never has a field the API does not return (no `password`, no event owner id, D-13).
+- The wire types live once, in `penguwave/shared/types/`, imported as `@shared/types` by the frontend and by the backend (D-121). They mirror `agent-os/product/api-spec.md` exactly; narrower shapes are derived with `Pick`, `Omit` or `extends`, never re-listed. No file declares a type, value list or guard that `shared/types` already has. A type never has a field the API does not return (no `password`, no event owner id, D-13).
 
 ## Authentication state
 - The access token lives in memory only, never in `localStorage`, `sessionStorage` or a readable cookie (D-3).

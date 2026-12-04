@@ -1,5 +1,5 @@
 import { Reflector } from '@nestjs/core';
-import type { Permission } from '../../users/permissions.js';
+import type { Permission } from '../../../../shared/types/index.js';
 
 /** Metadata read by `PermissionsGuard`; use the wrappers below on routes. */
 export const RequiredPermissions = Reflector.createDecorator<Permission[]>();

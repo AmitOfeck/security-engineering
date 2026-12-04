@@ -18,7 +18,8 @@ import { UserThrottlerGuard } from '../common/user-throttler.guard.js';
 import { CreateUserDto } from './create-user.dto.js';
 import { UpdateUserDto } from './update-user.dto.js';
 import { UserIdParam } from './user-id.param.js';
-import { toUserResponse, type UserResponse } from './user.response.js';
+import type { MessageResponse, User as UserResponse } from '../../../shared/types/index.js';
+import { toUserResponse } from './user.response.js';
 import { UsersService } from './users.service.js';
 
 /**
@@ -64,7 +65,7 @@ export class UsersController {
     @CurrentUser() actor: AuthenticatedUser,
     @Param() params: UserIdParam,
     @Ip() ip: string,
-  ): Promise<{ message: string }> {
+  ): Promise<MessageResponse> {
     await this.users.remove(actor.id, params.id, ip);
     return { message: 'User deleted' };
   }

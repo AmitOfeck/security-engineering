@@ -1,9 +1,5 @@
 import { Column, Entity, PrimaryColumn } from 'typeorm';
-
-export const ROLES = ['admin', 'analyst', 'viewer'] as const;
-export type Role = (typeof ROLES)[number];
-export const USER_STATUSES = ['active', 'disabled'] as const;
-export type UserStatus = (typeof USER_STATUSES)[number];
+import type { Role, UserStatus } from '../../../shared/types/index.js';
 
 /** Portable types only (D-1): string id, string enums, ISO-8601 timestamps (D-28). */
 @Entity('users')

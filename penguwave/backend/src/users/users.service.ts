@@ -17,9 +17,14 @@ import { isUniqueViolation } from '../database/unique-violation.js';
 import { RefreshTokenService } from '../sessions/refresh-token.service.js';
 import type { CreateUserDto } from './create-user.dto.js';
 import type { UpdateUserDto } from './update-user.dto.js';
-import { isPermission, type Permission } from './permissions.js';
 import { RolePermission } from './role-permission.entity.js';
-import { type Role, User, type UserStatus } from './user.entity.js';
+import {
+  isPermission,
+  type Permission,
+  type Role,
+  type UserStatus,
+} from '../../../shared/types/index.js';
+import { User } from './user.entity.js';
 
 /**
  * The one owner of user data (D-72). Other modules read and, from spec 4,

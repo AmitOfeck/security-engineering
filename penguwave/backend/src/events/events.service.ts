@@ -11,11 +11,11 @@ import { SecurityLogService } from '../common/security-log.service.js';
 import { EventTag } from './event-tag.entity.js';
 import { SecurityEvent } from './event.entity.js';
 import { eventScope } from './event-scope.js';
-import {
-  type EventPage,
-  type EventResponse,
-  toEventResponse,
-} from './event.response.js';
+import type {
+  EventPage,
+  SecurityEvent as EventResponse,
+} from '../../../shared/types/index.js';
+import { toEventResponse } from './event.response.js';
 import type { ListEventsQuery } from './list-events.query.js';
 
 /** Most events in a plain-array response (D-78), equal to the largest page. */
