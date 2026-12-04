@@ -23,7 +23,6 @@ export interface SecurityEvent {
   assetIp: string;
   sourceIp: string;
   tags: string[];
-  userId: string;
 }
 
 /** `GET /api/events` with `page` or `pageSize` (D-11). */
@@ -39,7 +38,6 @@ export interface User {
   email: string;
   role: Role;
   status: UserStatus;
-  password: string;
 }
 
 /** The user in the login and refresh responses. */

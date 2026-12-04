@@ -12,7 +12,6 @@ export function makeEvent(overrides: Partial<SecurityEvent> = {}): SecurityEvent
     assetIp: "10.0.0.1",
     sourceIp: "203.0.113.5",
     tags: ["test"],
-    userId: "usr-001",
     ...overrides,
   };
 }
