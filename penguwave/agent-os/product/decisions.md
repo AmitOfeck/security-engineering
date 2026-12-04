@@ -27,6 +27,9 @@ The architectural choices that shape the system most. Start here; each links to 
 | [D-84](#d-84-the-scope-function-returns-all-own-or-none) | One scope function decides which events a caller may see, and every read (list, count, by id, tags) starts from it inside the SQL query |
 | [D-93](#d-93-disabling-a-user-ends-all-their-sessions-a-role-change-does-not) | Disabling a user ends all their sessions at once and re-enabling brings none back; deleting removes them; a role change keeps the session and applies on the next request |
 | [D-95](#d-95-the-last-admin-rule-is-one-conditional-statement-under-an-in-process-lock) | The last-admin rule is one conditional SQL statement, and these changes run one at a time in the process, so two admins removing each other at once cannot both succeed; one instance only |
+| [D-104](#d-104-get-apiauthme-returns-the-callers-permissions) | The frontend shows links from the permissions `/me` returns, never from role names; display only, the server enforces |
+| [D-105](#d-105-login-is-a-page-the-return-target-is-an-internal-path-from-router-state) | Login is a page, and the return target comes from router state and must be an internal path, so no link can redirect a user off-site |
+| [D-106](#d-106-one-refresh-at-a-time-started-outside-react) | One refresh at a time, in a tab and across tabs, started outside React, so a reused refresh token never revokes a healthy session |
 
 ## D-1: Backend stack — NestJS, TypeScript, TypeORM, SQLite
 - **Decision:** NestJS (TypeScript) with TypeORM over SQLite. Tests with Jest and supertest. *(Amended by D-36: NestJS 12, Vitest instead of Jest.)*
@@ -380,6 +383,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** In 5b each page gains API calls, loading and error states, hooks and split-out components (K30), and authentication gains several pieces of its own. Keeping what belongs to one feature in one folder makes each area easy to find and review. Splitting `api.ts` by resource keeps the rule "only the API layer calls `fetch`" (`frontend.md`) while the file grows.
 - **Alternatives:** Keep the flat layout (fine for today's three pages, but `pages/` and `api.ts` would mix several concerns after 5b); a full module structure with `api/`, `components/`, `hooks/` and constants inside every module and barrel files everywhere (suits a large dashboard with many teams, over-engineered for three pages, and barrels can pull whole modules into the first bundle); move the files now (the pages are rewritten in 5b anyway, so they would move twice).
 - **Trade-off:** 5b commits change paths as well as code, so a few diffs show as moved files. Two folder levels for a small app.
+- **Amended by D-103:** the move is its own commit, before any rewrite. **Amended by D-105:** login is a page, not a dialog.
 
 ## D-51: Backend CI on GitHub Actions, with a hardened workflow and Dependabot
 - **Decision:** A GitHub Actions workflow runs on every pull request and every push to `main` that touches `penguwave/backend/`. From a clean `npm ci` it runs build, lint, unit tests, e2e tests on SQLite, the same e2e suite on Postgres (`npm run test:e2e:postgres`, the same Docker-based command as on a developer machine, D-45), and `npm audit`. The audit fails the run only for high or critical findings in production dependencies; the full report, including dev tooling, is printed but does not fail the run. The workflow token is read-only, the checkout keeps no credentials, every action is pinned to a full commit SHA, and the workflow needs no secrets. Dependabot proposes weekly, grouped updates for the backend's npm packages and for the pinned actions, and waits 7 days after a release before proposing it. The workflow and Dependabot files live in the repository root's `.github/`, the only place GitHub reads them. The frontend joins the CI when spec 5 adds its tests (done in D-58).
@@ -457,6 +461,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** Two tabs refreshing at the same moment send the same cookie, and the second request looks exactly like reuse. RFC 9700 gives no guidance on this race. Coordinating in the client removes the race without weakening reuse detection.
 - **Alternatives:** A server grace window (an old token reused within about 10 seconds gets a new sibling; works with any client but lets a stolen token through inside the window and adds state); no handling (opening two tabs at once can log the user out).
 - **Trade-off:** If a refresh response is lost on the network, the next refresh is treated as reuse and the user must log in again (fails safe). Correctness depends on 5b implementing the lock.
+- **Extended by D-106:** one refresh in flight per tab, the lock across tabs, and the refresh on load started outside React.
 
 ## D-63: Three rate limits on authentication
 - **Decision:** With `@nestjs/throttler` (in-memory storage):
@@ -751,3 +756,82 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** Black-box QA of spec 4 (D-89, findings F-1 and F-2) showed two failures of the per-id check. An admin deletes a seed user (for example a compromised analyst); on the next start the seed finds the id missing and creates the account again, active, with the password from the environment and with the old events attached through the reused id. This breaks D-20 and the purpose of deleting a user (D-93). If the deleted user's email had been given to a new user, the seed failed on the unique email and the app did not start. Once the system runs, users belong to the API; the seed only bootstraps an empty database. The table cannot become empty through the API, because one active admin always remains (D-95).
 - **Alternatives:** Record deleted seed ids and skip them (a table and a migration to keep a "fill in missing users" behaviour nobody needs); also check the email before inserting (fixes the failed start but still restores a deleted user).
 - **Trade-off:** A seed user added in a later version is not created in an existing database. Deleting the database file reseeds everything, as before.
+
+## D-103: The move into feature folders is its own commit
+- **Decision:** Spec 5b starts by moving the frontend into the folders of D-50 (`src/api/`, `src/auth/`, `src/features/events/`, `src/features/users/`, with `src/components/ui/` and `src/styles/` unchanged), in one commit that only moves files and fixes import paths. Every existing test still passes afterwards. The rewrites follow in later commits. Amends D-50, which moved files only when 5b rewrote them.
+- **Why:** A commit that moves and rewrites a file at once shows as a deleted file and a new one, so a reviewer cannot see what changed. With the move first, every later diff shows only changed content, and each K fix stays readable on its own (D-59).
+- **Alternatives:** Move each file when it is rewritten (D-50 as written; fewer commits, but diffs mix moves with changes).
+- **Trade-off:** Files that are rewritten soon after still move once first, so the history has one extra commit.
+
+## D-104: `GET /api/auth/me` returns the caller's permissions
+- **Decision:** `/me` returns `{ id, email, role, status, permissions }`, where `permissions` is the sorted list the guard already loads for the request (D-82, D-83). Login and refresh responses do not change. The frontend calls `/me` after login and after every refresh, and shows navigation links and pages from `permissions`, never from the role name. A small backend task with its own e2e test; spec 2's AC-43 is updated on purpose.
+- **Why:** Permissions are data (D-6): a role's permissions can change without a code change, so a role-to-link map copied into the client would drift from the server. The guard already holds the list, so returning it costs nothing. The check stays display only; the server enforces every route (security.md).
+- **Alternatives:** Derive the links from the role on the client (no backend change, but a second copy of the role mapping); add `permissions` to the login and refresh responses too (saves one request, but changes three responses instead of one).
+- **Trade-off:** One extra request after each login and refresh. Spec 2's contract test for `/me` changes.
+
+## D-105: Login is a page; the return target is an internal path from router state
+- **Decision:** Login is the `/login` route, outside the protected layout. The route guard sends a signed-out user there with `<Navigate to="/login" replace state={{ from }} />`. After login the app goes back to `from` only if it is an internal path: a string that starts with exactly one `/`, whose second character is neither `/` nor `\`, with no control characters, and that resolves to the app's own origin. Anything else goes to `/events`. The return target is never read from the query string. Amends D-50, which named a login dialog.
+- **Why:** Router state is set only by the app's own navigation, so a link from another site cannot choose the target; the check covers the rest, as the OWASP Unvalidated Redirects Cheat Sheet asks (allow local URLs only, parse rather than match prefixes). A page also gives the login form its own URL, heading and focus order, and removes the inaccessible modal (K7, K27).
+- **Alternatives:** A login dialog over the protected page (the provided design; the protected page would render behind it before authentication); a `?next=` query parameter (shareable, but attacker-controlled and the usual open-redirect source).
+- **Trade-off:** The target is lost when the user reloads the login page; they land on `/events`.
+
+## D-106: One refresh at a time, started outside React
+- **Decision:** All refreshes go through one function in `src/auth/`:
+  - In a tab, a module-level promise holds the refresh in flight; every caller (page load, every request that got 401) awaits the same promise.
+  - Across tabs, the refresh runs inside `navigator.locks.request('penguwave-refresh', …)`, as D-62 planned. Where the Web Locks API is missing (old browsers, jsdom), the in-tab promise still applies.
+  - The refresh on page load is started once from module code before the first render, not from an effect, and the auth provider reads its result.
+  - A request that got 401 is retried once with the new token. If the refresh fails, the user is signed out (D-3).
+  Extends D-62.
+- **Why:** The server revokes the whole session when a rotated refresh token is reused (D-3, D-64), so any second refresh with the same cookie logs the user out. That happens when several requests get 401 together, when two tabs refresh together, and in development, where React's `StrictMode` runs every effect twice (react.dev, "You Might Not Need an Effect"). A shared promise and a lock remove all three without weakening reuse detection.
+- **Alternatives:** Refresh from an effect with an `ignore` flag (still sends two requests under StrictMode); a server grace window (rejected in D-62); refresh before expiry on a timer (a timer per tab, and it still needs the lock).
+- **Trade-off:** Module-level state is shared by every test in a file, so tests reset it explicitly. A refresh response lost on the network still ends the session (D-62).
+
+## D-107: Tabs tell each other about login and logout
+- **Decision:** On logout, on a failed refresh and after a login, the tab posts `{ type: 'logout' }` or `{ type: 'login' }` on a `BroadcastChannel` named `penguwave-auth`. The other tabs clear their query cache and their access token. After `logout` they show the login page; after `login` they run the refresh again, which picks up the new user. Any other message is ignored. No token or user data is ever posted.
+- **Why:** Cookies are shared by every tab (Session Management Cheat Sheet), but each tab keeps its own token and its own cached data. Without a message, a tab left open after logout keeps showing the previous user's data until its next request fails. ASVS 14.3.1 asks the client to clear authenticated data when the session ends. `BroadcastChannel` is built into browsers and reaches only the same origin.
+- **Alternatives:** No message: each tab learns at its next request (data stays visible until then); a `storage` event on `localStorage` (works, but writes to the storage `frontend.md` keeps us out of).
+- **Trade-off:** A few lines and a test. A browser without `BroadcastChannel` falls back to learning at the next request.
+
+## D-108: Frontend tests mock `fetch`, not the network library
+- **Decision:** Tests replace the global `fetch` with a small helper in `src/test/` that matches method and path against a table of responses, records every request, and fails the test on an unmatched one. Page and hook tests use real components, the real API client and the real query client. No MSW.
+- **Why:** The API client is the only code that calls `fetch` (D-111), so a fake `fetch` exercises everything we wrote: headers, status handling, refresh and retry. Recording requests lets tests assert "exactly one refresh". MSW 3 would bring 12 direct dependencies (including a CLI prompt library) for what one function does here (A-0.5).
+- **Alternatives:** MSW 3 (the Testing Library recommendation, mocks at the network level, no install script; more dependencies and a server to set up and tear down per file); `vi.fn()` per test with no shared helper (repeats the matching logic in every file).
+- **Trade-off:** The helper is ours to maintain, and tests see only what we put in the table. Cookies are not simulated: the browser handles the refresh cookie, so tests model it as "refresh succeeds or fails".
+
+## D-109: Each event opens on its own route
+- **Decision:** `/events/:id` shows one event, loaded with `GET /api/events/:id`. The table rows are links to it, so keyboard, middle-click and Back work. A 404 shows "Event not found", with no hint whether the event exists (D-5). The id from the URL is encoded with `encodeURIComponent` before it goes into the request path.
+- **Why:** The provided page shows the detail from list data (K12) inside an already long component (K30), and the rows open only by mouse (K26). A route gives a shareable link, uses the by-id endpoint and its 404 rule as designed, and makes the row a real link.
+- **Alternatives:** An inline panel filled from the list data (no extra request, but no link, and the by-id endpoint unused).
+- **Trade-off:** Opening an event costs one request; it is cached by TanStack Query.
+
+## D-110: Export downloads every filtered event, up to 100
+- **Decision:** Export requests `GET /api/events` with the current filters and no `page` or `pageSize`, which returns the plain array capped at 100 (D-78), and downloads it as JSON. When the paged `total` is above 100, the page says the file holds the newest 100.
+- **Why:** F5 asks to export "the currently filtered events", not the visible page. The API already returns filtered events as a plain array with a server-side cap, so no paging loop is needed, and the server decides what the user may see (threat model).
+- **Alternatives:** Export only the current page (one click exports 20 rows, surprising); fetch every page in a loop (unbounded client work against the rate limit, D-80).
+- **Trade-off:** More than 100 matches are cut at 100, with a notice.
+
+## D-111: Feature boundaries in the frontend, checked by ESLint
+- **Decision:** The frontend counterpart of D-72 to D-76:
+  1. A feature folder (`src/features/<name>/`) never imports another feature. Shared code lives in `src/api/`, `src/auth/`, `src/components/ui/` or `src/lib/`.
+  2. Only `src/api/client.ts` calls `fetch`.
+  3. Components render; logic lives in hooks in the feature folder (D-56).
+  Rules 1 and 2 are checked with ESLint's built-in `no-restricted-imports` and `no-restricted-globals`, configured per folder. Rule 3 is checked in review. No barrel files (D-50).
+- **Why:** The same reason as the backend: rules that live only in writing drift. Both checks are configuration of a tool we already run, with no new dependency.
+- **Alternatives:** Rules in `frontend.md` only (reviews must catch every slip); `eslint-plugin-boundaries` or `dependency-cruiser` (a dependency for three folders, as D-76 decided for the backend).
+- **Trade-off:** The ESLint patterns match paths as text; a renamed folder needs the config updated.
+
+## D-112: Query defaults, error messages and passwords in forms
+- **Decision:**
+  - Queries retry only network failures and 5xx responses, at most twice. A 4xx is never retried.
+  - The API client turns every error into one `ApiError` with the status, the server's `error` string and `Retry-After` in seconds. One function maps it to the text shown to the user: 401 at login → "Invalid email or password"; 429 → "Too many requests. Try again in N seconds."; 400, 404 and 409 → the server's `error` string; 403 → "You do not have access to this page."; 5xx and network failures → a fixed generic message. All of it is rendered as text.
+  - A 403 from the users API refetches `/me`, so the navigation follows a demotion.
+  - After an add-user request, successful or not, the password field is emptied and the mutation is reset, so its stored variables no longer hold the password. Passwords are only sent in a POST body, never in a URL, and never logged.
+- **Why:** TanStack Query retries every error three times by default. Retrying a 401, 403 or 404 cannot succeed, and retrying a 429 makes the rate limit worse (D-63, D-80). One mapping keeps the messages consistent and keeps server text out of HTML. TanStack Query keeps a mutation's variables until it is garbage-collected, so the password would stay in memory for minutes.
+- **Alternatives:** Library defaults (three retries on everything); `retry: false` everywhere (a brief network drop becomes an error page); messages written in each component.
+- **Trade-off:** One more module, and the mapping must grow when the API adds a status code.
+
+## D-113: Our own error boundary
+- **Decision:** One small class component in `src/components/ui/ErrorBoundary.tsx` catches render errors below the router and shows a fixed message with a "Reload" button. It shows no error text or stack trace, and logs nothing to the console.
+- **Why:** React 19 still offers error boundaries only as class components (react.dev). Ours needs about 20 lines and no dependency. Showing the error's text could reveal internal details.
+- **Alternatives:** `react-error-boundary` (well known and small, but one more dependency for 20 lines); no boundary (a render error leaves a blank page).
+- **Trade-off:** We write and test it ourselves. It does not catch errors in event handlers or async code; those reach the user through query states and toasts (D-57).

@@ -19,6 +19,8 @@ Applies to every change in this project. When a rule is broken on purpose, recor
 
 ## Authentication and authorization
 - Enforcement happens on the server. Client-side checks are UX only.
+- A redirect after login goes only to an internal path of this app, never to a URL taken from a link or query string (D-105).
+- When a session ends, the client clears its own copy of authenticated data (token, cached responses) without waiting for the server (ASVS 14.3.1).
 - Every protected operation checks both identity (authentication) and permission (authorization), including object ownership.
 - Deny by default: a new endpoint is protected unless explicitly marked public.
 
