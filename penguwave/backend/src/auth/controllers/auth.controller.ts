@@ -23,6 +23,7 @@ import {
   CurrentUser,
   Public,
 } from '../decorators/auth.decorators.js';
+import { Authenticated } from '../decorators/permissions.decorators.js';
 import { AuthService, type SessionTokens } from '../services/auth.service.js';
 import { LoginDto } from '../dto/login.dto.js';
 
@@ -96,6 +97,7 @@ export class AuthController {
     return { message: 'Logged out' };
   }
 
+  @Authenticated()
   @Get('me')
   me(@CurrentUser() user: AuthenticatedUser): {
     id: string;

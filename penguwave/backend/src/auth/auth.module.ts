@@ -15,6 +15,7 @@ import {
 import { AUTH_THROTTLERS } from './guards/auth-throttler.guard.js';
 import { AuthController } from './controllers/auth.controller.js';
 import { AuthGuard } from './guards/auth.guard.js';
+import { PermissionsGuard } from './guards/permissions.guard.js';
 import { AuthService } from './services/auth.service.js';
 import { RefreshToken } from './entities/refresh-token.entity.js';
 import { RefreshTokenService } from './services/refresh-token.service.js';
@@ -63,6 +64,9 @@ import { RefreshTokenService } from './services/refresh-token.service.js';
     RefreshTokenService,
     // Every route of the application requires a token unless @Public().
     { provide: APP_GUARD, useClass: AuthGuard },
+    // Then every route needs its declared permission (D-77). Registered
+    // second, so it runs after authentication and sees the caller.
+    { provide: APP_GUARD, useClass: PermissionsGuard },
   ],
 })
 export class AuthModule {}

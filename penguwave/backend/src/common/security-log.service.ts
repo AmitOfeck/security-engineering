@@ -8,6 +8,8 @@ export type SecurityEventName =
   | 'auth.rate_limited'
   | 'auth.token_rejected'
   | 'access.denied'
+  | 'events.not_found'
+  | 'api.rate_limited'
   | 'user.create'
   | 'user.update'
   | 'user.delete';

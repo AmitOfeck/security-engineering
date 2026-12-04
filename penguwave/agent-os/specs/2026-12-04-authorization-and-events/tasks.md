@@ -36,7 +36,7 @@ Commit for T2 and T3: `refactor: give user data its own module and check module 
   ACs: AC-39, AC-14 (service part).
   Verify: e2e: a test-only route returns exactly the five keys and the role's permissions; unknown strings in `role_permissions` are dropped; all spec 2 tests still pass (AC-43 of spec 2: `/me` unchanged).
 
-- [ ] **T5: `@RequirePermissions`, `@Authenticated` and `PermissionsGuard`**
+- [x] **T5: `@RequirePermissions`, `@Authenticated` and `PermissionsGuard`**
   Decorators with `Reflector.createDecorator`; `PermissionsGuard` as the second `APP_GUARD` in `AuthModule`; undeclared or unsatisfied → 403 `Forbidden` and `access.denied` logged with the route template. `GET /api/auth/me` marked `@Authenticated()`, and every test-only controller in spec 1 and 2 tests marked `@Public()` or `@Authenticated()`, in the same commit so nothing becomes unreachable. Spec 2's AC-42 test is extended into the route-requirements test.
   ACs: AC-5 (auth and health part), AC-6, AC-7.
   Verify: e2e: test-only route without a marker → 403 for the admin, logged; `/me` → 200 for admin, analyst and viewer; the route list test matches; all earlier tests pass.
