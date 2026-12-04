@@ -31,7 +31,7 @@ Commit for T2 and T3: `refactor: give user data its own module and check module 
 
 ## Group B — Authorization (D-77, D-82, D-83, D-88)
 
-- [ ] **T4: Permissions and a plain user on the request**
+- [x] **T4: Permissions and a plain user on the request**
   `UsersService.permissionsOf(role)` (known strings only). `AuthGuard` attaches `AuthenticatedUser { id, email, role, status, permissions }`; `@CurrentUser()` returns it; `/me` maps from it.
   ACs: AC-39, AC-14 (service part).
   Verify: e2e: a test-only route returns exactly the five keys and the role's permissions; unknown strings in `role_permissions` are dropped; all spec 2 tests still pass (AC-43 of spec 2: `/me` unchanged).

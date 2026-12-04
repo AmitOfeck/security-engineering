@@ -4,7 +4,8 @@ import {
   SetMetadata,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import type { User } from '../../users/user.entity.js';
+import type { Permission } from '../../users/permissions.js';
+import type { Role, UserStatus } from '../../users/user.entity.js';
 
 export const IS_PUBLIC = 'isPublic';
 
@@ -14,16 +15,27 @@ export const IS_PUBLIC = 'isPublic';
  */
 export const Public = () => SetMetadata(IS_PUBLIC, true);
 
-/** A request that passed the authentication guard. */
-export interface AuthenticatedRequest extends Request {
-  user: User;
+/**
+ * The caller, as the authentication guard loaded them from the database on
+ * this request (D-83). A plain object, not the entity: no password hash
+ * reaches controllers, and the permissions are those of the role right now
+ * (D-82), never the token's.
+ */
+export interface AuthenticatedUser {
+  id: string;
+  email: string;
+  role: Role;
+  status: UserStatus;
+  permissions: Permission[];
 }
 
-/**
- * The user loaded from the database by the authentication guard on this
- * request. Never the token's payload, so role and status are always current.
- */
+/** A request that passed the authentication guard. */
+export interface AuthenticatedRequest extends Request {
+  user: AuthenticatedUser;
+}
+
+/** The caller of this request; see `AuthenticatedUser`. */
 export const CurrentUser = createParamDecorator(
-  (_data: unknown, ctx: ExecutionContext): User =>
+  (_data: unknown, ctx: ExecutionContext): AuthenticatedUser =>
     ctx.switchToHttp().getRequest<AuthenticatedRequest>().user,
 );

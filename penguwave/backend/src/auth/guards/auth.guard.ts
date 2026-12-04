@@ -31,9 +31,10 @@ interface AccessClaims {
  *
  * A token is accepted only if its signature, algorithm, type, issuer,
  * audience and expiry check out (D-3, D-68), its user exists and is active,
- * and its session has not ended (D-64). The user is loaded from the
- * database on every request, so a disabled account or a changed role takes
- * effect at once.
+ * and its session has not ended (D-64). The user and their role's
+ * permissions are loaded from the database on every request, so a disabled
+ * account, a changed role or a changed permission takes effect at once
+ * (D-82). Controllers receive a plain `AuthenticatedUser` (D-83).
  */
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -63,7 +64,15 @@ export class AuthGuard implements CanActivate {
     ) {
       throw unauthenticated();
     }
-    (request as AuthenticatedRequest).user = user;
+    // A plain object with what access decisions need; never the entity,
+    // which carries the password hash (D-83).
+    (request as AuthenticatedRequest).user = {
+      id: user.id,
+      email: user.email,
+      role: user.role,
+      status: user.status,
+      permissions: await this.users.permissionsOf(user.role),
+    };
     return true;
   }
 
