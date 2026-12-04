@@ -60,7 +60,7 @@ Commits: T4 (`feat: carry the user's permissions on each request`); T5 alone (`s
   ACs: AC-8, AC-9, AC-12, AC-13, AC-14, AC-16 (severity, tag, paging), AC-17 (tag), AC-18, AC-19, AC-24 to AC-28, AC-30 to AC-34.
   Verify: e2e: role matrix for the list; every filter compared with a direct database count of the caller's events; role and `role_permissions` changed in the database reflected on the next request; validation cases (unknown, repeated, empty, out-of-range, `1e2`, `01`); shapes and exact keys; tie order with inserted events; cap with 120 events.
 
-- [ ] **T9: Search with escaped wildcards (D-85)**
+- [x] **T9: Search with escaped wildcards (D-85)**
   `search` over title, description and asset hostname with `LOWER(...) LIKE LOWER(:term) ESCAPE '\'`, input escaped.
   ACs: AC-16 (search), AC-17 (search), AC-20, AC-21, AC-22, AC-23.
   Verify: e2e with the seed fixtures (`5.1%`, `1%`, `svchost_update`, `svchost%update`, `\Windows`, quotes, SQL text); case-insensitivity; each field; 200 and 201 characters; `npm run test:e2e:postgres` gives the same results.

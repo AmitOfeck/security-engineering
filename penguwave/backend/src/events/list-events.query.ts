@@ -1,4 +1,4 @@
-import { IsIn, IsOptional, IsString, Matches } from 'class-validator';
+import { IsIn, IsOptional, IsString, Length, Matches } from 'class-validator';
 import { SEVERITIES, type Severity } from './event.entity.js';
 
 /**
@@ -13,6 +13,12 @@ export class ListEventsQuery {
   @IsOptional()
   @IsIn(SEVERITIES)
   severity?: Severity;
+
+  /** Free text, not trimmed; wildcards in it are escaped by the service (D-85). */
+  @IsOptional()
+  @IsString()
+  @Length(1, 200)
+  search?: string;
 
   @IsOptional()
   @IsString()

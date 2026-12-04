@@ -453,6 +453,8 @@ describe('Events: query validation and response shapes (spec 3)', () => {
       ...Object.values(USERS).map((u) => u.password),
       ...s.tokens,
     ]);
+    // Postgres keeps one database for every test app: remove the AC-30 rows.
+    await s.db.getRepository(SecurityEvent).delete({ userId: 'usr-bulk' });
     await s.app.close();
   });
 
@@ -472,9 +474,10 @@ describe('Events: query validation and response shapes (spec 3)', () => {
     'tag=routine&tag=routine',
     'page=1&page=2',
     'pageSize=5&pageSize=5',
+    'search=a&search=b',
   ])('AC-25: repeated parameter %s → 400', expect400);
 
-  it.each(['severity=', 'tag=', 'page=', 'pageSize=', 'severity'])(
+  it.each(['severity=', 'search=', 'tag=', 'page=', 'pageSize=', 'severity'])(
     'AC-26: empty value %s → 400',
     expect400,
   );
@@ -523,7 +526,7 @@ describe('Events: query validation and response shapes (spec 3)', () => {
     ).toEqual({ items: [], total: 50, page: 99, pageSize: 10 });
   });
 
-  // Last in this block: it inserts events.
+  // Last in this block: it inserts events (removed in afterAll).
   it('AC-30: the plain array is newest first, ties ordered by id, and capped at the 100 newest', async () => {
     const plain = (await s.get('/api/events', admin).expect(200))
       .body as EventBody[];
@@ -572,6 +575,122 @@ describe('Events: query validation and response shapes (spec 3)', () => {
         .body as PageBody
     ).items;
     expect(capped.at(-1)?.timestamp >= second[0].timestamp).toBe(true);
+  });
+});
+
+describe('Events: search (spec 3)', () => {
+  let s: Setup;
+  let admin: string;
+
+  beforeAll(async () => {
+    s = await setup();
+    admin = await s.token(USERS.admin);
+  });
+
+  afterAll(async () => {
+    expectLogFreeOf(s.logger, [
+      ...Object.values(USERS).map((u) => u.password),
+      ...s.tokens,
+    ]);
+    await s.app.close();
+  });
+
+  const search = async (term: string, token = admin) =>
+    (
+      (
+        await s
+          .get(`/api/events?search=${encodeURIComponent(term)}`, token)
+          .expect(200)
+      ).body as EventBody[]
+    ).map((e) => e.id);
+
+  /** What the search should return, computed in JavaScript from the database. */
+  const expected = async (term: string, owner?: string) =>
+    (
+      await s.db.getRepository(SecurityEvent).find({
+        where: owner ? { userId: owner } : {},
+        order: { timestamp: 'DESC', id: 'ASC' },
+      })
+    )
+      .filter((e) =>
+        [e.title, e.description, e.assetHostname].some((field) =>
+          field.toLowerCase().includes(term.toLowerCase()),
+        ),
+      )
+      .map((e) => e.id);
+
+  it.each([
+    ['analyst', OWNER.analyst],
+    ['viewer', OWNER.viewer],
+  ] as const)(
+    'AC-16: for the %s, search returns only own matches and total counts only them',
+    async (role, owner) => {
+      const token = await s.token(USERS[role]);
+      const want = await expected('penguwave.cloud', owner);
+      expect(want.length).toBeGreaterThan(0);
+      expect(await search('penguwave.cloud', token)).toEqual(want);
+      const { body } = await s
+        .get('/api/events?search=penguwave.cloud&page=1', token)
+        .expect(200);
+      expect((body as PageBody).total).toBe(want.length);
+    },
+  );
+
+  it('AC-17: a term only the admin’s events contain gives the analyst nothing, not even a count', async () => {
+    const analyst = await s.token(USERS.analyst);
+    expect(await search('ransomware', analyst)).toEqual([]);
+    expect(
+      (await s.get('/api/events?search=ransomware&page=1', analyst).expect(200))
+        .body,
+    ).toEqual({ items: [], total: 0, page: 1, pageSize: 20 });
+    expect(await search('ransomware')).toEqual(['evt-004']);
+  });
+
+  it('AC-20: search ignores ASCII case', async () => {
+    expect(await search('RANSOMWARE')).toEqual(await search('ransomware'));
+    expect(await search('RaNsOmWaRe')).toEqual(['evt-004']);
+  });
+
+  it.each([
+    ['title', 'Unsigned binary', 'evt-011'],
+    ['description', 'mimikatz', 'evt-001'],
+    ['asset hostname', 'aws-iam', 'evt-006'],
+  ])('AC-20: search matches in the %s (%s)', async (_field, term, id) => {
+    expect(await search(term)).toEqual([id]);
+  });
+
+  it.each([
+    ['5.1%', ['evt-040']],
+    ['1%', ['evt-040']],
+    ['svchost_update', ['evt-004', 'evt-011']],
+    ['svchost%update', []],
+    ['svchost update', []],
+    ['\\Windows', ['evt-011']],
+  ])('AC-21: %s is matched literally', async (term, ids) => {
+    expect((await search(term)).sort()).toEqual(ids);
+    expect((await search(term)).sort()).toEqual((await expected(term)).sort());
+  });
+
+  it('AC-21: an underscore alone matches only events that contain one', async () => {
+    const ids = await search('_');
+    expect(ids).toEqual(await expected('_'));
+    expect(ids.length).toBeLessThan(50);
+  });
+
+  it.each([`' OR '1'='1`, `"; DROP TABLE events; --`])(
+    'AC-22: SQL text %s is just text',
+    async (term) => {
+      expect(await search(term)).toEqual([]);
+      expect(await s.db.getRepository(SecurityEvent).count()).toBe(50);
+    },
+  );
+
+  it('AC-23: 200 characters are accepted, 201 are refused', async () => {
+    expect(await search('a'.repeat(200))).toEqual([]);
+    const res = await s
+      .get(`/api/events?search=${'a'.repeat(201)}`, admin)
+      .expect(400);
+    expectErrorBody(res.body);
   });
 });
 

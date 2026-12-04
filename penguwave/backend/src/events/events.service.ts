@@ -1,6 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, type Repository, type SelectQueryBuilder } from 'typeorm';
+import {
+  Brackets,
+  In,
+  type Repository,
+  type SelectQueryBuilder,
+} from 'typeorm';
 import type { AuthenticatedUser } from '../auth/decorators/auth.decorators.js';
 import { SecurityLogService } from '../common/security-log.service.js';
 import { EventTag } from './event-tag.entity.js';
@@ -16,6 +21,15 @@ import type { ListEventsQuery } from './list-events.query.js';
 /** Most events in a plain-array response (D-78), equal to the largest page. */
 export const PLAIN_LIST_LIMIT = 100;
 export const DEFAULT_PAGE_SIZE = 20;
+
+/**
+ * A LIKE pattern that matches `text` literally anywhere: `\`, `%` and `_`
+ * lose their wildcard meaning (D-85). Used with an explicit `ESCAPE '\'`,
+ * because SQLite has no default escape character and Postgres has one.
+ */
+export function containsPattern(text: string): string {
+  return `%${text.replace(/[\\%_]/g, '\\$&')}%`;
+}
 
 /**
  * Reads events for one caller. Every query starts from `scoped()`, which
@@ -43,6 +57,21 @@ export class EventsService {
       filtered.andWhere('e.severity = :severity', {
         severity: query.severity,
       });
+    }
+    if (query.search !== undefined) {
+      // Bound parameter only; LOWER on both sides ignores ASCII case on both databases.
+      filtered.andWhere(
+        new Brackets((qb) => {
+          for (const column of [
+            'e.title',
+            'e.description',
+            'e.assetHostname',
+          ]) {
+            qb.orWhere(`LOWER(${column}) LIKE LOWER(:search) ESCAPE '\\'`);
+          }
+        }),
+        { search: containsPattern(query.search) },
+      );
     }
     if (query.tag) {
       // EXISTS, not a join: one row per event, so paging and total stay right (D-29).
