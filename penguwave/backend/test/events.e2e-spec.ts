@@ -9,6 +9,7 @@ import {
   accessToken,
   expectLogFreeOf,
   login,
+  me,
   nextIp,
   securityEvents,
 } from './auth-helpers.js';
@@ -691,6 +692,49 @@ describe('Events: search (spec 3)', () => {
       .get(`/api/events?search=${'a'.repeat(201)}`, admin)
       .expect(400);
     expectErrorBody(res.body);
+  });
+});
+
+describe('Events: per-user rate limit (spec 3)', () => {
+  let s: Setup;
+
+  beforeAll(async () => {
+    s = await setup();
+  });
+
+  afterAll(async () => {
+    expectLogFreeOf(s.logger, [
+      ...Object.values(USERS).map((u) => u.password),
+      ...s.tokens,
+    ]);
+    await s.app.close();
+  });
+
+  it('AC-37: the 121st events request in a minute → 429 from any address; others and /me are unaffected; logged', async () => {
+    const analyst = await s.token(USERS.analyst);
+    const viewer = await s.token(USERS.viewer);
+    // 120 requests from changing addresses, over both routes.
+    for (let i = 0; i < 120; i++) {
+      const path = i % 2 === 0 ? '/api/events?pageSize=1' : '/api/events/evt-x';
+      const res = await s.get(path, analyst);
+      expect(res.status, `request ${i + 1}`).not.toBe(429);
+    }
+    for (const path of ['/api/events', '/api/events/evt-001']) {
+      const res = await s.get(path, analyst, '10.202.0.1').expect(429);
+      expect(res.body).toEqual({ error: 'Too many requests' });
+      expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
+    }
+    await s.get('/api/events', viewer).expect(200);
+    await me(s.app, analyst).expect(200);
+    expect(
+      securityEvents(s.logger).filter((e) => e.event === 'api.rate_limited'),
+    ).toContainEqual(
+      expect.objectContaining({
+        actorId: OWNER.analyst,
+        ip: '10.202.0.1',
+        result: 'denied',
+      }),
+    );
   });
 });
 

@@ -69,7 +69,7 @@ Commits: T6 to T8 (`feat: serve events through one ownership scope`); T9 (`feat:
 
 ## Group D — Abuse protection (D-80)
 
-- [ ] **T10: Per-user rate limit on the events routes**
+- [x] **T10: Per-user rate limit on the events routes**
   Named throttler `user` (120 per 60 s, tracker = user id) next to the auth limits; auth routes skip it; `UserThrottlerGuard` on `EventsController` skips the auth limits, answers `429 { "error": "Too many requests" }` with `Retry-After`, and logs `api.rate_limited`. Test helper keeps other events tests under the limit (one fresh user or app per file where needed).
   ACs: AC-37.
   Verify: e2e: the 121st request → 429 with `Retry-After`, also from another IP; another user unaffected; `/me` unaffected; log line with the user id; every earlier test still passes, including spec 2's rate-limit tests.

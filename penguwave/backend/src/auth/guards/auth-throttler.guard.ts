@@ -7,6 +7,7 @@ import {
   ThrottlerGuard,
   type ThrottlerModuleOptions,
   type ThrottlerOptions,
+  type ThrottlerRequest,
   type ThrottlerStorage,
 } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
@@ -77,6 +78,16 @@ export class AuthThrottlerGuard extends ThrottlerGuard {
     private readonly securityLog: SecurityLogService,
   ) {
     super(options, storage, reflector);
+  }
+
+  /** Only the auth limits; other named limits have their own guard. */
+  protected override handleRequest(
+    request: ThrottlerRequest,
+  ): Promise<boolean> {
+    if (!AUTH_THROTTLERS.some((t) => t.name === request.throttler.name)) {
+      return Promise.resolve(true);
+    }
+    return super.handleRequest(request);
   }
 
   protected override async throwThrottlingException(

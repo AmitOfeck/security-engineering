@@ -4,6 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { USER_THROTTLER } from '../common/user-throttler.guard.js';
 import type { Environment } from '../config/environment.js';
 import { UsersModule } from '../users/users.module.js';
 import {
@@ -25,9 +26,11 @@ import { RefreshTokenService } from './services/refresh-token.service.js';
     UsersModule,
     TypeOrmModule.forFeature([RefreshToken]),
     // In-memory counters: one instance only. A shared store (e.g. Redis)
-    // is needed with several instances (D-63, README).
+    // is needed with several instances (D-63, README). Each guard applies
+    // only its own limits: AuthThrottlerGuard the auth ones, UserThrottlerGuard
+    // the per-user one (D-80).
     ThrottlerModule.forRoot({
-      throttlers: AUTH_THROTTLERS,
+      throttlers: [...AUTH_THROTTLERS, USER_THROTTLER],
       errorMessage: 'Too many requests',
       // Only the standard Retry-After, set by AuthThrottlerGuard.
       setHeaders: false,
