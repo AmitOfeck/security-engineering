@@ -11,15 +11,6 @@
   margin-bottom: var(--space-5);
 }
 
-.field {
-  margin-bottom: var(--space-3);
-}
-
-.error {
-  color: var(--color-danger);
-  margin-bottom: var(--space-3);
-}
-
 .submit {
   width: 100%;
   margin-top: var(--space-2);

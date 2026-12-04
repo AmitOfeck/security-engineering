@@ -944,3 +944,9 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** Five pages each wrote their own `<h1>` with a `.title` class, and two of those classes were identical. The larger codebase has a `PageHeader` for this. One component gives every page the same heading level, spacing and title-with-actions layout.
 - **Alternatives:** A shared `.title` class in a global stylesheet (fewer files, but the heading level and the actions layout stay hand-written); keep each page's own title (what we had).
 - **Trade-off:** Spacing around the titles changes slightly where pages used their own margins. Sub-headings (`<h2>`) are not covered yet.
+
+## D-128: Every form is a `Form`, and its error shows in one place
+- **Decision:** `src/shared/components/form/` holds `Form`: a `<form>` that stacks its fields, shows an optional `title` (`<h2>`), and announces `error` as text in a `role="alert"` paragraph. Other props go to the `<form>` (`action`, `onSubmit`, `aria-label`). `TextField` takes a `hint`, linked to the input through `aria-describedby`. ESLint refuses `<form>` and `role="alert"` outside `src/shared/components/`.
+- **Why:** The sign-in page and the new-user form each wrote the `<form>`, the error paragraph, the field spacing and the error CSS by hand, and the two error classes were identical. The larger codebase builds forms from shared form parts. One component keeps every submit error announced the same way, as text only.
+- **Alternatives:** The larger codebase's schema-driven form (fields from a schema, a footer with submit and cancel; far more than two forms need, and it brings a form library); only a shared `FormError` component (the error is shared, the layout is not).
+- **Trade-off:** Field spacing comes from the form's gap, so a page cannot space one field differently without its own class.

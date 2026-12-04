@@ -86,7 +86,8 @@ export default defineConfig([
   },
   {
     // Tables come from DataTable (D-123), selects from Select (D-124), detail
-    // lists from DetailList (D-126) and page titles from PageHeader (D-127);
+    // lists from DetailList (D-126), page titles from PageHeader (D-127) and
+    // forms and their errors from Form (D-128);
     // only the shared components write that markup.
     files: ['src/**/*.tsx'],
     ignores: ['src/shared/components/**'],
@@ -104,6 +105,14 @@ export default defineConfig([
         {
           selector: 'JSXOpeningElement[name.name="h1"]',
           message: 'Render the page title through PageHeader (D-127).',
+        },
+        {
+          selector: 'JSXOpeningElement[name.name="form"]',
+          message: 'Use Form, which lays out the fields and shows the submit error (D-128).',
+        },
+        {
+          selector: 'JSXAttribute[name.name="role"][value.value="alert"]',
+          message: 'Show an error through Form, ErrorState or a toast (D-128).',
         },
         {
           selector: 'JSXOpeningElement[name.name="option"]',

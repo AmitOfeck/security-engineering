@@ -1,6 +1,7 @@
 import { Navigate, useLocation } from "react-router-dom";
 import { GENERIC_MESSAGE, SESSION_ENDED_MESSAGE } from "@/lib/api/errors";
 import { Button } from "@/shared/components/button";
+import { Form } from "@/shared/components/form";
 import { PageHeader } from "@/shared/components/page-header";
 import { TextField } from "@/shared/components/text-field";
 import styles from "./LoginPage.module.css";
@@ -35,14 +36,8 @@ const LoginPage = () => {
         description="Enter your credentials to access PenguWave"
         size="md"
       />
-      <form action={formAction}>
-        {message && (
-          <p role="alert" className={styles.error}>
-            {message}
-          </p>
-        )}
+      <Form action={formAction} error={message}>
         <TextField
-          className={styles.field}
           label="Email"
           name="email"
           type="email"
@@ -51,7 +46,6 @@ const LoginPage = () => {
           required
         />
         <TextField
-          className={styles.field}
           label="Password"
           name="password"
           type="password"
@@ -61,7 +55,7 @@ const LoginPage = () => {
         <Button className={styles.submit} variant="primary" type="submit" disabled={isPending}>
           {isPending ? "Signing in…" : "Sign in"}
         </Button>
-      </form>
+      </Form>
     </main>
   );
 };

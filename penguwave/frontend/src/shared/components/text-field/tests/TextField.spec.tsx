@@ -41,4 +41,12 @@ describe("TextField", () => {
     expect(screen.getByLabelText("<script>alert(1)</script>")).toBeInTheDocument();
     expect(container.querySelector("script")).toBeNull();
   });
+
+  it("links the hint to the input as its description", () => {
+    render(<TextField label="Password" hint="15-128 characters" aria-describedby="other" />);
+    const input = screen.getByLabelText("Password");
+    expect(input).toHaveAccessibleDescription("15-128 characters");
+    expect(input.getAttribute("aria-describedby")).toMatch(/^other .+-hint$/);
+    expect(screen.getByText("15-128 characters")).toHaveClass(styles.hint);
+  });
 });
