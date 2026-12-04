@@ -8,13 +8,13 @@ npm run build              exit 0
 npm run lint               exit 0   (oxlint, type-aware, warnings fail)
 npx prettier --check src test   All matched files use Prettier code style!
 npm test                   exit 0   7 files, 48 tests
-npm run test:e2e           exit 0   16 files, 309 tests (SQLite)
-npm run test:e2e:postgres  exit 0   16 files, 309 tests (postgres:18-alpine in Docker)
+npm run test:e2e           exit 0   16 files, 325 tests (SQLite)
+npm run test:e2e:postgres  exit 0   16 files, 325 tests (postgres:18-alpine in Docker)
 npm audit                  found 0 vulnerabilities
 npm audit --omit=dev       found 0 vulnerabilities
 ```
 
-After merging `main` (the spec 3 QA fixes), the same commands were run again on a fresh build: every one exits 0, with 48 unit tests and 320 e2e tests on SQLite and on Postgres (the 11 new tests come from `main`).
+These are the results of the final run, after merging `main` (the spec 3 QA fixes) and after the QA fixes below, on a fresh build. The first run, before both, had 309 e2e tests on each database; merging `main` added 11, and the QA regression tests 5.
 
 After the run, `git status` shows no `.env`, database or `dist/` file inside `penguwave/`.
 
@@ -78,12 +78,23 @@ Test files are in `backend/test/` unless they end in `.spec.ts` (unit tests next
 | AC-32 | Pass | `users.e2e-spec.ts`: 120 requests over events and users → the next `GET /api/users` 429 with `Retry-After` and `api.rate_limited`; another admin unaffected |
 | AC-33 | Pass | All commands above; AC-12 and AC-27 pass on both databases; `package.json` and `package-lock.json` unchanged from `main`; `allowScripts` unchanged; 0 vulnerabilities |
 
+## Black-box QA (D-89)
+`/qa-feature` ran against the built app over real HTTP: 122 cases from a plan written from the documents only (`qa-report.md`). 119 passed, one was blocked (the 16-minute token expiry, covered by spec 2), and three findings came up. All three are fixed, each with a regression test that failed before the fix:
+
+| Finding | Severity | Fix | Commit |
+|---|---|---|---|
+| F-1: a deleted seed user came back on the next start, with the seed password and its old events | high | Seed users only while the users table is empty (D-102) | `1dc4861` |
+| F-2: the app did not start after a deleted seed user's email was reused | medium | Same change as F-1 | `1dc4861` |
+| F-3: `PATCH` accepted `"status": null` as if absent | low | `status` validated whenever sent; rule added to `backend.md` | `90af539` |
+
+The four notes (look-alike emails, password length in code points, a malformed `X-Forwarded-For` logged as is, 400 for an over-long login password) are not fixed; see `qa-report.md`. N-1 and N-2 are listed under documentation gaps.
+
 ## Deviations from the spec and task list
 - **AC-31 checks the `passwordHash` key, not the word.** A validation error names the field it refuses (`property passwordHash should not exist`, or a message about `password`). That is not a leak, so the check looks for a `"passwordHash":` key, an argon2 hash and the text of every password a test sent.
 - **AC-27 uses two fresh admins per round, with the seed admin disabled for the test.** The spec says A is the seed admin. Disabling ends the target's sessions and deleting removes them, so every round needs new admins and new logins anyway; fresh admins also keep each one well inside the per-user rate limit. The check is stricter than the spec: exactly one active admin remains, not "at least one".
 - **AC-26's actor is the seed analyst.** Any id that is not an active admin works; the analyst keeps the log line realistic.
 - **AC-6 compares every user row, hash included,** instead of only the count.
-- **One flaky run.** During T5, `app.e2e-spec.ts` AC-2 (spec 1: the built app exits on an invalid configuration) timed out once at about 3 seconds while the whole suite ran. It passed alone and in every later full run on both databases. It starts a child process, so it is sensitive to load.
+- **A flaky test fixed.** `app.e2e-spec.ts` AC-2 (spec 1: the built app exits on an invalid configuration) timed out twice at 3 seconds while the whole suite ran, because `runBuiltApp` killed the process after 3 seconds and several built-app processes start in parallel. The default is now 15 seconds, like the other callers use (commit `4ba5288`); two full runs afterwards passed.
 - **Decisions renumbered to D-91 to D-101.** While this branch was open, `main` received D-89 (black-box QA) and D-90 (no NUL character) from the spec 3 QA. Merging `main` into this branch moved this spec's decisions up by one in every document and code comment. The commit messages written before the merge (`0a0483c`, `0284664`, `1bff0d2`) still use the old numbers, D-90 to D-100.
 - **`user-id.param.ts` was added in T2** and first used in T5, as the task list said.
 
@@ -100,14 +111,15 @@ Test files are in `backend/test/` unless they end in `.spec.ts` (unit tests next
   - D-99: the user list is complete and ordered by email, then id.
   - D-100: a duplicate email is decided by the unique constraint.
   - D-101: one hand-written DTO per operation.
-- **Amended:** D-15, D-21, D-60, D-78, D-79, D-80 (notes pointing to the new decisions).
+  - D-102: seed users are created on the first start only (from the QA, F-1 and F-2).
+- **Amended:** D-26 (by D-102), D-15, D-21, D-60, D-78, D-79, D-80 (notes pointing to the new decisions).
 - **Key decisions table:** rows for D-93 and D-95.
 - **Standards:**
-  - `backend.md`: one DTO per operation, PATCH needs at least one field, 409 from the constraint, no transactions in request paths, conditional statement plus lock, admin logging.
+  - `backend.md`: one DTO per operation, PATCH needs at least one field, 409 from the constraint, no transactions in request paths, conditional statement plus lock, admin logging. After the QA, also: an optional body field is validated whenever it is sent (`@ValidateIf`, not `@IsOptional`).
   - `security.md`: three lines on user management.
   - `testing.md`: "Business rules and races", "Logging tests", and Postgres cleanup.
 - **Also updated:** `api-spec.md` (Users section), `roadmap.md`, `docs/threat-model.md` ("Admin mistakes or abuse", "Stolen session").
-- No new decision came up during implementation. The lock and the race test follow D-95 as written.
+- No new decision came up during implementation; the lock and the race test follow D-95 as written. The QA led to D-102.
 
 ## Documentation gaps
 Found while shaping and now closed:
@@ -117,6 +129,8 @@ Found while shaping and now closed:
 - Which module may end sessions (D-91).
 
 Still open:
+- Emails are lowercased but not Unicode-normalised, so a look-alike such as a fullwidth `ａnalyst@penguwave.io` can be created next to `analyst@penguwave.io` (QA N-1). Only an admin can create users; NFKC normalisation or ASCII-only emails would each be a decision.
+- The API spec does not say that password length counts characters (code points), not bytes (QA N-2).
 - `GET /api/auth/me` does not return `permissions` (since spec 3). The users page and the nav link need a way to know the caller may manage users (see the spec 5b notes).
 - `README.md` does not yet describe user management (see below; spec 6).
 - The test files are not type-checked by `npm run build`: `npx tsc --noEmit` reports two errors in `events.e2e-spec.ts` and `seed-users.e2e-spec.ts`, both from earlier specs and untouched here. A `tsconfig` for tests would close this; it is outside this spec.

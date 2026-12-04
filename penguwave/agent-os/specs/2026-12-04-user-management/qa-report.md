@@ -28,7 +28,7 @@ The test plan was written by a separate agent from the documents only (spec, sha
 | exploratory | 2 | 1 | 1 (Q-121) | 0 |
 | **Total** | **122** | **119** | **2** | **1** |
 
-Three findings were made, plus four notes. Q-121 (F-1) and the restart failure (F-2) came from one cause and were found while exploring after the planned cases. They break spec 1's seeding together with spec 4's delete. Q-45 (F-3) is a validation gap in the PATCH body.
+Three findings were made, plus four notes. All three findings are fixed (see "Fixes" at the end). Q-121 (F-1) and the restart failure (F-2) came from one cause and were found while exploring after the planned cases. They break spec 1's seeding together with spec 4's delete. Q-45 (F-3) is a validation gap in the PATCH body.
 
 Nothing secret reached the log or a response:
 - **Log (Q-113).** 322 passwords, tokens and cookie values, and 166 created emails, were searched for in 1,164 log lines. None was found, and the log contains no email-like text at all.
@@ -166,6 +166,16 @@ Nothing secret reached the log or a response:
 | Q-118c | edge | pass | Without `TRUST_PROXY`, `X-Forwarded-For` ignored; IP is `::ffff:127.0.0.1` |
 | Q-120 | edge | pass | 281 users returned, no cap |
 | Q-121 | exploratory | **fail** | F-1 |
+
+## Fixes
+Each fix has a regression test that failed before the change and passes after it. After the fixes, the full suite passes on SQLite and Postgres (325 e2e tests each).
+
+| Finding | Status | Commit | Regression test |
+|---|---|---|---|
+| F-1 | fixed: seed users are created only while the users table is empty (D-102) | `1dc4861` | `seed-users.e2e-spec.ts` "QA F-1": restart on the same file, the deleted seed user stays deleted, `usersAdded: 0` |
+| F-2 | fixed by the same change | `1dc4861` | `seed-users.e2e-spec.ts` "QA F-2": the reused email keeps its owner, and the app starts |
+| F-3 | fixed: `status` is validated whenever it is sent | `90af539` | `users.e2e-spec.ts` AC-18: `{"status":null}`, `{"role":"viewer","status":null}`, `{"role":null,"status":"active"}` → 400 |
+| N-1 to N-4 | not fixed: notes, recorded in `report.md` (documentation gaps) | — | — |
 
 ## Not covered
 - **Q-72, token expiry after 15 minutes.** Too slow for this run; spec 2's e2e tests cover it.

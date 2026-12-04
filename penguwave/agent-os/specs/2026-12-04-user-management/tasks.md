@@ -65,6 +65,6 @@ Commit for T4 to T6: `feat: change and delete users with the safety rules`.
   Verify: every command exits 0 and its output is quoted in the report; `git status` shows no `.env`, database or `dist/` file.
   Commit: `docs: add spec 4 acceptance report`.
 
-- [ ] **T9: Black-box QA (D-89)**
+- [x] **T9: Black-box QA (D-89)**
   Run `/qa-feature 2026-12-04-user-management` once the command is on `main` (today it is only on `qa/feature-qa-command`). Bring the findings to the user before fixing anything; each fix then goes through this workflow with a regression test, a security fix in its own commit. The QA report and what was and was not fixed are added to `report.md`.
   Verify: `qa-report.md` in the spec folder; each finding marked fixed (with its commit) or not (with the reason).
