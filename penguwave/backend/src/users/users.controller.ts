@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Ip, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Ip,
+  Param,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import {
   type AuthenticatedUser,
   CurrentUser,
@@ -6,6 +16,8 @@ import {
 import { RequirePermissions } from '../auth/decorators/permissions.decorators.js';
 import { UserThrottlerGuard } from '../common/user-throttler.guard.js';
 import { CreateUserDto } from './create-user.dto.js';
+import { UpdateUserDto } from './update-user.dto.js';
+import { UserIdParam } from './user-id.param.js';
 import { toUserResponse, type UserResponse } from './user.response.js';
 import { UsersService } from './users.service.js';
 
@@ -33,5 +45,27 @@ export class UsersController {
     @Ip() ip: string,
   ): Promise<UserResponse> {
     return toUserResponse(await this.users.create(actor.id, body, ip));
+  }
+
+  @Patch(':id')
+  async update(
+    @CurrentUser() actor: AuthenticatedUser,
+    @Param() params: UserIdParam,
+    @Body() body: UpdateUserDto,
+    @Ip() ip: string,
+  ): Promise<UserResponse> {
+    return toUserResponse(
+      await this.users.update(actor.id, params.id, body, ip),
+    );
+  }
+
+  @Delete(':id')
+  async remove(
+    @CurrentUser() actor: AuthenticatedUser,
+    @Param() params: UserIdParam,
+    @Ip() ip: string,
+  ): Promise<{ message: string }> {
+    await this.users.remove(actor.id, params.id, ip);
+    return { message: 'User deleted' };
   }
 }

@@ -92,6 +92,22 @@ describe('Refresh-token sessions (e2e, real database)', () => {
     expect(await service.isSessionActive(familyId)).toBe(false);
   });
 
+  it('AC-17 (spec 4): revokeAllForUser ends every session of that user and no other', async () => {
+    const first = await service.startSession('usr-002');
+    const second = await service.startSession('usr-002');
+    const other = await service.startSession('usr-003');
+    await service.revokeAllForUser('usr-002');
+    expect(await service.isSessionActive(first.familyId)).toBe(false);
+    expect(await service.isSessionActive(second.familyId)).toBe(false);
+    expect(await service.isSessionActive(other.familyId)).toBe(true);
+    expect(
+      await db
+        .getRepository(RefreshToken)
+        .countBy({ userId: 'usr-002', revokedAt: IsNull() }),
+    ).toBe(0);
+    expect((await service.rotate(first.token)).status).toBe('reused');
+  });
+
   it('AC-21: a token unused for more than an hour is refused', async () => {
     const { token, familyId } = await service.startSession('usr-002');
     at(61);

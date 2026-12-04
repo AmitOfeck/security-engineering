@@ -277,6 +277,8 @@ describe('Authorization: the list of routes and their requirements (spec 3)', ()
       'GET /api/events/:id': 'events:read:all or events:read:own',
       'GET /api/users': 'users:manage',
       'POST /api/users': 'users:manage',
+      'PATCH /api/users/:id': 'users:manage',
+      'DELETE /api/users/:id': 'users:manage',
     });
   });
 });

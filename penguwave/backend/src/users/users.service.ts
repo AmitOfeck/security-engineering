@@ -1,14 +1,25 @@
 import { randomUUID } from 'node:crypto';
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import type { Repository } from 'typeorm';
+import type {
+  DeleteQueryBuilder,
+  Repository,
+  UpdateQueryBuilder,
+} from 'typeorm';
 import { hashPassword } from '../common/password.js';
 import { SecurityLogService } from '../common/security-log.service.js';
 import { isUniqueViolation } from '../database/unique-violation.js';
+import { RefreshTokenService } from '../sessions/refresh-token.service.js';
 import type { CreateUserDto } from './create-user.dto.js';
+import type { UpdateUserDto } from './update-user.dto.js';
 import { isPermission, type Permission } from './permissions.js';
 import { RolePermission } from './role-permission.entity.js';
-import { User } from './user.entity.js';
+import { type Role, User, type UserStatus } from './user.entity.js';
 
 /**
  * The one owner of user data (D-72). Other modules read and, from spec 4,
@@ -22,6 +33,7 @@ export class UsersService {
     @InjectRepository(RolePermission)
     private readonly rolePermissions: Repository<RolePermission>,
     private readonly securityLog: SecurityLogService,
+    private readonly sessions: RefreshTokenService,
   ) {}
 
   findById(id: string): Promise<User | null> {
@@ -88,5 +100,177 @@ export class UsersService {
       changes: { role: user.role, status: user.status },
     });
     return user;
+  }
+
+  /**
+   * Changes a user's role or status. Refused for the caller's own account
+   * (D-15), and refused with 409 when it would take `users:manage` from
+   * the last active user holding it (D-93). Disabling ends every session
+   * of the user (D-92); a role change applies on their next request (D-82).
+   */
+  async update(
+    actorId: string,
+    id: string,
+    input: UpdateUserDto,
+    ip: string | null,
+  ): Promise<User> {
+    const target = await this.findTarget(id);
+    if (target.id === actorId) {
+      this.logRefused('user.update', actorId, id, ip);
+      throw new BadRequestException(
+        'You cannot change your own role or status',
+      );
+    }
+    const next = {
+      role: input.role ?? target.role,
+      status: input.status ?? target.status,
+    };
+    const changes: { role?: Role; status?: UserStatus } = {};
+    if (next.role !== target.role) changes.role = next.role;
+    if (next.status !== target.status) changes.status = next.status;
+    const set = { ...next, updatedAt: new Date().toISOString() };
+
+    const guarded =
+      (await this.isActiveManager(target)) &&
+      !(await this.isActiveManager(next));
+    const query = this.users
+      .createQueryBuilder()
+      .update(User)
+      .set(set)
+      .where('id = :id', { id });
+    if (guarded) {
+      this.requireOtherActiveManager(query, id);
+    }
+    await this.applyOrRefuse(
+      (await query.execute()).affected,
+      guarded,
+      'user.update',
+      actorId,
+      id,
+      ip,
+    );
+    if (next.status === 'disabled') {
+      await this.sessions.revokeAllForUser(id);
+    }
+    this.securityLog.log({
+      event: 'user.update',
+      actorId,
+      targetId: id,
+      ip,
+      result: 'success',
+      changes,
+    });
+    return Object.assign(target, set);
+  }
+
+  /**
+   * Deletes a user. Refused for the caller's own account (D-15) and for the
+   * last active user holding `users:manage` (D-93). Their refresh tokens go
+   * with them (`ON DELETE CASCADE`); their events stay, visible to admins
+   * only, and their id is never reused (D-20).
+   */
+  async remove(actorId: string, id: string, ip: string | null): Promise<void> {
+    const target = await this.findTarget(id);
+    if (target.id === actorId) {
+      this.logRefused('user.delete', actorId, id, ip);
+      throw new BadRequestException('You cannot delete your own account');
+    }
+    const guarded = await this.isActiveManager(target);
+    const query = this.users
+      .createQueryBuilder()
+      .delete()
+      .from(User)
+      .where('id = :id', { id });
+    if (guarded) {
+      this.requireOtherActiveManager(query, id);
+    }
+    await this.applyOrRefuse(
+      (await query.execute()).affected,
+      guarded,
+      'user.delete',
+      actorId,
+      id,
+      ip,
+    );
+    this.securityLog.log({
+      event: 'user.delete',
+      actorId,
+      targetId: id,
+      ip,
+      result: 'success',
+    });
+  }
+
+  private async findTarget(id: string): Promise<User> {
+    const target = await this.users.findOneBy({ id });
+    if (!target) {
+      throw new NotFoundException('User not found');
+    }
+    return target;
+  }
+
+  /** Active, and the role grants `users:manage` right now (D-93). */
+  private async isActiveManager(user: {
+    role: string;
+    status: string;
+  }): Promise<boolean> {
+    return (
+      user.status === 'active' &&
+      (await this.permissionsOf(user.role)).includes('users:manage')
+    );
+  }
+
+  /**
+   * The last-admin rule inside the same statement as the change: it
+   * applies only while another active user holds `users:manage`. Check and
+   * change are one atomic step, never a read followed by a write (D-94).
+   */
+  private requireOtherActiveManager(
+    query: UpdateQueryBuilder<User> | DeleteQueryBuilder<User>,
+    id: string,
+  ): void {
+    const otherManager = this.users
+      .createQueryBuilder()
+      .subQuery()
+      .select('1')
+      .from(User, 'manager')
+      .innerJoin(RolePermission, 'rp', 'rp.role = manager.role')
+      .where('rp.permission = :managePermission')
+      .andWhere('manager.status = :activeStatus')
+      .andWhere('manager.id <> :id')
+      .getQuery();
+    query.andWhere(`EXISTS ${otherManager}`, {
+      id,
+      managePermission: 'users:manage' satisfies Permission,
+      activeStatus: 'active' satisfies UserStatus,
+    });
+  }
+
+  /** No row changed: the user vanished meanwhile (404) or the rule refused (409). */
+  private async applyOrRefuse(
+    affected: number | null | undefined,
+    guarded: boolean,
+    event: 'user.update' | 'user.delete',
+    actorId: string,
+    id: string,
+    ip: string | null,
+  ): Promise<void> {
+    if (affected === 1) {
+      return;
+    }
+    if (!guarded || !(await this.users.existsBy({ id }))) {
+      throw new NotFoundException('User not found');
+    }
+    this.logRefused(event, actorId, id, ip);
+    throw new ConflictException('At least one active admin must remain');
+  }
+
+  private logRefused(
+    event: 'user.update' | 'user.delete',
+    actorId: string,
+    targetId: string,
+    ip: string | null,
+  ): void {
+    this.securityLog.log({ event, actorId, targetId, ip, result: 'denied' });
   }
 }

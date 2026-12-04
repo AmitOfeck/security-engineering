@@ -118,6 +118,18 @@ export class RefreshTokenService {
   }
 
   /**
+   * Ends every session of a user (D-92): used when the user is disabled, so
+   * re-enabling the account never brings an old session or a stolen token
+   * back. Revoked tokens are kept, as for logout, so reuse is still seen.
+   */
+  async revokeAllForUser(userId: string): Promise<void> {
+    await this.tokens.update(
+      { userId, revokedAt: IsNull() },
+      { revokedAt: new Date().toISOString() },
+    );
+  }
+
+  /**
    * Whether an access token's session may still be used (D-64): not
    * revoked by logout or reuse detection, and before its absolute end.
    */

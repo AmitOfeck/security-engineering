@@ -1,9 +1,12 @@
 import request from 'supertest';
 import { DataSource, Not, In } from 'typeorm';
 import { hashPassword } from '../src/common/password.js';
+import { SecurityEvent } from '../src/events/event.entity.js';
+import { RefreshToken } from '../src/sessions/refresh-token.entity.js';
 import { ROLE_PERMISSIONS } from '../src/users/permissions.js';
 import { RolePermission } from '../src/users/role-permission.entity.js';
 import { User } from '../src/users/user.entity.js';
+import { UsersService } from '../src/users/users.service.js';
 import {
   USERS,
   accessToken,
@@ -11,11 +14,17 @@ import {
   login,
   me,
   nextIp,
+  refresh,
+  refreshCookie,
   securityEvents,
 } from './auth-helpers.js';
 import { CapturingLogger, createTestApp } from './test-app.js';
 
 const FORBIDDEN = { error: 'Forbidden' };
+const NOT_FOUND = { error: 'User not found' };
+const SELF_CHANGE = { error: 'You cannot change your own role or status' };
+const SELF_DELETE = { error: 'You cannot delete your own account' };
+const LAST_ADMIN = 'At least one active admin must remain';
 const USER_KEYS = ['email', 'id', 'role', 'status'];
 const UUID_V4 =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -57,6 +66,16 @@ async function setup() {
   const token = async (user: { email: string; password: string }) => {
     const value = await accessToken(app, user);
     tokens.push(value);
+    return value;
+  };
+  /** A login of `user`: its access token and refresh cookie, both leak-checked. */
+  const session = async (user: { email: string; password: string }) => {
+    const res = await login(app, user).expect(200);
+    const value = {
+      token: (res.body as { token: string }).token,
+      cookie: refreshCookie(res),
+    };
+    tokens.push(value.token, value.cookie.split('=')[1]);
     return value;
   };
   /** A user inserted directly, with a known password; removed by `cleanUp`. */
@@ -126,6 +145,7 @@ async function setup() {
     hashes,
     call,
     token,
+    session,
     addUser,
     freshAdmin,
     cleanUp,
@@ -135,16 +155,30 @@ async function setup() {
 
 type Setup = Awaited<ReturnType<typeof setup>>;
 
+/** Every user row as the API would see it, to prove nothing changed. */
+async function snapshot(s: Setup) {
+  return (await s.db.getRepository(User).find({ order: { id: 'ASC' } })).map(
+    (u) => ({
+      id: u.id,
+      email: u.email,
+      role: u.role,
+      status: u.status,
+      hash: u.passwordHash,
+    }),
+  );
+}
+
 function expectUserShape(body: unknown): void {
   expect(Object.keys(body as object).sort()).toEqual(USER_KEYS);
 }
 
 /**
- * AC-31: no hash and no password value in any body. (A validation message
- * may name the `password` field; it never contains a value.)
+ * AC-31: no hash field, no hash and no password value in any body. (A
+ * validation message may name the `password` or `passwordHash` field it
+ * refuses; it never contains a value.)
  */
 function expectNoSecrets(res: request.Response): void {
-  expect(res.text).not.toContain('passwordHash');
+  expect(res.text).not.toContain('"passwordHash":');
   expect(res.text).not.toContain('$argon2');
   for (const sent of SENT_PASSWORDS) expect(res.text).not.toContain(sent);
 }
@@ -199,47 +233,62 @@ describe('Users: listing and access (spec 4)', () => {
   });
 
   it.each([
-    ['analyst', 'get', '/api/users', undefined],
-    ['analyst', 'post', '/api/users', 'valid'],
-    ['viewer', 'get', '/api/users', undefined],
-    ['viewer', 'post', '/api/users', 'valid'],
+    ['analyst', 'get'],
+    ['analyst', 'post'],
+    ['analyst', 'patch'],
+    ['analyst', 'delete'],
+    ['viewer', 'get'],
+    ['viewer', 'post'],
+    ['viewer', 'patch'],
+    ['viewer', 'delete'],
   ] as const)(
-    'AC-6: the %s gets 403 on %s %s, logged, nothing changed',
-    async (role, method, path, body) => {
+    'AC-6: the %s gets 403 on %s, logged with the route template, nothing changed',
+    async (role, method) => {
       const bearer = await s.token(USERS[role]);
-      const before = await s.db.getRepository(User).count();
+      const target =
+        USERS.analyst.id === USERS[role].id ? USERS.viewer : USERS.analyst;
+      const byId = method === 'patch' || method === 'delete';
+      const body =
+        method === 'post'
+          ? {
+              email: 'never-created@test.penguwave.io',
+              password: password('never-created'),
+              role: 'admin',
+            }
+          : method === 'patch'
+            ? { role: 'admin' }
+            : undefined;
+      const before = await snapshot(s);
       const res = await s
         .call(
           method,
-          path,
+          byId ? `/api/users/${target.id}` : '/api/users',
           bearer,
-          body && {
-            email: 'never-created@test.penguwave.io',
-            password: password('never-created'),
-            role: 'admin',
-          },
+          body,
         )
         .expect(403);
       expect(res.body).toEqual(FORBIDDEN);
-      expect(await s.db.getRepository(User).count()).toBe(before);
+      expect(await snapshot(s)).toEqual(before);
       expect(securityEvents(s.logger)).toContainEqual(
         expect.objectContaining({
           event: 'access.denied',
           actorId: USERS[role].id,
-          targetId: `${method.toUpperCase()} /api/users`,
+          targetId: `${method.toUpperCase()} /api/users${byId ? '/:id' : ''}`,
           result: 'denied',
         }),
       );
     },
   );
 
-  it.each(['get', 'post'] as const)(
-    'AC-7: %s /api/users without a token → 401',
-    async (method) => {
-      const res = await s.call(method, '/api/users').expect(401);
-      expect(res.body).toEqual({ error: 'Authentication required' });
-    },
-  );
+  it.each([
+    ['get', '/api/users'],
+    ['post', '/api/users'],
+    ['patch', `/api/users/${USERS.viewer.id}`],
+    ['delete', `/api/users/${USERS.viewer.id}`],
+  ] as const)('AC-7: %s %s without a token → 401', async (method, path) => {
+    const res = await s.call(method, path).expect(401);
+    expect(res.body).toEqual({ error: 'Authentication required' });
+  });
 
   it('AC-7: an admin disabled or deleted after login → 401', async () => {
     const disabled = await s.freshAdmin();
@@ -256,7 +305,19 @@ describe('Users: listing and access (spec 4)', () => {
           role: 'viewer',
         })
         .expect(401);
+      await s
+        .call('patch', `/api/users/${USERS.viewer.id}`, who.token, {
+          status: 'disabled',
+        })
+        .expect(401);
+      await s
+        .call('delete', `/api/users/${USERS.viewer.id}`, who.token)
+        .expect(401);
     }
+    expect(
+      (await s.db.getRepository(User).findOneByOrFail({ id: USERS.viewer.id }))
+        .status,
+    ).toBe('active');
     // The seed's disabled user cannot get a token at all (spec 2).
     await login(s.app, USERS.disabled).expect(401);
   });
@@ -270,6 +331,25 @@ describe('Users: listing and access (spec 4)', () => {
     async (_label, body) => {
       const analyst = await s.token(USERS.analyst);
       const res = await s.call('post', '/api/users', analyst, body).expect(403);
+      expect(res.body).toEqual(FORBIDDEN);
+    },
+  );
+
+  it.each([
+    ['PATCH with {}', 'patch', USERS.viewer.id, {}],
+    ['PATCH with role root', 'patch', USERS.viewer.id, { role: 'root' }],
+    ['PATCH with extra fields', 'patch', USERS.viewer.id, { email: 'x@y.io' }],
+    ['PATCH to an unknown id', 'patch', 'usr-unknown', { role: 'viewer' }],
+    ['PATCH to a 65-character id', 'patch', 'u'.repeat(65), { role: 'viewer' }],
+    ['DELETE of an unknown id', 'delete', 'usr-unknown', undefined],
+    ['DELETE of a 65-character id', 'delete', 'u'.repeat(65), undefined],
+  ] as const)(
+    'AC-8: the analyst sending %s gets 403, never 400 or 404',
+    async (_label, method, id, body) => {
+      const analyst = await s.token(USERS.analyst);
+      const res = await s
+        .call(method, `/api/users/${id}`, analyst, body)
+        .expect(403);
       expect(res.body).toEqual(FORBIDDEN);
     },
   );
@@ -578,6 +658,466 @@ describe('Users: the per-user rate limit is shared with events (spec 4)', () => 
         ip,
         result: 'denied',
       }),
+    );
+  });
+});
+
+describe('Users: changing (spec 4)', () => {
+  let s: Setup;
+  let admin: Awaited<ReturnType<Setup['freshAdmin']>>;
+
+  beforeAll(async () => {
+    s = await setup();
+  });
+  beforeEach(async () => {
+    admin = await s.freshAdmin();
+  });
+  afterEach(async () => {
+    await s.cleanUp();
+  });
+  afterAll(async () => {
+    await finish(s);
+  });
+
+  const patch = (
+    id: string,
+    body: unknown,
+    bearer = admin.token,
+    ip?: string,
+  ) => s.call('patch', `/api/users/${id}`, bearer, body, ip);
+  const row = (id: string) => s.db.getRepository(User).findOneByOrFail({ id });
+
+  it('AC-16: a role change applies on the next request with the same token; the refresh cookie keeps working', async () => {
+    const analyst = await s.addUser('analyst');
+    const own = await s.session(analyst);
+    await s.call('get', '/api/users', own.token).expect(403);
+
+    const res = await patch(analyst.id, { role: 'admin' }).expect(200);
+    expectNoSecrets(res);
+    expectUserShape(res.body);
+    expect(res.body).toEqual({
+      id: analyst.id,
+      email: analyst.email,
+      role: 'admin',
+      status: 'active',
+    });
+    await s.call('get', '/api/users', own.token).expect(200);
+    const events = await s.call('get', '/api/events', own.token).expect(200);
+    expect(events.body).toHaveLength(50);
+    const first = await refresh(s.app, own.cookie).expect(200);
+    const cookie = refreshCookie(first);
+    s.tokens.push(cookie.split('=')[1]);
+
+    await patch(analyst.id, { role: 'analyst' }).expect(200);
+    const denied = await s.call('get', '/api/users', own.token).expect(403);
+    expect(denied.body).toEqual(FORBIDDEN);
+    await refresh(s.app, cookie).expect(200);
+  });
+
+  it('AC-17: disabling ends every session of the user; re-enabling brings none back', async () => {
+    const analyst = await s.addUser('analyst');
+    const one = await s.session(analyst);
+    const two = await s.session(analyst);
+
+    const res = await patch(analyst.id, { status: 'disabled' }).expect(200);
+    expect((res.body as { status: string }).status).toBe('disabled');
+    const tokens = await s.db
+      .getRepository(RefreshToken)
+      .findBy({ userId: analyst.id });
+    expect(tokens.length).toBeGreaterThanOrEqual(2);
+    for (const t of tokens) expect(t.revokedAt).not.toBeNull();
+    for (const session of [one, two]) {
+      await me(s.app, session.token).expect(401);
+      await refresh(s.app, session.cookie).expect(401);
+    }
+
+    await patch(analyst.id, { status: 'active' }).expect(200);
+    for (const session of [one, two]) {
+      await me(s.app, session.token).expect(401);
+      await refresh(s.app, session.cookie).expect(401);
+    }
+    const fresh = await s.session(analyst);
+    await me(s.app, fresh.token).expect(200);
+  });
+
+  it.each([
+    ['{}', {}],
+    ['role null', { role: null }],
+    ['status locked', { status: 'locked' }],
+    ['role Admin', { role: 'Admin' }],
+    ['role plus email', { role: 'viewer', email: 'x@test.penguwave.io' }],
+    [
+      'role plus password',
+      { role: 'viewer', password: 'test-only-pw-xxxxxxxx' },
+    ],
+    ['role plus passwordHash', { role: 'viewer', passwordHash: 'x' }],
+    ['role plus id', { role: 'viewer', id: 'usr-x' }],
+  ])('AC-18: %s → 400, the row unchanged', async (_label, body) => {
+    SENT_PASSWORDS.push('test-only-pw-xxxxxxxx');
+    const analyst = await s.addUser('analyst');
+    const before = await snapshot(s);
+    const res = await patch(analyst.id, body).expect(400);
+    expectErrorBody(res.body);
+    expectNoSecrets(res);
+    expect(await snapshot(s)).toEqual(before);
+  });
+
+  it('AC-18: a __proto__ key → 400, the row unchanged', async () => {
+    const analyst = await s.addUser('analyst');
+    const before = await snapshot(s);
+    const res = await s
+      .call('patch', `/api/users/${analyst.id}`, admin.token)
+      .set('Content-Type', 'application/json')
+      .send('{"status":"active","__proto__":{"role":"admin"}}')
+      .expect(400);
+    expectErrorBody(res.body);
+    expect(await snapshot(s)).toEqual(before);
+  });
+
+  it('AC-18: role and status together are both applied', async () => {
+    const analyst = await s.addUser('analyst');
+    const res = await patch(analyst.id, {
+      role: 'viewer',
+      status: 'disabled',
+    }).expect(200);
+    expect(res.body).toEqual({
+      id: analyst.id,
+      email: analyst.email,
+      role: 'viewer',
+      status: 'disabled',
+    });
+    const after = await row(analyst.id);
+    expect([after.role, after.status]).toEqual(['viewer', 'disabled']);
+  });
+
+  it('AC-19: an unknown id → not found; a 65-character id → 400', async () => {
+    const res = await patch('usr-unknown', { role: 'viewer' }).expect(404);
+    expect(res.body).toEqual(NOT_FOUND);
+    const long = await patch('u'.repeat(65), { role: 'viewer' }).expect(400);
+    expectErrorBody(long.body);
+  });
+
+  it('AC-20: setting the current values → 200, unchanged, logged with changes {}', async () => {
+    const analyst = await s.addUser('analyst');
+    const ip = nextIp();
+    const res = await patch(
+      analyst.id,
+      { role: 'analyst', status: 'active' },
+      admin.token,
+      ip,
+    ).expect(200);
+    expect(res.body).toEqual({
+      id: analyst.id,
+      email: analyst.email,
+      role: 'analyst',
+      status: 'active',
+    });
+    expect(s.userEvents().filter((e) => e.targetId === analyst.id)).toEqual([
+      {
+        time: expect.any(String) as string,
+        event: 'user.update',
+        actorId: admin.id,
+        targetId: analyst.id,
+        ip,
+        result: 'success',
+        changes: {},
+      },
+    ]);
+  });
+
+  it.each([
+    ['role', { role: 'viewer' }],
+    ['status', { status: 'disabled' }],
+    ['both', { role: 'viewer', status: 'disabled' }],
+  ])(
+    'AC-24: the admin changing their own %s → 400, row unchanged, session still works',
+    async (_label, body) => {
+      const before = await snapshot(s);
+      const res = await patch(admin.id, body).expect(400);
+      expect(res.body).toEqual(SELF_CHANGE);
+      expect(await snapshot(s)).toEqual(before);
+      await s.call('get', '/api/users', admin.token).expect(200);
+    },
+  );
+
+  it('AC-24: the admin deleting themselves → 400, row unchanged, session still works', async () => {
+    const before = await snapshot(s);
+    const res = await s
+      .call('delete', `/api/users/${admin.id}`, admin.token)
+      .expect(400);
+    expect(res.body).toEqual(SELF_DELETE);
+    expect(await snapshot(s)).toEqual(before);
+    await s.call('get', '/api/users', admin.token).expect(200);
+  });
+
+  it.each([
+    ['{}', {}, 'role or status is required'],
+    ['an extra field', { role: 'viewer', email: 'x@test.penguwave.io' }, null],
+  ])(
+    'AC-25: the admin sending themselves %s gets the validation message, not the self-action one',
+    async (_label, body, message) => {
+      const res = await patch(admin.id, body).expect(400);
+      expectErrorBody(res.body);
+      const { error } = res.body as { error: string };
+      expect(error).not.toBe(SELF_CHANGE.error);
+      if (message) expect(error).toContain(message);
+    },
+  );
+
+  it('AC-29: an update, a self-action, a 404 and a 400 write exactly the expected lines', async () => {
+    const analyst = await s.addUser('analyst');
+    const before = s.userEvents().length;
+    const ip = nextIp();
+    await patch(analyst.id, { role: 'admin' }, admin.token, ip).expect(200);
+    const selfIp = nextIp();
+    await patch(admin.id, { role: 'viewer' }, admin.token, selfIp).expect(400);
+    await patch('usr-unknown', { role: 'viewer' }).expect(404);
+    await patch(analyst.id, { role: 'root' }).expect(400);
+    const deleteIp = nextIp();
+    await s
+      .call(
+        'delete',
+        `/api/users/${admin.id}`,
+        admin.token,
+        undefined,
+        deleteIp,
+      )
+      .expect(400);
+    expect(s.userEvents().slice(before)).toEqual([
+      {
+        time: expect.any(String) as string,
+        event: 'user.update',
+        actorId: admin.id,
+        targetId: analyst.id,
+        ip,
+        result: 'success',
+        changes: { role: 'admin' },
+      },
+      {
+        time: expect.any(String) as string,
+        event: 'user.update',
+        actorId: admin.id,
+        targetId: admin.id,
+        ip: selfIp,
+        result: 'denied',
+      },
+      {
+        time: expect.any(String) as string,
+        event: 'user.delete',
+        actorId: admin.id,
+        targetId: admin.id,
+        ip: deleteIp,
+        result: 'denied',
+      },
+    ]);
+  });
+});
+
+describe('Users: deleting (spec 4)', () => {
+  let s: Setup;
+  let admin: Awaited<ReturnType<Setup['freshAdmin']>>;
+
+  beforeAll(async () => {
+    s = await setup();
+  });
+  beforeEach(async () => {
+    admin = await s.freshAdmin();
+  });
+  afterEach(async () => {
+    await s.db
+      .getRepository(SecurityEvent)
+      .delete({ id: In(['evt-deleted-owner-1', 'evt-deleted-owner-2']) });
+    await s.cleanUp();
+  });
+  afterAll(async () => {
+    await finish(s);
+  });
+
+  const remove = (id: string, ip?: string) =>
+    s.call('delete', `/api/users/${id}`, admin.token, undefined, ip);
+
+  it('AC-21: delete → 200; the user is gone, their token and cookie → 401, no refresh token remains', async () => {
+    const analyst = await s.addUser('analyst');
+    const own = await s.session(analyst);
+    const res = await remove(analyst.id).expect(200);
+    expect(res.body).toEqual({ message: 'User deleted' });
+    const list = await s.call('get', '/api/users', admin.token).expect(200);
+    expect((list.body as { id: string }[]).map((u) => u.id)).not.toContain(
+      analyst.id,
+    );
+    await me(s.app, own.token).expect(401);
+    await refresh(s.app, own.cookie).expect(401);
+    expect(
+      await s.db.getRepository(RefreshToken).countBy({ userId: analyst.id }),
+    ).toBe(0);
+  });
+
+  it("AC-22: a deleted user's events stay with the admin; a new user with the same email gets another id and none of them", async () => {
+    const email = 'owner@test.penguwave.io';
+    s.createdEmails.push(email);
+    const created = await s
+      .call('post', '/api/users', admin.token, {
+        email,
+        password: password('owner'),
+        role: 'analyst',
+      })
+      .expect(201);
+    const ownerId = (created.body as { id: string }).id;
+    const ids = ['evt-deleted-owner-1', 'evt-deleted-owner-2'];
+    await s.db.getRepository(SecurityEvent).insert(
+      ids.map((id) => ({
+        id,
+        userId: ownerId,
+        timestamp: '2026-12-01T00:00:00.000Z',
+        severity: 'LOW' as const,
+        title: 'Owned by a deleted user',
+        description: 'Inserted by the AC-22 test.',
+        assetHostname: 'owner.test',
+        assetIp: '10.0.0.1',
+        sourceIp: '10.0.0.2',
+      })),
+    );
+    const total = async (bearer: string) =>
+      (
+        (
+          await s
+            .call('get', '/api/events?page=1&pageSize=100', bearer)
+            .expect(200)
+        ).body as { total: number }
+      ).total;
+    const before = await total(admin.token);
+
+    await remove(ownerId).expect(200);
+    for (const id of ids) {
+      await s.call('get', `/api/events/${id}`, admin.token).expect(200);
+    }
+    expect(await total(admin.token)).toBe(before);
+
+    const pw = password('owner-again');
+    const again = await s
+      .call('post', '/api/users', admin.token, {
+        email,
+        password: pw,
+        role: 'analyst',
+      })
+      .expect(201);
+    expect((again.body as { id: string }).id).not.toBe(ownerId);
+    const newcomer = await s.token({ email, password: pw });
+    expect(await total(newcomer)).toBe(0);
+    for (const id of ids) {
+      await s.call('get', `/api/events/${id}`, newcomer).expect(404);
+    }
+  });
+
+  it('AC-23: an unknown id → not found; the same id twice → 200, then not found', async () => {
+    expect((await remove('usr-unknown').expect(404)).body).toEqual(NOT_FOUND);
+    const viewer = await s.addUser('viewer');
+    await remove(viewer.id).expect(200);
+    expect((await remove(viewer.id).expect(404)).body).toEqual(NOT_FOUND);
+    const long = await remove('u'.repeat(65)).expect(400);
+    expectErrorBody(long.body);
+  });
+
+  it('AC-29: a delete writes one user.delete line; a 404 writes none', async () => {
+    const viewer = await s.addUser('viewer');
+    const before = s.userEvents().length;
+    const ip = nextIp();
+    await remove(viewer.id, ip).expect(200);
+    await remove('usr-unknown').expect(404);
+    expect(s.userEvents().slice(before)).toEqual([
+      {
+        time: expect.any(String) as string,
+        event: 'user.delete',
+        actorId: admin.id,
+        targetId: viewer.id,
+        ip,
+        result: 'success',
+      },
+    ]);
+  });
+});
+
+describe('Users: at least one active admin remains (spec 4)', () => {
+  let s: Setup;
+  let users: UsersService;
+  // An actor that is not an active admin, so the caller does not count (AC-26).
+  const actor = USERS.analyst.id;
+  const ip = '10.9.9.9';
+
+  beforeAll(async () => {
+    s = await setup();
+    users = s.app.get(UsersService);
+  });
+  afterEach(async () => {
+    await s.cleanUp();
+  });
+  afterAll(async () => {
+    await finish(s);
+  });
+
+  const refused = async (
+    attempt: () => Promise<unknown>,
+    event: string,
+    targetId: string,
+  ) => {
+    const before = await snapshot(s);
+    const lines = s.userEvents().length;
+    await expect(attempt()).rejects.toMatchObject({
+      status: 409,
+      message: LAST_ADMIN,
+    });
+    expect(await snapshot(s)).toEqual(before);
+    expect(s.userEvents().slice(lines)).toEqual([
+      expect.objectContaining({
+        event,
+        actorId: actor,
+        targetId,
+        ip,
+        result: 'denied',
+      }),
+    ]);
+  };
+
+  it('AC-26: demoting, disabling or deleting the only active admin → 409, nothing changed, logged denied', async () => {
+    await refused(
+      () => users.update(actor, USERS.admin.id, { role: 'analyst' }, ip),
+      'user.update',
+      USERS.admin.id,
+    );
+    await refused(
+      () => users.update(actor, USERS.admin.id, { status: 'disabled' }, ip),
+      'user.update',
+      USERS.admin.id,
+    );
+    await refused(
+      () => users.remove(actor, USERS.admin.id, ip),
+      'user.delete',
+      USERS.admin.id,
+    );
+  });
+
+  it('AC-26: a disabled admin and a non-admin can still be changed and deleted', async () => {
+    const disabled = await s.addUser('admin', 'disabled');
+    await users.update(actor, disabled.id, { role: 'viewer' }, ip);
+    await users.remove(actor, disabled.id, ip);
+    await users.update(actor, USERS.viewer.id, { status: 'disabled' }, ip);
+    expect(
+      (await s.db.getRepository(User).findOneByOrFail({ id: USERS.viewer.id }))
+        .status,
+    ).toBe('disabled');
+  });
+
+  it('AC-26: a role given users:manage counts as an admin', async () => {
+    await s.db
+      .getRepository(RolePermission)
+      .insert({ role: 'viewer', permission: 'users:manage' });
+    // The viewer now holds users:manage, so the seed admin may go...
+    await users.update(actor, USERS.admin.id, { role: 'analyst' }, ip);
+    // ...and the viewer is then the last one.
+    await refused(
+      () => users.update(actor, USERS.viewer.id, { status: 'disabled' }, ip),
+      'user.update',
+      USERS.viewer.id,
     );
   });
 });

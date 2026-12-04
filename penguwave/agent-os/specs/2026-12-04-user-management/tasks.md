@@ -32,17 +32,17 @@ Commit for T2 and T3: `feat: list and create users`.
 
 ## Group C — Changing and deleting users (D-15, D-92, D-93)
 
-- [ ] **T4: End every session of a user**
+- [x] **T4: End every session of a user**
   `RefreshTokenService.revokeAllForUser(userId)`: one update that sets `revokedAt` on every unrevoked token of the user. `UsersModule` imports `SessionsModule`.
   ACs: AC-17 (service part).
   Verify: e2e in `refresh-tokens.e2e-spec.ts`: two sessions of one user and one of another; after the call, both sessions of the first are inactive (`isSessionActive` false), the other user's session is untouched.
 
-- [ ] **T5: `PATCH /api/users/:id`**
+- [x] **T5: `PATCH /api/users/:id`**
   `UpdateUserDto` (at least one of `role`, `status`, D-100); `UsersService.update()`: 404, self-action 400, the last-admin conditional `UPDATE` with `EXISTS` on an active user holding `users:manage` (D-93) when the change takes that permission from an active user, 409 on `affected = 0`, `revokeAllForUser` on a change to `disabled`, `user.update` with `changes` (new values of changed fields) or `denied`. Route list test gains the route.
   ACs: AC-4 (this route), AC-6, AC-8 (PATCH), AC-16 to AC-20, AC-24, AC-25, AC-26 (role and status), AC-29 (update, self, 409), AC-30, AC-31 (update).
   Verify: e2e: role change applies on the target's next request with the same token and keeps their refresh cookie; disabling a user with two sessions kills both tokens and cookies, and re-enabling does not bring them back; every invalid body → 400 with the row unchanged; unknown and 65-character ids; same values → 200 with `changes: {}`; self role, status and both → 400 with the self message, self with `{}` → the validation message. Service-level test with an actor that is not an active admin: demoting or disabling the only active admin → 409 and logged `denied`; a disabled admin or a non-admin can still be changed; a role given `users:manage` counts.
 
-- [ ] **T6: `DELETE /api/users/:id`**
+- [x] **T6: `DELETE /api/users/:id`**
   `UsersService.remove()`: 404, self-action 400, conditional `DELETE` with the same `EXISTS` when the target is an active admin, 409 on `affected = 0`, `user.delete` logged. Route list test complete (all four routes).
   ACs: AC-4 (complete), AC-6, AC-8 (DELETE), AC-21 to AC-23, AC-24 (delete), AC-26 (delete), AC-29 (delete), AC-30, AC-31 (delete).
   Verify: e2e: 200 `{ "message": "User deleted" }`; the user's access token and refresh cookie → 401 and no `refresh_tokens` row remains; events of a deleted user (inserted by the test) stay visible to the admin by id, and a new user with the same email gets another id and sees none of them; second delete → not found; self → 400; service-level test: deleting the only active admin with an actor that is not one → 409.
