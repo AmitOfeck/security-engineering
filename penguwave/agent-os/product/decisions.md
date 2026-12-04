@@ -20,6 +20,8 @@ The architectural choices that shape the system most. Start here; each links to 
 | [D-63](#d-63-three-rate-limits-on-authentication) | Login limited per IP, per IP and email, and per email, without locking accounts, so guessing is slowed and nobody can lock a user out cheaply |
 | [D-64](#d-64-the-access-token-is-tied-to-its-session) | The access token carries its session id and the guard checks it on every request, so logout, stolen-token detection and revoking a user's sessions end access at once, not up to 15 minutes later |
 | [D-66](#d-66-the-refresh-token-lives-only-in-a-hardened-cookie) | Refresh token only in an `httpOnly` cookie, not `localStorage`: scripts cannot read it, other sites cannot send it, it goes only to `/api/auth`, and our code never handles it |
+| [D-75](#d-75-one-backend-split-into-modules-not-microservices) | One application split into modules, not microservices: the separation without the operating cost, and a ready line to split along later |
+| [D-76](#d-76-three-rules-for-module-boundaries) | One responsibility per service; modules talk only through exported services, never through each other's tables; no business logic in controllers or guards |
 
 ## D-1: Backend stack — NestJS, TypeScript, TypeORM, SQLite
 - **Decision:** NestJS (TypeScript) with TypeORM over SQLite. Tests with Jest and supertest. *(Amended by D-36: NestJS 12, Vitest instead of Jest.)*
@@ -523,3 +525,19 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** One rule for the whole project. NestJS modules already declare their public providers, and with ESM `.js` import paths a barrel adds a file per module and makes import cycles easier to create.
 - **Alternatives:** An `index.ts` per backend module listing what others may import (a clear public surface, used in a comparable larger codebase; the bundle-size reason behind D-50 does not apply on the server).
 - **Trade-off:** Nothing stops a module from importing another module's internal file; reviews catch it.
+
+## D-75: One backend split into modules, not microservices
+- **Decision:** The backend stays one NestJS application (a modular monolith). Each business area is a NestJS module (`auth`, `users`, `events`) with clear boundaries (D-76), not a separately deployed service.
+- **Why:** Modules give the logical separation we want: each area changes in one place, work runs in parallel without collisions, and a module that follows D-76 can later be split into its own service along a line that already exists. Separate services would add network calls, deployments, monitoring and data consistency problems that an application of this size does not need; the assignment warns against over-engineering (A-0.5).
+- **Alternatives:** Microservices from the start, one deployable per area, as in larger platforms with many teams (independent deployment and scaling, at a high operating cost); one application without module boundaries (fast at first, hard to change or split later).
+- **Trade-off:** All areas deploy and scale together. Scaling under load depends on keeping the application stateless rather than on the module split: Postgres instead of SQLite, and a shared store for rate-limit counters instead of memory (spec 2 report). Both are deployment notes for the README.
+
+## D-76: Three rules for module boundaries
+- **Decision:**
+  1. Each service has one responsibility, and its name says what it is (`RefreshTokenService` manages sessions, not logins).
+  2. Modules talk to each other only through the services they export. No module reads another module's repository or joins its tables in a query; it keeps the other module's id and asks its service. The seed is the one exception (D-72).
+  3. Controllers and guards hold no business logic: a controller reads input, calls a service and maps the response; a guard decides access.
+  Spec 3 writes these rules into `backend.md`, applies them to the existing code, and checks rule 2 automatically where it is cheap to do so.
+- **Why:** These rules are what make the module split (D-75) real. Without them, modules share tables and logic leaks between them, until the same rules live in two places, as happened in a comparable larger codebase that ended up with two user services. Rule 2 is also what makes a later split possible: a call to an exported service becomes an HTTP call, and nothing else changes.
+- **Alternatives:** Rely on `backend.md`'s existing two lines ("one module per feature", "controllers stay thin") and on review; enforce boundaries with a dedicated tool such as dependency-cruiser (one more dependency for three modules).
+- **Trade-off:** Some small reads take a service call instead of a direct query, and cross-module data is fetched in two steps instead of one join.
