@@ -22,6 +22,9 @@ The architectural choices that shape the system most. Start here; each links to 
 | [D-66](#d-66-the-refresh-token-lives-only-in-a-hardened-cookie) | Refresh token only in an `httpOnly` cookie, not `localStorage`: scripts cannot read it, other sites cannot send it, it goes only to `/api/auth`, and our code never handles it |
 | [D-75](#d-75-one-backend-split-into-modules-not-microservices) | One application split into modules, not microservices: the separation without the operating cost, and a ready line to split along later |
 | [D-76](#d-76-three-rules-for-module-boundaries) | One responsibility per service; modules talk only through exported services, never through each other's tables; no business logic in controllers or guards |
+| [D-77](#d-77-every-non-public-route-declares-what-it-needs) | Every route declares the permission it needs, and a route that forgets is refused, so authorization is deny by default like authentication |
+| [D-79](#d-79-authorization-failures-in-the-security-log) | Refused requests and by-id misses are logged without telling "missing" from "someone else's", so probing shows in the log without a second, unscoped way to read events |
+| [D-84](#d-84-the-scope-function-returns-all-own-or-none) | One scope function decides which events a caller may see, and every read (list, count, by id, tags) starts from it inside the SQL query |
 
 ## D-1: Backend stack — NestJS, TypeScript, TypeORM, SQLite
 - **Decision:** NestJS (TypeScript) with TypeORM over SQLite. Tests with Jest and supertest. *(Amended by D-36: NestJS 12, Vitest instead of Jest.)*
@@ -36,6 +39,7 @@ The architectural choices that shape the system most. Start here; each links to 
   - The claim is checked, not assumed: spec 1 runs the test suite once against a local Postgres. If that is not possible, the README says portability is designed for but not verified.
 - **Trade-off:** NestJS is heavier than a minimal framework. Accepted because its structure is familiar to the author and maps directly onto the security requirements. SQLite allows one writer at a time, so it does not suit production load. Portability rules give up a few Postgres conveniences (native UUID and enum types, `ILIKE`) in exchange for one codebase. In production the app would run on Postgres with a least-privilege database user; the README explains the switch.
 
+- **Amended by D-85:** search escapes `\`, `%` and `_` with an explicit `ESCAPE '\'`; case-insensitive for ASCII on both databases.
 ## D-2: Authentication implemented in-house, no external identity provider
 - **Decision:** Implement login, sessions and password storage in the backend.
 - **Why:** The assignment says "Implement a login system" and lets us design the mechanism. Delegating to an external identity provider would skip what is being evaluated.
@@ -77,6 +81,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Alternatives:** Hard-coded role checks in each endpoint (simpler, but every permission change means editing and redeploying code, and checks can drift apart).
 - **Trade-off:** Adding a new kind of capability still needs code, since the permission must be checked somewhere. Slightly more structure than strictly needed for three roles.
 
+- **Detailed in spec 3:** every route declares its permission (D-77); permissions read on every request (D-82); the scope function returns all, own or none (D-84).
 ## D-7: Events stored in the database, seeded from the JSON file
 - **Decision:** A seed step loads `mock_events.json` into an `events` table. It is idempotent: running it again does not create duplicates.
 - **Why:** Ownership filtering (D-5) belongs in the query itself, not in code after loading everything. The banner allows serving events "from your own storage".
@@ -111,6 +116,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Trade-off:** A new filter requires a small code change.
 - **Amended by D-29:** a `tag` parameter is added to the closed list.
 
+- **Amended by D-78 and D-86:** the plain array is capped at 100; parameter rules and paging defaults.
 ## D-12: Bonus tasks treated as non-existent
 - **Decision:** No bonus tasks are implemented on the assumption they exist.
 - **Why:** The banner mentions bonus tasks in the README, but none exist in the README or the repository history.
@@ -185,6 +191,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Alternatives:** An append-only audit table in the database; tamper-evident (hash-chained) audit storage.
 - **Trade-off:** Logs are not queryable in the app and not tamper-evident. The README describes shipping them to a central store in production.
 
+- **Amended by D-79:** 403s and by-id 404s on events are logged; 400s are not.
 ## D-22: The seed hashes passwords in spec 1
 - **Decision:** The argon2id hashing function arrives in spec 1, because the seed creates users with passwords. Password verification and the dummy hash (D-17) stay in spec 2.
 - **Why:** A seed that stores users needs hashed passwords from day one; storing plain text even temporarily would contradict D-9 and D-17.
@@ -454,6 +461,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Alternatives:** Per IP only (simplest, weakest); a failure counter in the database with account lockout (classic, needs a migration, makes targeted lockout easy).
 - **Trade-off:** The throttler counts attempts, not failures; at these numbers a real user never notices. In-memory counters reset on restart and are per instance; production would use a shared store (README).
 
+- **Extended by D-80:** a per-user limit on the events routes.
 ## D-64: The access token is tied to its session
 - **Decision:** The access token carries `sid`, the id of its refresh-token family. The global guard, which already loads the user on every request (D-3), also checks that the session has not been revoked. Logout and reuse detection therefore end access immediately, and so does revoking a user's sessions in spec 4.
 - **Why:** ASVS 5.0 (7.4.1, L1) and NIST SP 800-63B-4 (§5.1) expect logout to invalidate the session on the server. A purely stateless JWT would stay valid for up to 15 minutes after logout. The extra cost is one indexed lookup next to the user lookup the guard already does.
@@ -514,6 +522,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Alternatives:** Keep direct repository access in each module (fewer files now, rules drift apart later); a shared database library for all entities (suits several services sharing one database; we have one service).
 - **Trade-off:** One more module and service before spec 3's own features.
 
+- **Checked by D-81:** a test fails on a value import of the users entities outside `users/`, `seed/` and `database/`.
 ## D-73: Backend modules get subfolders when they grow
 - **Decision:** A backend module stays flat while it is small. Once it has more than ten source files, its files go into subfolders by kind: `controllers/`, `services/`, `guards/`, `decorators/`, `dto/`, `entities/`. The module file stays at the module root. Spec 3 moves `auth/` (13 files after spec 2) and records the rule in `backend.md`.
 - **Why:** In a flat folder of a dozen files, guards, services and DTOs are hard to tell apart at a glance; grouping by kind is the usual NestJS layout in larger projects. A fixed threshold avoids folders holding a single file in small modules.
@@ -541,3 +550,89 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** These rules are what make the module split (D-75) real. Without them, modules share tables and logic leaks between them, until the same rules live in two places, as happened in a comparable larger codebase that ended up with two user services. Rule 2 is also what makes a later split possible: a call to an exported service becomes an HTTP call, and nothing else changes.
 - **Alternatives:** Rely on `backend.md`'s existing two lines ("one module per feature", "controllers stay thin") and on review; enforce boundaries with a dedicated tool such as dependency-cruiser (one more dependency for three modules).
 - **Trade-off:** Some small reads take a service call instead of a direct query, and cross-module data is fetched in two steps instead of one join.
+
+## D-77: Every non-public route declares what it needs
+- **Decision:** A route needs either `@RequirePermissions(...)` (the caller must hold at least one of the listed permissions) or `@Authenticated()` (any signed-in user). A second global guard, `PermissionsGuard`, registered as `APP_GUARD` after `AuthGuard`, checks it on every request. A non-public route with neither marker gets 403, so forgetting the marker closes the route instead of opening it. An e2e test lists every route with what it requires, as AC-42 of spec 2 does for public routes. Spec 3 marks `GET /api/auth/me` `@Authenticated()` and the events routes `@RequirePermissions('events:read:all', 'events:read:own')`. 403 body: `{ "error": "Forbidden" }`.
+- **Why:** Deny by default for authorization, as spec 2 did for authentication (OWASP Authorization Cheat Sheet, ASVS 8.2.1, API5:2023). Spec 4 adds admin routes; one forgotten decorator must not open a user-management endpoint to every analyst.
+- **Alternatives:** Same decorator, but a route without it is open to any signed-in user (today's behaviour; less code, fails open); `@UseGuards` on each controller (no global default, easiest to forget).
+- **Trade-off:** Every new route needs a marker, even a harmless one. Two guards run on every request.
+
+## D-78: The plain array of events is capped at 100
+- **Decision:** `GET /api/events` without `page` or `pageSize` still returns a plain array, as in the contract, but at most the 100 newest visible events. The cap equals the largest page size. `api-spec.md` documents it. Amends D-11.
+- **Why:** OWASP API4:2023 asks for a server-side cap on records per response. Today there are 50 events, so nothing changes visibly, but an unbounded response would grow with the table. The frontend (spec 5b) uses paged mode, because the page lives in the URL (D-54).
+- **Alternatives:** No cap (D-11 as written; unbounded as the table grows); always paged (breaks the contract's plain array).
+- **Trade-off:** A client that relies on the plain array silently gets only 100 events once there are more; the client cannot tell from the response. Documented; paged mode gives `total`.
+
+## D-79: Authorization failures in the security log
+- **Decision:**
+  - A 403 from `PermissionsGuard` is logged as `access.denied`, with `targetId` set to the route template (for example `GET /api/users`), which comes from our code, not from the request.
+  - Every 404 from `GET /api/events/:id` is logged as `events.not_found`, `result: denied`, with the requested id as `targetId`. The line does not say whether the event is missing or belongs to someone else; no unscoped query is made to find out.
+  - 400 validation errors are not logged.
+  Amends D-21.
+- **Why:** ASVS 5.0 16.3.2 (L2) requires failed authorization attempts to be logged, and a hidden cross-user read is one. Logging every by-id 404 shows an investigator the pattern of an actor walking through ids, without adding a second, unscoped way to read events, which is exactly what the scope function (D-6) exists to prevent. Validation errors are mostly typos and would bury the signal (OWASP Logging Cheat Sheet, "alarm fog").
+- **Alternatives:** Also run an unscoped existence check only for the log, to mark "exists but not yours" (meets 16.3.2 precisely, but adds the read path D-6 forbids); log only 403s (misses BOLA attempts); log 400s too (ASVS 16.3.3; noisy).
+- **Trade-off:** A by-id 404 line cannot tell a typo from a probe; the investigator reads the pattern. ASVS 16.3.3 (validation failures) is not met; noted in the report.
+
+## D-80: A per-user rate limit on the events routes
+- **Decision:** The events routes allow 120 requests per minute per user, counted by user id, with the existing `@nestjs/throttler` setup (in-memory, D-63). A blocked request gets the same `429 { "error": "Too many requests" }` with `Retry-After` as the auth routes and is logged as `api.rate_limited` with the user id. Other authenticated routes are not limited in this spec.
+- **Why:** OWASP API4:2023 and ASVS 2.4.1 (L2) ask for a per-user limit on read APIs, naming data exfiltration and resource use. Search runs `LIKE '%…%'`, which no index can serve. Counting by user, not IP, keeps users behind one proxy from sharing a limit.
+- **Alternatives:** No limit, documented as a gateway concern in production (D-63 covers only auth); one per-user limit on every authenticated route, including `/me` and spec 4's routes (broader; changes existing behaviour and decides for spec 4).
+- **Trade-off:** In-memory counters reset on restart and are per instance (README, as for D-63). A very fast scripted client is slowed; a human paging through events never reaches 2 requests per second.
+
+## D-81: Module boundaries checked by two small tests
+- **Decision:** Two unit tests, no new dependency:
+  1. No file named `index.ts` exists under `src/` (D-74).
+  2. No file outside `src/users/`, `src/seed/` and `src/database/` imports `users/user.entity.js` or `users/role-permission.entity.js` as a value; `import type` is allowed (D-72, D-76 rule 2). Tests (`test/`) may read tables directly.
+  To pass the second test, `RefreshToken` drops its TypeORM `@ManyToOne` relation to `User` and keeps only `userId`. The foreign key with `ON DELETE CASCADE` stays in the migration, so the schema does not change and deleting a user still deletes their tokens (spec 1, AC-12).
+- **Why:** D-76 asks to check rule 2 automatically where it is cheap. A rule that is only written down drifts; a test reading source files costs a few lines. The relation was the one place where `auth` still reached into the users module's entity, which D-72 means to stop.
+- **Alternatives:** Only the D-74 test, and D-72 by review; `dependency-cruiser` (rejected in D-76 as one more dependency for three modules); keep the relation and list the entity file as an exception.
+- **Trade-off:** The checks match import paths as text, so a renamed entity file needs the test updated. TypeORM no longer knows the relation, so a join from tokens to users is not possible through the entity (and D-76 forbids it anyway).
+
+## D-82: Permissions are read from the database on every request
+- **Decision:** After loading the user, the guard reads the user's role's permissions from `role_permissions` (one primary-key lookup) through `UsersService.permissionsOf(role)`. Nothing is cached and nothing is put in the token. Strings in the table that are not in the fixed `PERMISSIONS` list are ignored.
+- **Why:** A role change or a change to `role_permissions` must take effect on the next request, as disabling a user does (D-3, D-64; ASVS 8.3.2). The extra cost is one indexed lookup next to the two the guard already makes. Ignoring unknown strings means a typo in the table can only take access away, never grant it.
+- **Alternatives:** An in-memory cache with a short lifetime (fewer queries, changes take effect only after expiry); load the mapping once at startup (changes need a restart); permissions in the access token (stale for up to 15 minutes, and D-68 keeps the token to identifiers).
+- **Trade-off:** Three small queries per request. Adding a cache later would break the "next request" guarantee, so the spec says so.
+
+## D-83: The request carries a plain user, not the entity
+- **Decision:** `AuthGuard` attaches `{ id, email, role, status, permissions }` to the request, built from the user entity and D-82. `@CurrentUser()` returns this object. The entity, with its `passwordHash`, never reaches controllers.
+- **Why:** Today `request.user` is the `User` entity, including the password hash. Any controller that returns or logs it by mistake would leak the hash. A plain object with only what access decisions need makes that impossible, and carries the permissions the scope function needs (D-84).
+- **Alternatives:** Keep the entity and add the permissions to it (the hash stays one mistake away from a response); load permissions separately in each guard and service (more queries, and two places to keep in sync).
+- **Trade-off:** One more type, and a small mapping step in the guard.
+
+## D-84: The scope function returns all, own or none
+- **Decision:** A pure function `eventScope(user)` turns the caller's permissions into `{ kind: 'all' }` (`events:read:all`), `{ kind: 'own', userId }` (`events:read:own`) or `{ kind: 'none' }`. `EventsService` has one private method that builds the scoped query from it, and every read starts there: the list, its `total`, and the lookup by id. Tags are loaded only for ids that came out of the scoped query. `none` gives an empty result or 404, even though the guard already blocks such callers.
+- **Why:** D-6 requires one scope function that the list and the by-id query share. A pure function is unit-testable on its own; one starting point in the service means a new read cannot forget the condition without visibly bypassing it. Ownership is decided in SQL, not after loading (D-7).
+- **Alternatives:** A scoped repository wrapper that is the only way to reach events (stronger isolation, more structure for two queries); Postgres row-level security (database-specific, breaks D-1); filtering after loading (the pattern D-7 rejects).
+- **Trade-off:** The rule "start from the scoped query" is enforced by structure and tests, not by the type system.
+
+## D-85: Search escapes wildcards and is case-insensitive for ASCII
+- **Decision:** `search` matches title, description and asset hostname with `LOWER(column) LIKE LOWER(:term) ESCAPE '\'`, where `:term` is `%` + the input with `\`, `%` and `_` each prefixed by `\` + `%`. Bound parameters only. 1-200 characters, not trimmed. Matching ignores case for ASCII letters on both databases; for non-ASCII letters it ignores case only on Postgres. TypeORM's `ILike` is not used. Amends the search line of D-1.
+- **Why:** Without escaping, `%` and `_` typed by a user act as wildcards, so a search for `5%` or `svchost_update` matches more than it says. The `ESCAPE` clause must be explicit: SQLite has no default escape character, Postgres defaults to backslash, so without it the two databases differ. SQLite's `lower()` and `LIKE` fold ASCII only (sqlite.org), and the mock data has no non-ASCII letters. `ILike` emits `UPPER() LIKE UPPER()` on SQLite with no `ESCAPE`.
+- **Alternatives:** No escaping (wildcards in input stay active, results differ by database); a stored lowercased search column (a migration and duplicate data, still ASCII-only on SQLite without ICU); `ILIKE` on Postgres only (breaks D-1).
+- **Trade-off:** Searching non-ASCII text behaves differently on the two databases; documented and tested only for ASCII. `LIKE '%…%'` cannot use an index; acceptable at this size, with D-80 and the length limit bounding the cost.
+
+## D-86: Strict rules for event query parameters
+- **Decision:**
+  - The parameter list is closed: `severity`, `search`, `tag`, `page`, `pageSize`. Anything else → 400.
+  - Every value is exactly one non-empty string. A repeated parameter (an array) or an empty value → 400.
+  - `severity` is exactly `HIGH`, `MEDIUM` or `LOW`. `tag` matches `^[a-z0-9-]{1,50}$`, the seed's rule.
+  - `page` (1-10000) and `pageSize` (1-100) must match `^[1-9][0-9]*$` before they are converted to numbers.
+  - Paging mode starts when either is present; the other defaults to `page=1` or `pageSize=20`. A page past the end → 200 with `items: []` and the real `total`.
+  - `:id` is 1-64 characters, else 400.
+  Amends D-11.
+- **Why:** Express 5's default query parser turns `?page=1&page=2` into an array, and `@Type(() => Number)` turns `''` into `0` and `'1e2'` into `100`, so loose rules would accept values nobody meant (parameter pollution, ASVS 15.3.7). Rejecting instead of guessing keeps the server's interpretation and the client's identical (ASVS 2.2.1). An empty page past the end is the usual REST answer; a 404 would confuse "no such page" with "no such event".
+- **Alternatives:** Take the first or last of repeated values (common, but ambiguous); treat empty values as absent (friendlier to hand-typed URLs, but hides client bugs); 404 or 400 for a page past the end.
+- **Trade-off:** A client that sends `search=` for "no search" gets 400; spec 5b omits empty filters (D-54).
+
+## D-87: Events in a stable order, tags sorted
+- **Decision:** Results are ordered by `timestamp` descending, then `id` ascending. Each event's `tags` array is sorted alphabetically.
+- **Why:** Newest first is D-11's rule; without a second key, events with the same timestamp may change places between queries and appear on two pages or none. `event_tags` does not store the order of the original file, so a fixed order makes responses identical on SQLite and Postgres and easy to test.
+- **Alternatives:** Timestamp only (unstable paging); keep the file's tag order (needs a position column and a migration).
+- **Trade-off:** Tags no longer appear in the mock file's order.
+
+## D-88: Our own permission guard, not `@nestjs/authorization`
+- **Decision:** The permission decorators and guard are written in the project with `Reflector.createDecorator` and an `APP_GUARD`, as the NestJS guards documentation shows.
+- **Why:** The NestJS authorization page now presents `@nestjs/authorization` (version 0.1.4, first released 2026-09-29). It is pre-1.0 and requires `@nestjs/authentication`, which D-65 rejected. Our need is one decorator and one short guard that a reviewer can read in full.
+- **Alternatives:** `@nestjs/authorization` with its policy classes and `@Can()` (official direction, deny by default built in; worth revisiting once both packages are stable); CASL (attribute-based rules, a dependency and a rule language for three permissions).
+- **Trade-off:** We maintain the guard and its tests ourselves.

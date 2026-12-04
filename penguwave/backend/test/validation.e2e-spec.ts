@@ -2,7 +2,7 @@ import { Body, Controller, type INestApplication, Post } from '@nestjs/common';
 import { IsInt, IsString, MaxLength, Min } from 'class-validator';
 import request from 'supertest';
 import { createTestApp } from './test-app.js';
-import { Public } from '../src/auth/auth.decorators.js';
+import { Public } from '../src/auth/decorators/auth.decorators.js';
 
 class ExampleDto {
   @IsString()

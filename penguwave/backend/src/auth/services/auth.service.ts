@@ -1,9 +1,8 @@
 import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { InjectRepository } from '@nestjs/typeorm';
-import type { Repository } from 'typeorm';
-import { SecurityLogService } from '../common/security-log.service.js';
-import { User } from '../users/user.entity.js';
+import { SecurityLogService } from '../../common/security-log.service.js';
+import type { User } from '../../users/user.entity.js';
+import { UsersService } from '../../users/users.service.js';
 import { createDummyHash, verifyPassword } from './password.js';
 import {
   type IssuedRefreshToken,
@@ -26,7 +25,7 @@ export class AuthService implements OnModuleInit {
   private dummyHash = '';
 
   constructor(
-    @InjectRepository(User) private readonly users: Repository<User>,
+    private readonly users: UsersService,
     private readonly refreshTokens: RefreshTokenService,
     private readonly jwt: JwtService,
     private readonly securityLog: SecurityLogService,
@@ -46,7 +45,7 @@ export class AuthService implements OnModuleInit {
     password: string,
     ip: string | null,
   ): Promise<SessionTokens | null> {
-    const user = await this.users.findOneBy({ email: email.toLowerCase() });
+    const user = await this.users.findByEmail(email);
     const valid = await verifyPassword(
       user?.passwordHash ?? this.dummyHash,
       password,
@@ -97,7 +96,7 @@ export class AuthService implements OnModuleInit {
     if (result.status === 'invalid') {
       return null;
     }
-    const user = await this.users.findOneBy({ id: result.userId });
+    const user = await this.users.findById(result.userId);
     if (!user || user.status !== 'active') {
       await this.refreshTokens.revokeFamily(result.familyId);
       return null;

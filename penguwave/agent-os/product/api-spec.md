@@ -9,7 +9,7 @@ The API we implement. Based on the provided contract (`frontend/docs/api_contrac
 - Authentication: `Authorization: Bearer <access token>` on every endpoint except login, refresh and logout, which use the refresh cookie instead (D-3).
 - The refresh cookie is `__Secure-refresh_token`: `httpOnly`, `Secure`, `SameSite=Strict`, with path `/api/auth`, so it reaches refresh and logout and nothing else (D-3, D-66). A session ends after 1 hour without a refresh or 8 hours after login (D-61).
 - Cross-site state-changing requests are rejected with 403 by an origin check (D-67).
-- Authorization is by permission, not role name (D-6).
+- Authorization is by permission, not role name (D-6). Every non-public endpoint requires a stated permission or any signed-in user (D-77).
 
 ## Status codes
 | Code | Meaning | Source |
@@ -18,11 +18,11 @@ The API we implement. Based on the provided contract (`frontend/docs/api_contrac
 | 201 | Created | C |
 | 400 | Bad request / validation error | C |
 | 401 | Not authenticated (missing, invalid or expired token) | C |
-| 403 | Authenticated but not permitted | C |
+| 403 | Authenticated but not permitted: `{ "error": "Forbidden" }` | C, D-77 |
 | 404 | Resource not found, or not visible to this user | C, **Δ** D-5 |
 | 413 | Request body too large (limit 10 kB) | **Δ** D-27 |
 | 409 | Conflict: duplicate email, or would remove the last active admin | **Δ** D-14 |
-| 429 | Too many requests (rate limit on auth endpoints): `{ "error": "Too many requests" }` with `Retry-After` | **Δ** D-14, D-63 |
+| 429 | Too many requests (rate limits on auth and events endpoints): `{ "error": "Too many requests" }` with `Retry-After` | **Δ** D-14, D-63, D-80 |
 | 500 | Server error; no internal details in the body | C |
 
 ## Health
@@ -50,20 +50,28 @@ The API we implement. Based on the provided contract (`frontend/docs/api_contrac
 - **401:** `{ "error": "Authentication required" }`
 
 ## Events
-All event endpoints require authentication. Visibility: `events:read:all` sees every event; `events:read:own` sees only events whose owner is the caller (D-5, D-6).
+All event endpoints require `events:read:all` or `events:read:own` (D-77). Visibility: `events:read:all` sees every event; `events:read:own` sees only events whose owner is the caller (D-5, D-6, D-84). A signed-in user with neither gets **403** `{ "error": "Forbidden" }`. Each user may make 120 requests per minute to these endpoints; beyond that, **429** `{ "error": "Too many requests" }` with `Retry-After` (**Δ** D-80).
 
 Timestamps are ISO-8601 UTC strings with milliseconds, e.g. `2025-02-18T14:32:01.000Z` (D-28).
 
-Event shape (contract): `{ "id", "timestamp", "severity", "title", "description", "assetHostname", "assetIp", "sourceIp", "tags" }`. The owner id is not returned (D-13).
+Event shape (contract): `{ "id", "timestamp", "severity", "title", "description", "assetHostname", "assetIp", "sourceIp", "tags" }`. The owner id is not returned (D-13). `tags` are sorted alphabetically (D-87).
 
 ### `GET /api/events`
-- **Query (optional, **Δ** D-11):** `severity` ∈ `HIGH|MEDIUM|LOW`; `search` (max 200 chars, matches title, description, asset hostname); `page` ≥ 1; `pageSize` 1-100; `tag` (one tag, exact match, **Δ** D-29).
-- **200:** array of events visible to the caller, newest first (D-11). With `page`/`pageSize`, the response is `{ "items": [...], "total": n, "page": p, "pageSize": s }` (**Δ** D-11; pagination is optional in the contract, C-4.4).
-- **400:** invalid query parameter.
+- **Query (optional, **Δ** D-11, D-86):**
+  - `severity` ∈ `HIGH|MEDIUM|LOW` (exact case);
+  - `search`: 1-200 characters, case-insensitive for ASCII letters, matches title, description and asset hostname; `%`, `_` and `\` are literal characters (D-85);
+  - `tag`: one tag, exact match, `^[a-z0-9-]{1,50}$` (**Δ** D-29);
+  - `page`: integer 1-10000; `pageSize`: integer 1-100.
+  Filters combine with AND. Each parameter at most once and never empty; unknown parameters are rejected.
+- **Order:** newest first, then `id` ascending (D-87).
+- **200 without `page` and `pageSize`:** an array of the visible events, at most the 100 newest (**Δ** D-78).
+- **200 with `page` or `pageSize`:** `{ "items": [...], "total": n, "page": p, "pageSize": s }`; the missing one defaults to `page=1` or `pageSize=20`. A page past the end returns `items: []` with the real `total` (**Δ** D-11, D-86; pagination is optional in the contract, C-4.4).
+- **400:** invalid, repeated, empty or unknown query parameter.
 
 ### `GET /api/events/:id`
+- `:id`: 1-64 characters, else **400**.
 - **200:** a single event.
-- **404:** `{ "error": "Event not found" }` when it does not exist **or** belongs to another user (D-5).
+- **404:** `{ "error": "Event not found" }` when it does not exist **or** belongs to another user; the two cases are indistinguishable (D-5).
 
 ## Users
 All user endpoints require `users:manage` (admins). Others get **403** `{ "error": "Forbidden" }` (C-5.4). Passwords and hashes are never returned (C-5.5).

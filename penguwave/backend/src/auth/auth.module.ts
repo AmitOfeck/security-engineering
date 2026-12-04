@@ -4,28 +4,33 @@ import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { USER_THROTTLER } from '../common/user-throttler.guard.js';
 import type { Environment } from '../config/environment.js';
-import { User } from '../users/user.entity.js';
+import { UsersModule } from '../users/users.module.js';
 import {
   ACCESS_TOKEN_TTL_SECONDS,
   ACCESS_TOKEN_TYPE,
   JWT_AUDIENCE,
   JWT_ISSUER,
 } from './auth.constants.js';
-import { AUTH_THROTTLERS } from './auth-throttler.guard.js';
-import { AuthController } from './auth.controller.js';
-import { AuthGuard } from './auth.guard.js';
-import { AuthService } from './auth.service.js';
-import { RefreshToken } from './refresh-token.entity.js';
-import { RefreshTokenService } from './refresh-token.service.js';
+import { AUTH_THROTTLERS } from './guards/auth-throttler.guard.js';
+import { AuthController } from './controllers/auth.controller.js';
+import { AuthGuard } from './guards/auth.guard.js';
+import { PermissionsGuard } from './guards/permissions.guard.js';
+import { AuthService } from './services/auth.service.js';
+import { RefreshToken } from './entities/refresh-token.entity.js';
+import { RefreshTokenService } from './services/refresh-token.service.js';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([RefreshToken, User]),
+    UsersModule,
+    TypeOrmModule.forFeature([RefreshToken]),
     // In-memory counters: one instance only. A shared store (e.g. Redis)
-    // is needed with several instances (D-63, README).
+    // is needed with several instances (D-63, README). Each guard applies
+    // only its own limits: AuthThrottlerGuard the auth ones, UserThrottlerGuard
+    // the per-user one (D-80).
     ThrottlerModule.forRoot({
-      throttlers: AUTH_THROTTLERS,
+      throttlers: [...AUTH_THROTTLERS, USER_THROTTLER],
       errorMessage: 'Too many requests',
       // Only the standard Retry-After, set by AuthThrottlerGuard.
       setHeaders: false,
@@ -62,6 +67,9 @@ import { RefreshTokenService } from './refresh-token.service.js';
     RefreshTokenService,
     // Every route of the application requires a token unless @Public().
     { provide: APP_GUARD, useClass: AuthGuard },
+    // Then every route needs its declared permission (D-77). Registered
+    // second, so it runs after authentication and sees the caller.
+    { provide: APP_GUARD, useClass: PermissionsGuard },
   ],
 })
 export class AuthModule {}

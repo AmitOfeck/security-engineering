@@ -1,5 +1,5 @@
 import { Controller, Get } from '@nestjs/common';
-import { Public } from '../auth/auth.decorators.js';
+import { Public } from '../auth/decorators/auth.decorators.js';
 
 /**
  * Public liveness check (D-25). Returns a fixed body with no version,

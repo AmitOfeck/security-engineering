@@ -13,12 +13,19 @@ import {
 import { HttpAdapterHost } from '@nestjs/core';
 import { SkipThrottle } from '@nestjs/throttler';
 import type { Response } from 'express';
-import type { User } from '../users/user.entity.js';
-import { REFRESH_COOKIE, REFRESH_COOKIE_PATH } from './auth.constants.js';
-import { AuthThrottlerGuard, LOGIN_ONLY } from './auth-throttler.guard.js';
-import { CurrentUser, Public } from './auth.decorators.js';
-import { AuthService, type SessionTokens } from './auth.service.js';
-import { LoginDto } from './login.dto.js';
+import { REFRESH_COOKIE, REFRESH_COOKIE_PATH } from '../auth.constants.js';
+import {
+  AuthThrottlerGuard,
+  LOGIN_ONLY,
+} from '../guards/auth-throttler.guard.js';
+import {
+  type AuthenticatedUser,
+  CurrentUser,
+  Public,
+} from '../decorators/auth.decorators.js';
+import { Authenticated } from '../decorators/permissions.decorators.js';
+import { AuthService, type SessionTokens } from '../services/auth.service.js';
+import { LoginDto } from '../dto/login.dto.js';
 
 /** The refresh cookie's attributes (D-3, D-66). `Secure` is never optional. */
 const COOKIE_OPTIONS = {
@@ -90,8 +97,9 @@ export class AuthController {
     return { message: 'Logged out' };
   }
 
+  @Authenticated()
   @Get('me')
-  me(@CurrentUser() user: User): {
+  me(@CurrentUser() user: AuthenticatedUser): {
     id: string;
     email: string;
     role: string;

@@ -75,6 +75,15 @@ export function me(app: INestApplication, token?: string, ip = nextIp()) {
   return token ? req.set('Authorization', `Bearer ${token}`) : req;
 }
 
+/** Logs in and returns the access token, failing the test if login fails. */
+export async function accessToken(
+  app: INestApplication,
+  user: { email: string; password: string },
+): Promise<string> {
+  const res = await login(app, user).expect(200);
+  return (res.body as { token: string }).token;
+}
+
 /** The raw `Set-Cookie` header for the refresh cookie, if the response set one. */
 export function refreshSetCookie(res: request.Response): string | undefined {
   const raw = res.headers['set-cookie'] as unknown;

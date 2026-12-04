@@ -6,7 +6,7 @@ import { Test } from '@nestjs/testing';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
-import { IS_PUBLIC } from '../src/auth/auth.decorators.js';
+import { IS_PUBLIC } from '../src/auth/decorators/auth.decorators.js';
 import { User } from '../src/users/user.entity.js';
 import {
   USERS,
@@ -312,7 +312,7 @@ describe('Global authentication guard (e2e)', () => {
   const TEST_PW = 'test-only-guard-user-pw';
   let added = 0;
   async function addUser(email: string): Promise<string> {
-    const { hashPassword } = await import('../src/auth/password.js');
+    const { hashPassword } = await import('../src/auth/services/password.js');
     const id = `usr-guard-${++added}`;
     const now = new Date().toISOString();
     await db.getRepository(User).insert({
