@@ -17,7 +17,7 @@ This folder is a self-contained project: a secure backend for an existing React 
 - `docs/` — documents written only for reviewers (e.g. the threat model). Created when first needed.
 
 ## Workflow
-`/shape-spec` → `/write-spec` → `/create-tasks` → `/implement-tasks`
+`/shape-spec` → `/write-spec` → `/create-tasks` → `/implement-tasks` → `/qa-feature`
 
 ## Rules
 - Design decisions belong to the user. Propose options with a recommendation, then ask.
