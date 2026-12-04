@@ -1,6 +1,6 @@
 import { setAccessToken } from "../auth/token";
 import { request } from "./client";
-import type { SessionResponse } from "./types";
+import type { Me, MessageResponse, SessionResponse } from "./types";
 
 /** Stores the token only after a successful login; a failure throws (K9, K11). */
 export async function login(email: string, password: string): Promise<SessionResponse> {
@@ -10,4 +10,19 @@ export async function login(email: string, password: string): Promise<SessionRes
   });
   setAccessToken(data.token);
   return data;
+}
+
+/** New access token from the refresh cookie (D-3). Callers go through auth/session.ts (D-106). */
+export function refresh(): Promise<SessionResponse> {
+  return request<SessionResponse>("/auth/refresh", { method: "POST" });
+}
+
+/** Ends the session identified by the refresh cookie; always 200 (D-3). */
+export function logout(): Promise<MessageResponse> {
+  return request<MessageResponse>("/auth/logout", { method: "POST" });
+}
+
+/** The current user and their permissions (D-104). */
+export function getMe(): Promise<Me> {
+  return request<Me>("/auth/me");
 }
