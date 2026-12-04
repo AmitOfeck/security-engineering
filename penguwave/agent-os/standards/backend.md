@@ -24,7 +24,7 @@ How backend code in `backend/` is written. Complements `security.md` (what must 
 - Every variable is listed in `backend/.env.example` with a placeholder and a one-line comment. Each spec adds its own variables.
 
 ## Input
-- Global `ValidationPipe` with `whitelist`, `forbidNonWhitelisted` and `transform`. Every body, query and route parameter is a DTO or a validated parameter. A `__proto__` key is refused explicitly (in JSON while parsing, in queries by the pipe), because the DTO transformation drops it before `forbidNonWhitelisted` can see it.
+- Global `ValidationPipe` with `whitelist`, `forbidNonWhitelisted` and `transform`. Every body, query and route parameter is a DTO or a validated parameter. The pipe also refuses every name that exists on `Object.prototype` (`__proto__`, `constructor`, `toString`, ...), because the validation library takes them as known fields, and a NUL character in any string, because Postgres cannot store one and SQLite truncates at it (D-90). `__proto__` in JSON is refused while parsing.
 - Every string has a maximum length; every enum is an explicit list; numbers have bounds.
 - Query parameters form a closed list. Each value is exactly one non-empty string: a repeated parameter (which Express turns into an array) or an empty value is rejected, never guessed at. Numbers are matched against a strict pattern (`^[1-9][0-9]*$`) before conversion, because `Number('')` is `0` (D-86).
 - JSON body size is limited globally in `main.ts`.

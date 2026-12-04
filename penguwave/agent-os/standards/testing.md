@@ -29,6 +29,10 @@ Tests prove the acceptance criteria of each spec, especially the negative ones. 
 - A test lists every route with what it requires (public, `@Authenticated()` or the permissions); a new route fails it until the list is updated on purpose.
 - The scope function has unit tests for each permission combination. The report records a manual mutation check: removing the scope condition must fail the e2e tests.
 
+## Black-box QA
+- After a spec's tasks are done, `/qa-feature` checks it against the built app over real HTTP, with a plan written from the documents only (D-89). The report is `qa-report.md` in the spec folder.
+- Every QA finding that gets fixed comes with an e2e test that would have caught it.
+
 ## Test data and isolation
 - End-to-end tests boot the real `AppModule` against a fresh temporary database, run migrations and the seed, and use test-only passwords set in the test setup. Real `.env` values are never used.
 - Do not mock the database or the security pipeline in end-to-end tests.
