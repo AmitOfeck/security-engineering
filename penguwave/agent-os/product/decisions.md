@@ -144,6 +144,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** Prevents user enumeration through login responses, and prevents an admin from locking everyone out by accident.
 - **Alternatives:** Allow self-modification with a confirmation step.
 - **Trade-off:** Changing your own role requires another admin. Acceptable for a security tool.
+- **Amended in spec 4:** disabling revokes every session, deleting relies on the cascade, a role change revokes nothing (D-92); "active admin" means an active user whose role grants `users:manage` (D-93); the rule is enforced under concurrency by D-94.
 
 ## D-16: Remove the welcome banner from the product
 - **Decision:** The banner (assignment instructions) is removed from the UI. Its requirements are captured in `agent-os/product/requirements.md` under source B.
@@ -192,6 +193,8 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Trade-off:** Logs are not queryable in the app and not tamper-evident. The README describes shipping them to a central store in production.
 
 - **Amended by D-79:** 403s and by-id 404s on events are logged; 400s are not.
+- **Amended by D-96:** user-management lines carry a typed `changes` field and never an email.
+
 ## D-22: The seed hashes passwords in spec 1
 - **Decision:** The argon2id hashing function arrives in spec 1, because the seed creates users with passwords. Password verification and the dummy hash (D-17) stay in spec 2.
 - **Why:** A seed that stores users needs hashed passwords from day one; storing plain text even temporarily would contradict D-9 and D-17.
@@ -438,6 +441,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** NIST SP 800-63B-4 (August 2025, §3.1.1.2) requires at least 15 characters when a password is the only factor, and the OWASP Authentication Cheat Sheet calls shorter passwords weak without MFA. PenguWave has no MFA (threat model, out of scope). The leaked sample passwords stay blocked (D-32).
 - **Alternatives:** Keep 12 (D-17 as written; below current NIST guidance for password-only login).
 - **Trade-off:** Longer passwords for users; the seed rule and its tests change. A local database seeded earlier keeps its passwords (insert-only seed, D-26).
+- **Applied to admin-set passwords by D-95**, without a blocklist or forced change.
 
 ## D-61: Sessions end after 1 hour idle or 8 hours in total
 - **Decision:** A session is one refresh-token family, started at login. Each refresh token expires at `min(issued + 1 hour, sessionExpiresAt)`, where `sessionExpiresAt` is login time + 8 hours and is copied to every rotated token (new column, one migration). The server checks both; the cookie lifetime only mirrors them. A user may have any number of sessions (one per login).
@@ -562,6 +566,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** OWASP API4:2023 asks for a server-side cap on records per response. Today there are 50 events, so nothing changes visibly, but an unbounded response would grow with the table. The frontend (spec 5b) uses paged mode, because the page lives in the URL (D-54).
 - **Alternatives:** No cap (D-11 as written; unbounded as the table grows); always paged (breaks the contract's plain array).
 - **Trade-off:** A client that relies on the plain array silently gets only 100 events once there are more; the client cannot tell from the response. Documented; paged mode gives `total`.
+- **Not applied to users:** the user list has no cap (D-98).
 
 ## D-79: Authorization failures in the security log
 - **Decision:**
@@ -572,12 +577,14 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** ASVS 5.0 16.3.2 (L2) requires failed authorization attempts to be logged, and a hidden cross-user read is one. Logging every by-id 404 shows an investigator the pattern of an actor walking through ids, without adding a second, unscoped way to read events, which is exactly what the scope function (D-6) exists to prevent. Validation errors are mostly typos and would bury the signal (OWASP Logging Cheat Sheet, "alarm fog").
 - **Alternatives:** Also run an unscoped existence check only for the log, to mark "exists but not yours" (meets 16.3.2 precisely, but adds the read path D-6 forbids); log only 403s (misses BOLA attempts); log 400s too (ASVS 16.3.3; noisy).
 - **Trade-off:** A by-id 404 line cannot tell a typo from a probe; the investigator reads the pattern. ASVS 16.3.3 (validation failures) is not met; noted in the report.
+- **Amended by D-96:** refused self-actions and last-admin changes on users are logged as `denied`.
 
 ## D-80: A per-user rate limit on the events routes
 - **Decision:** The events routes allow 120 requests per minute per user, counted by user id, with the existing `@nestjs/throttler` setup (in-memory, D-63). A blocked request gets the same `429 { "error": "Too many requests" }` with `Retry-After` as the auth routes and is logged as `api.rate_limited` with the user id. Other authenticated routes are not limited in this spec.
 - **Why:** OWASP API4:2023 and ASVS 2.4.1 (L2) ask for a per-user limit on read APIs, naming data exfiltration and resource use. Search runs `LIKE '%…%'`, which no index can serve. Counting by user, not IP, keeps users behind one proxy from sharing a limit.
 - **Alternatives:** No limit, documented as a gateway concern in production (D-63 covers only auth); one per-user limit on every authenticated route, including `/me` and spec 4's routes (broader; changes existing behaviour and decides for spec 4).
 - **Trade-off:** In-memory counters reset on restart and are per instance (README, as for D-63). A very fast scripted client is slowed; a human paging through events never reaches 2 requests per second.
+- **Amended by D-97:** the users routes share the same per-user budget.
 
 ## D-81: Module boundaries checked by two small tests
 - **Decision:** Two unit tests, no new dependency:
@@ -636,3 +643,90 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** The NestJS authorization page now presents `@nestjs/authorization` (version 0.1.4, first released 2026-09-29). It is pre-1.0 and requires `@nestjs/authentication`, which D-65 rejected. Our need is one decorator and one short guard that a reviewer can read in full.
 - **Alternatives:** `@nestjs/authorization` with its policy classes and `@Can()` (official direction, deny by default built in; worth revisiting once both packages are stable); CASL (attribute-based rules, a dependency and a rule language for three permissions).
 - **Trade-off:** We maintain the guard and its tests ourselves.
+
+## D-90: Sessions get their own module
+- **Decision:** The `RefreshToken` entity, `RefreshTokenService` and the session lifetimes move from `auth/` into a new `SessionsModule` (`src/sessions/`), which exports only `RefreshTokenService`. `AuthModule` and `UsersModule` both import it. A boundary test fails on a value import of the `RefreshToken` entity outside `sessions/` and `database/`, as D-81 does for the users entities. The move is its own commit with no behaviour change.
+- **Why:** Spec 4 must end a user's sessions when the user is disabled (D-92). `AuthModule` already imports `UsersModule`, so a call from `users` into `auth` would close a cycle. Sessions depend only on a user id, not on login or on user data, so they can sit below both. `RefreshTokenService` already has that one responsibility (D-76 uses it as the example).
+- **Alternatives:**
+  - An orchestrating service in a third module that imports `users` and `auth` (works, but the user endpoints leave `UsersModule`, and a module exists only to call two others).
+  - An event (`@nestjs/event-emitter`) that `auth` listens to (a new dependency, control flow hidden from the reader, and a failed listener silently leaves sessions alive).
+  - `forwardRef` on both modules (NestJS documents it as a last resort: instantiation order becomes undefined, and the cycle is hidden instead of removed).
+  - A per-user "sessions valid after" time checked by `auth` (no call across modules, but a migration and a second revocation mechanism next to `revokedAt`).
+- **Trade-off:** One more module and a commit of moves. `AuthGuard` now uses a service from another module, as it already does with `UsersService`.
+
+## D-91: Password hashing lives in `common/`
+- **Decision:** `password.ts` (`hashPassword`, `verifyPassword`, `createDummyHash`) and its tests move from `auth/services/` to `common/`. Moved in the same commit as D-90.
+- **Why:** `UsersService` hashes the password of a new user, `AuthService` verifies at login, and the seed hashes seed passwords. The functions are stateless helpers with no data of their own, which is what `common/` holds. Leaving them in `auth/` would make `users` import another module's internals, against the dependency direction of D-90.
+- **Alternatives:** Move them into `users/` (users own the hash column, but `auth` would then import `users` internals, and `users/` would pass ten files, D-73); `UsersService.verifyCredentials()` used by login (moves the timing-safe login logic of D-15 out of `auth`, a behaviour change in a structural step).
+- **Trade-off:** Login's password logic is split: the policy of when to verify stays in `auth`, the hashing itself in `common/`.
+
+## D-92: Disabling a user ends all their sessions; a role change does not
+- **Decision:** `PATCH /api/users/:id` with `status: "disabled"` revokes every refresh-token family of the user (`RefreshTokenService.revokeAllForUser`). Deleting a user removes their tokens through the existing `ON DELETE CASCADE` on `refresh_tokens.userId`, with no extra call. A role change revokes nothing. Re-enabling a user needs no action: they log in again. Amends D-15's "revokes their refresh tokens" with the reason and the role-change case.
+- **Why:** ASVS 5.0 7.4.2 (L1) and NIST 800-63B-4 §4.5 require ending sessions on disable and delete. The guard already refuses a disabled user on the next request (D-3, D-64), so revocation is not what stops them today; it stops their old sessions from working again if the account is re-enabled within the 8-hour session limit (D-61). A role change already takes effect on the next request, because permissions are read from the database every time (D-82); revoking would only force a new login.
+- **Alternatives:** Also revoke on a role change (the OWASP Session Management Cheat Sheet renews sessions on any privilege change, mainly against session fixation, which a server-issued access token does not allow; costs the user a login); revoke on disable only through the cascade-free guard check (D-15 as written would not be met after re-enabling).
+- **Trade-off:** A demoted user keeps their session with their new, smaller permissions. An admin cannot end a user's sessions without disabling them (ASVS 7.4.5, L2): a known limitation.
+
+## D-93: An "active admin" is an active user whose role grants `users:manage`
+- **Decision:** The last-admin rule of D-15 counts users with `status = 'active'` whose role has a `users:manage` row in `role_permissions`, read at the moment of the change. It does not look at the role name.
+- **Why:** The rule exists so that someone can always manage users. Permissions are data (D-6): a role named `admin` without `users:manage` cannot manage users, and another role given `users:manage` can. Counting the permission keeps the rule true to its purpose and consistent with "code checks permissions, never role names". Both tables belong to `UsersModule`, so the count stays inside it (D-76).
+- **Alternatives:** Count `role = 'admin'` (D-15's wording; simpler query, but wrong as soon as the permission mapping changes).
+- **Trade-off:** The count joins two tables. With today's seed the two definitions give the same answer.
+
+## D-94: The last-admin rule is one conditional statement under an in-process lock
+- **Decision:**
+  - A change that can remove an active admin (a role change, disabling, deleting) runs as one `UPDATE` or `DELETE` whose `WHERE` also requires another active admin to exist (D-93). `affected = 0` on an existing target means 409 `At least one active admin must remain`.
+  - These changes run one at a time inside the process, through a small promise-chain lock in `UsersService` (a few lines, no dependency).
+  - No multi-statement transaction is used in a request path. Recorded in `backend.md`.
+  - With several application instances on Postgres, the lock no longer covers every request; the README names the production step (a transaction that locks the active admin rows with `SELECT … FOR UPDATE`, or `SERIALIZABLE` with retry).
+- **Why:** With the self-action rule (D-15), no single request can remove the last admin, so the rule matters exactly when two admins act at once (ASVS 15.4.2, L3; 2.3.3, L2). Measured on 2026-12-04:
+  - Postgres 18, READ COMMITTED: two overlapping conditional updates both succeed (`[1, 1]`, no admin left), and plain parallel statements ended with no admin in 40 of 50 rounds, because each statement's subquery reads its own snapshot and the two touch different rows.
+  - SQLite: the same statements are atomic on the one connection (`[1, 0]`), but two concurrent TypeORM transactions both fail ("cannot start a transaction within a transaction"); spec 2 removed a transaction from refresh rotation for the same reason. Statements of other requests would also run inside an open transaction.
+  - The lock makes the statements of two changes run one after the other on both databases, without any database-specific code (D-1).
+- **Alternatives:**
+  - The conditional statement alone (correct on SQLite, broken on Postgres as measured).
+  - Read, check, then write (broken on both under concurrency).
+  - The lock plus a transaction that first locks the active admin rows with a plain `UPDATE` (holds across instances on Postgres, but on SQLite other requests' statements can join the open transaction).
+  - `FOR UPDATE` or `SERIALIZABLE` only on Postgres (database-specific code paths, against D-1; `pessimistic_write` throws on SQLite).
+  - A database trigger (raw, database-specific SQL).
+- **Trade-off:** The guarantee holds for one instance, like the in-memory rate limits (D-63); the README describes what several instances need. User changes are serialized, which costs nothing at the rate admins make them.
+
+## D-95: Admin-set passwords follow the same length rule, with no blocklist and no forced change
+- **Decision:** `POST /api/users` accepts a password of 15 to 128 characters (D-60), with no composition rules. There is no check against common or breached passwords and no forced change at first login. The response and the log never contain it. The deviations from ASVS 6.2.4 (L1), 6.2.12 (L2), 6.4.1 (L1) and 6.4.6 (L3) are listed in the README with the production direction.
+- **Why:** The contract has the admin set the password, and no self-service password change is in the roadmap; a forced change needs exactly that endpoint (A-0.5). NIST 800-63B-4 discourages password changes without evidence of compromise. The 15-character minimum already rejects almost every entry in common-password lists, which are dominated by short passwords. A breached-password service adds an external call to every create (D-32).
+- **Alternatives:** A small offline blocklist checked on create (meets 6.2.4; a data file to maintain, and it overlaps with the length rule); a must-change-at-first-login flag (needs a password change endpoint and a login flow change, outside the roadmap); a generated one-time password shown to the admin (meets 6.4.1; changes the contract and the UI).
+- **Trade-off:** The admin knows the user's password until a change mechanism exists, and a long but common password is accepted. Both are stated as known limitations.
+
+## D-96: Admin actions are logged with the changed fields, without email or secrets
+- **Decision:**
+  - `POST`, `PATCH` and `DELETE` on `/api/users` log `user.create`, `user.update` and `user.delete` with `actorId` (the admin), `targetId` (the user's id), `ip` and `result`.
+  - The security log entry gains one optional, typed field, `changes: { role?, status? }`, holding only the new values, set on `user.create` (the role and initial status) and `user.update`.
+  - A refused self-action (400) and a refused last-admin change (409) are logged with `result: denied`. A duplicate email (409) and validation errors (400) are not logged, nor are reads (`GET /api/users`).
+  - Never logged: passwords, hashes, emails of the target or the actor, request bodies.
+  Amends D-21 (fields) and D-79 (which refusals are logged).
+- **Why:** The OWASP Logging Cheat Sheet lists user administration and every admin action as events to log, with what changed and to whom (ASVS 16.2.1, L2). The user id identifies the target without putting personal data in the log; the Logging Cheat Sheet lists email addresses as personal data needing special handling (ASVS 16.2.5). A typed field keeps free text out of the log line (D-21).
+- **Alternatives:** Only the fixed fields (an investigator sees that a user changed, not how); the old and new values (needs a read before the write, and the old value is in earlier log lines anyway); the target's email (easier to read, but personal data copied into every log store).
+- **Trade-off:** Reading the log needs the users table to turn ids into people. Duplicate-email attempts leave no line.
+
+## D-97: The users routes share the per-user rate limit with events
+- **Decision:** The users controller uses `UserThrottlerGuard`, so an admin's 120 requests a minute (D-80) cover events and users routes together. Amends D-80, which limited only the events routes.
+- **Why:** A create runs argon2id with 64 MiB of memory, so parallel creates with a stolen admin token could exhaust the server (API4 asks for tighter limits on sensitive operations). The existing guard needs no new code; its key is the user id, so the budget is shared (spec 3 known limitation).
+- **Alternatives:** No limit on the users routes (admin-only, but unbounded hashing); a separate, smaller named throttler for users routes (a fourth named limit and a guard change for little gain at this size).
+- **Trade-off:** An admin who reads events heavily can be slowed on user management in the same minute.
+
+## D-98: The user list is complete and ordered by email
+- **Decision:** `GET /api/users` returns a plain array of every user, ordered by `email`, then `id`, with no paging and no cap. Each item is `{ id, email, role, status }`. Deviates from the cap of D-78 and from OWASP API4.
+- **Why:** The list is the admin's tool for managing every account; a silent cap would hide users from the only person who can manage them, and paging adds UI work the contract does not ask for. The table grows only through admin action, and the route is admin-only and rate limited (D-97). A unique last sort key keeps the order identical on both databases (D-87).
+- **Alternatives:** A cap of 100 like events (hides users once there are more); paging as for events (more API and UI for an internal tool with few users).
+- **Trade-off:** The response grows with the number of users. Paging is the next step if that ever matters; the README says so.
+
+## D-99: A duplicate email is decided by the unique constraint
+- **Decision:** `POST /api/users` inserts without looking the email up first. A unique violation (`QueryFailedError` with `code` `23505` on Postgres or `SQLITE_CONSTRAINT_UNIQUE` on SQLite, both measured) becomes `409 { "error": "Email already exists" }`. The check is one helper in `database/`, the only module that knows driver details (D-1).
+- **Why:** A lookup before the insert leaves a window in which two creates with the same email both pass, and the second then fails as a 500. The constraint is the only check that holds under concurrency, so it is the one that decides.
+- **Alternatives:** A lookup first plus the constraint as a backstop (two code paths for one rule; the race still ends in a 500 unless the error is mapped anyway).
+- **Trade-off:** The helper lists two driver error codes; a third database would need its own.
+
+## D-100: User DTOs are written by hand
+- **Decision:** `CreateUserDto` (`email`, `password`, `role`) and `UpdateUserDto` (`role?`, `status?`) are plain classes with class-validator decorators. No `@nestjs/mapped-types`. "At least one field" is checked with `@ValidateIf` and `@IsDefined` on one field.
+- **Why:** The two DTOs share no field, so mapped types would save nothing. `PartialType` would also add `@IsOptional` to every field, which skips the "at least one" check. class-validator has no class-level "at least one property" decorator. An explicit list of writable fields per operation is what the Mass Assignment Cheat Sheet and ASVS 15.3.3 ask for.
+- **Alternatives:** `@nestjs/mapped-types` with `PartialType` or `PickType` (a new dependency; the NestJS-documented way when DTOs overlap); a custom class-level validator (more code for one rule).
+- **Trade-off:** The `@ValidateIf` rule needs a comment to be readable.
