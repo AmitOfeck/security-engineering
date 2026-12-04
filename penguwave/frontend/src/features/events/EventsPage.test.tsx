@@ -63,12 +63,30 @@ describe("EventsPage", () => {
     expect(container.querySelector("img")).toBeNull();
   });
 
-  it("AC-30: a row opens the event's own page", async () => {
+  it("AC-30: a title links to the event's own page, with the id encoded", async () => {
     serve(eventPage([makeEvent({ id: "evt/1?x" })]));
     renderEvents();
-    await userEvent.click(await screen.findByText("Hostile event"));
 
-    expect(location()).toBe("/events/evt%2F1%3Fx");
+    expect(await screen.findByRole("link", { name: "Hostile event" })).toHaveAttribute("href", "/events/evt%2F1%3Fx");
+  });
+
+  it("AC-34: Tab reaches the title link, Enter opens the event, and Back returns to the same filters", async () => {
+    serve(eventPage([makeEvent({ id: "evt-001" })]));
+    renderEvents("?severity=HIGH&page=2");
+    const link = await screen.findByRole("link", { name: "Hostile event" });
+    const user = userEvent.setup();
+
+    link.focus();
+    expect(link).toHaveFocus();
+    await user.tab({ shift: true });
+    await user.tab();
+    expect(link).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(location()).toBe("/events/evt-001");
+
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(location()).toBe("/events?severity=HIGH&page=2");
+    expect(screen.getByRole("combobox", { name: "Severity" })).toHaveValue("HIGH");
   });
 
   it("AC-28: renders the search term and the server's total as text", async () => {

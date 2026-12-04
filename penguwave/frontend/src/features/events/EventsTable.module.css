@@ -1,5 +1,5 @@
-.clickableRow {
-  cursor: pointer;
+.title {
+  color: var(--color-primary);
 }
 
 .mono {
