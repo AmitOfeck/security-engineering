@@ -1,5 +1,5 @@
 import { QueryClient, type QueryClientConfig } from "@tanstack/react-query";
-import { isApiError } from "../api/errors";
+import { isApiError } from "@/lib/api/errors";
 
 /**
  * Retry only what can succeed on a second try (D-112): network failures and

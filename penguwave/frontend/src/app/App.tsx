@@ -1,13 +1,12 @@
 import { Routes, Route, Navigate } from "react-router-dom";
-import AppLayout from "./AppLayout";
-import LoginPage from "../auth/LoginPage";
-import RequireAuth from "../auth/components/RequireAuth";
-import RequirePermission from "../auth/components/RequirePermission";
-import EventDetailPage from "../features/events/EventDetailPage";
-import EventsPage from "../features/events/EventsPage";
-import UsersPage from "../features/users/UsersPage";
-import NotFound from "./NotFound";
-import { ErrorBoundary } from "../components/ui/ErrorBoundary";
+import AppLayout from "@/app/layout/AppLayout";
+import LoginPage from "@/pages/Login/LoginPage";
+import { RequireAuth, RequirePermission } from "@/lib/auth";
+import EventDetailPage from "@/pages/Events/EventDetailPage";
+import EventsPage from "@/pages/Events/EventsPage";
+import UsersPage from "@/pages/Users/UsersPage";
+import NotFound from "@/app/layout/NotFound";
+import { ErrorBoundary } from "@/shared/components/error-boundary";
 
 /**
  * /login is the only public page; everything else waits for the session (K7).

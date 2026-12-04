@@ -314,6 +314,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** Several required fixes are really missing building blocks: delete as a button (K19), confirmation before destructive actions (K14), labelled fields and password inputs (K2, `frontend.md`), loading, error and empty states (F10), colored severity (F2). Building each once, correctly, means every page gets them right and a reviewer checks the rule in one place. Tokens replace the hard-coded colors in the "intentionally basic" stylesheet. Because the library serves required items, it is not an extra under B-8.2, and its size stays bounded by A-0.5.
 - **Alternatives:** Fix each page in place without shared components (fewer files, but the same fix repeated and easy to miss on the next page); a full design system with many components built ahead of use (over-engineered for four pages).
 - **Trade-off:** One more folder and a few small files before the pages benefit. Pages rebuilt in 5b change more lines at once, so K fixes made in 5a stay in their own commits first.
+- **Amended by D-117:** the components live in `src/shared/components/<name>/`, one folder each.
 
 ## D-40: Plain CSS with tokens as custom properties; no UI framework or styling library
 - **Decision:** Tokens are CSS custom properties in `frontend/src/styles/tokens.css`. Component styles use CSS Modules, which Vite supports without any dependency. Variants map to class names through a typed lookup object. Interactive pieces use native elements, such as `<dialog>` for `ConfirmDialog` (focus handling and Escape to close are built in). No Tailwind, no class-variance-authority, no headless UI library such as Radix.
@@ -374,6 +375,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** D-41 replaces Storybook with component tests, and `frontend.md` requires tests for variants, accessible role and label, and keyboard use. Vitest matches the backend (D-36). `user-event` sends real key presses, which keyboard tests need. `jest-dom` gives readable checks such as `toHaveAccessibleName`.
 - **Alternatives:** Without `user-event` and `jest-dom` (two fewer packages, but keyboard tests would fire synthetic events and checks would be harder to read); `happy-dom` instead of `jsdom` (faster, but less complete).
 - **Trade-off:** Five dev dependencies. None of them reaches the production bundle.
+- **Amended by D-118:** tests live in a `tests/` folder and end in `.spec.ts(x)`.
 
 ## D-50: From spec 5b, the frontend is organized by feature
 - **Decision:** Spec 5b moves the frontend from a flat layout (`pages/`, `components/`, one `api.ts`) to folders by feature:
@@ -386,6 +388,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Alternatives:** Keep the flat layout (fine for today's three pages, but `pages/` and `api.ts` would mix several concerns after 5b); a full module structure with `api/`, `components/`, `hooks/` and constants inside every module and barrel files everywhere (suits a large dashboard with many teams, over-engineered for three pages, and barrels can pull whole modules into the first bundle); move the files now (the pages are rewritten in 5b anyway, so they would move twice).
 - **Trade-off:** 5b commits change paths as well as code, so a few diffs show as moved files. Two folder levels for a small app.
 - **Amended by D-103:** the move is its own commit, before any rewrite. **Amended by D-105:** login is a page, not a dialog. **Amended by D-116:** each feature folder has `api/`, `hooks/` and `components/`, and the API calls move into their feature.
+- **Amended by D-117, D-120:** `features/` is now `pages/`; barrels for shared components and `lib/auth` only.
 
 ## D-51: Backend CI on GitHub Actions, with a hardened workflow and Dependabot
 - **Decision:** A GitHub Actions workflow runs on every pull request and every push to `main` that touches `penguwave/backend/`. From a clean `npm ci` it runs build, lint, unit tests, e2e tests on SQLite, the same e2e suite on Postgres (`npm run test:e2e:postgres`, the same Docker-based command as on a developer machine, D-45), and `npm audit`. The audit fails the run only for high or critical findings in production dependencies; the full report, including dev tooling, is printed but does not fail the run. The workflow token is read-only, the checkout keeps no credentials, every action is pinned to a full commit SHA, and the workflow needs no secrets. Dependabot proposes weekly, grouped updates for the backend's npm packages and for the pinned actions, and waits 7 days after a release before proposing it. The workflow and Dependabot files live in the repository root's `.github/`, the only place GitHub reads them. The frontend joins the CI when spec 5 adds its tests (done in D-58).
@@ -824,6 +827,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Alternatives:** Rules in `frontend.md` only (reviews must catch every slip); `eslint-plugin-boundaries` or `dependency-cruiser` (a dependency for three folders, as D-76 decided for the backend).
 - **Trade-off:** The ESLint patterns match paths as text; a renamed folder needs the config updated.
 - **Amended by D-116:** the API calls of a feature live in its `api/` folder; the rules are unchanged.
+- **Amended by D-117:** the client is `src/lib/api/client.ts` and the boundary rules apply to `src/pages/`.
 
 ## D-112: Query defaults, error messages and passwords in forms
 - **Decision:**
@@ -866,6 +870,37 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** The flat feature folder mixes pages, components, hooks and pure logic: `features/events/` holds 15 files of four kinds. With a fixed place for each kind, a reader finds the API call, the logic and the view without opening files, and a component holding logic stands out (D-56). Moving the API calls into the feature keeps everything one feature needs in one folder, while the client that owns the token and the refresh stays shared.
 - **Alternatives:** Keep the flat folders (D-50 as built; fewer folders, but kinds mix as the feature grows); adopt that codebase's layout in full, with Redux Toolkit, RTK Query and barrel files (rejected again for the reasons in D-50 and D-52: a store and slices for an app whose only client-wide state is the session, and a rewrite of the session layer the spec 5b QA already checked); keep the API calls in `src/api/` (one folder for every call, but a feature's code splits across two places).
 - **Trade-off:** Three more folder levels for a small app, and paths in older commits and documents no longer match the tree. Amends D-50 and D-111 (paths only; the boundary rules are unchanged).
+- **Amended by D-117:** `features/` is now `pages/`, and the shared API layer is `lib/api/`.
+
+## D-117: The frontend follows the larger codebase's layout: `pages/`, `shared/`, `lib/`
+- **Decision:** `frontend/src` is arranged the way the comparable larger codebase arranges its frontend:
+  - `pages/<Name>/`: one folder per page area (`Events`, `Users`, `Login`), with the page components at its root and `api/`, `hooks/`, `components/` and `tests/` inside (D-116 as before, renamed from `features/`).
+  - `shared/components/<kebab-name>/`: one folder per base component (`button/`, `select/`, `table/`…), with its CSS Module and tests (was `components/ui/`).
+  - `shared/utils/`: pure helpers (`formatTimestamp`, `downloadJson`, `cx`). `shared/hooks/` when a hook is used by more than one page.
+  - `lib/api/`: the HTTP client and error mapping (was `src/api/`). `lib/auth/`: the session, the provider, the auth hooks and the route guards (was `src/auth/`, without the login page).
+  - `app/`: the app root, routes and query client; `app/layout/`: the shell (`AppLayout`, `Navbar`, `NotFound`).
+  - `test/` (test helpers) and `styles/` stay.
+- **Why:** The aim is that someone who knows the larger codebase finds every kind of file where they expect it. The old tree mixed a flat `components/ui/` of 40 files with features, auth and the API layer at the same level.
+- **Alternatives:** Keep D-116's tree (works, but differs from the codebase the team already reads); adopt the larger codebase in full, with Tailwind, Redux Toolkit and CVA (rejected for the reasons in D-52: a rewrite of tested code for no change in behaviour).
+- **Trade-off:** Every file moves and every import changes once more, and paths in older specs and reports no longer match the tree. Amends D-39, D-50, D-111 and D-116 (paths only; the rules are unchanged). The move is its own commit (D-103).
+
+## D-118: Tests live in a `tests/` folder and end in `.spec.ts(x)`
+- **Decision:** Each folder with code keeps its tests in a `tests/` folder next to its source files (for example `pages/Events/tests/EventsPage.spec.tsx`, `shared/components/button/tests/Button.spec.tsx`). Test files end in `.spec.ts` or `.spec.tsx`, like the backend. Test names still start with the AC id.
+- **Why:** With tests next to the code, half of each folder was tests and the source files were hard to find. The larger codebase's written standard asks for a `tests/` folder and `.spec` names; the backend already uses `.spec`.
+- **Alternatives:** Keep tests next to the code (D-49 as built; one less folder, but mixed listings); `__tests__/` folders (also used in the larger codebase, but its written standard names `tests/`); one top-level `src/tests/` tree (tests far from the code they check).
+- **Trade-off:** A test imports its subject from `..`, and one more folder per area. Amends D-49 (placement only).
+
+## D-119: Frontend imports use the `@/` alias
+- **Decision:** Code under `frontend/src` imports other `src` files as `@/…` (for example `@/lib/api/client`), set in `tsconfig.app.json` and `vite.config.ts`. A file may import its own folder's files with `./`; it never climbs with `../../`.
+- **Why:** Paths like `../../../api/types` break on every move and do not say where a file lives. The larger codebase uses the same alias.
+- **Alternatives:** Relative imports (no config, but brittle); several aliases (`@components`, `@pages`…; more config for no gain).
+- **Trade-off:** Two config files must agree. The ESLint boundary rules (D-111) now match `@/` paths as well.
+
+## D-120: Barrel `index.ts` files only for shared components and `lib/auth`
+- **Decision:** Each `shared/components/<name>/` folder and `lib/auth/` has an `index.ts` that exports its public pieces, and other code imports the folder (`@/shared/components/button`). Page folders, hooks, `lib/api` and `shared/utils` have no barrel: code imports the file that defines what it uses.
+- **Why:** A component folder holds several files (component, CSS Module, tests, later sub-components); the barrel gives it one public entry, as in the larger codebase. That codebase also warns that broad barrels pull whole areas into the first bundle, so barrels stay narrow.
+- **Alternatives:** No barrels anywhere (D-50 as built); a barrel in every folder (the bundle risk above, and two import paths for one symbol).
+- **Trade-off:** Two kinds of import in one codebase. Amends D-50 (barrels) for these folders only.
 
 ## D-121: One shared types module for the frontend and the backend
 - **Decision:** The API's wire types live once, in `penguwave/shared/types/`: the allowed-value lists and their types (`SEVERITIES`/`Severity`, `ROLES`/`Role`, `USER_STATUSES`/`UserStatus`, `PERMISSIONS`/`Permission`), their guards (`isSeverity`, `isRole`, `isPermission`), and the response shapes (`SecurityEvent`, `EventPage`, `User`, `SessionUser`, `SessionResponse`, `Me`, `NewUser`, `MessageResponse`). Narrower shapes are derived (`SessionUser = Pick<User, …>`, `Me extends User`), never re-listed. The frontend imports them as `@shared/types`; the backend imports the same files, and its build now compiles `shared/` alongside `src/`. Backend entities and DTOs stay in the backend; the response mappers are typed with the shared shapes.

@@ -1,4 +1,4 @@
-import type { SecurityEvent } from "../api/types";
+import type { SecurityEvent } from "@shared/types";
 
 /** A test event; override any field. */
 export function makeEvent(overrides: Partial<SecurityEvent> = {}): SecurityEvent {

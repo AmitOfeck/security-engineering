@@ -8,7 +8,7 @@ How code in `frontend/` is written. Complements `security.md` and `tech-stack.md
 - `npm run lint` and `npm run build` (which type-checks) pass before every commit. CI runs them and `npm test` on every pull request (D-58).
 
 ## Talking to the API
-- `src/api/client.ts` (D-50) is the only place that calls `fetch`. Components call its functions, never `fetch` directly.
+- `src/lib/api/client.ts` (D-50, D-117) is the only place that calls `fetch`. Components call its functions, never `fetch` directly.
 - Requests use the relative base path `/api` (D-10). No hard-coded hosts or ports.
 - Every call checks the response status. An error response becomes a thrown error carrying the server's `error` message; a 401 triggers one refresh attempt, then logout (D-3).
 - Values placed in a URL path are encoded with `encodeURIComponent`.
@@ -57,17 +57,17 @@ How code in `frontend/` is written. Complements `security.md` and `tech-stack.md
 - No `console.log` in committed code. Never log passwords, tokens or user data.
 
 ## Base components and tokens (D-39 to D-41)
-- Buttons, form fields, selects, badges, tables, dialogs and loading, error and empty states come from `src/components/ui/`. Pages compose them and do not restyle them.
+- Buttons, form fields, selects, badges, tables, dialogs and loading, error and empty states come from `src/shared/components/` (D-117). Pages compose them and do not restyle them.
 - Each base component has typed variants (`variant`, `size`) with defaults, mapped to class names through a lookup object. It forwards native attributes and accepts `className`.
 - Colors, spacing, radii and font sizes come from tokens in `src/styles/tokens.css` (CSS custom properties). No hard-coded colors or pixel sizes in component styles.
 - Component styles use CSS Modules. No Tailwind, class-variance-authority or headless UI library; prefer native elements (`<button>`, `<dialog>`, `<label>`).
 - A component joins the library when a page needs it, not in advance.
-- Every base component has Vitest and React Testing Library tests for its variants, accessible role and label, and keyboard use. `src/components/ui/README.md` lists the components and their variants.
+- Every base component has Vitest and React Testing Library tests for its variants, accessible role and label, and keyboard use. `src/shared/components/README.md` lists the components and their variants.
 
 ## Components and UX
-- Code is grouped by feature: `src/auth/` and `src/features/<name>/`, with `src/api/` (the client and wire types), `src/components/ui/`, `src/styles/` and `src/lib/` shared; no barrel files (D-50). A component that grows past one screen is split.
+- Layout (D-117): `src/pages/<Name>/` per page area (page components at the root, then `api/`, `hooks/`, `components/`, `tests/`); `src/shared/components/<kebab-name>/` per base component; `src/shared/utils/` and `src/shared/hooks/`; `src/lib/api/` (the client and error mapping) and `src/lib/auth/` (session, provider, guards); `src/app/` (root, routes, `layout/`); `src/test/` helpers; `src/styles/`. Imports use `@/…`, never `../../` (D-119). Barrel `index.ts` only in `shared/components/<name>/` and `lib/auth/` (D-120). A component that grows past one screen is split.
 - Inside a feature (D-116): page components at the root; `api/<name>Api.ts` for its API calls; `hooks/` for hooks and the pure logic behind them; `components/` for components only this feature uses, each with its CSS Module.
-- Boundaries (D-111): a feature never imports another feature; only `src/api/client.ts` calls `fetch`; components render and hooks hold the logic (D-56). ESLint checks the first two.
+- Boundaries (D-111): a page folder never imports another page folder; only `src/lib/api/client.ts` calls `fetch`; components render and hooks hold the logic (D-56). ESLint checks the first two.
 - Every data view handles loading, error and empty states (F10).
 - Buttons for actions, links for navigation. Form fields have labels; password fields use `type="password"` and suitable `autocomplete` values.
 - Destructive actions (delete, disable) ask for confirmation.
