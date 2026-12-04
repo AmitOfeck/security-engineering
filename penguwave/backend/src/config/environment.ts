@@ -104,7 +104,7 @@ export class Environment {
 
   @IsString()
   @IsNotEmpty()
-  SEED_EVENTS_FILE: string = '../frontend/data/mock_events.json';
+  SEED_EVENTS_FILE: string = 'data/mock_events.json';
 
   // Seed passwords are optional here: the seed requires one only when it
   // creates that user (D-26). When present they must be 15-128 characters (D-17, D-60).

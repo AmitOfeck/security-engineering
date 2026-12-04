@@ -9,7 +9,7 @@ import { RolePermission } from '../src/users/role-permission.entity.js';
 import { SeedService } from '../src/seed/seed.service.js';
 import { createTestApp } from './test-app.js';
 
-const mockFile = '../frontend/data/mock_events.json';
+const mockFile = 'data/mock_events.json';
 
 const validRecord = {
   id: 'evt-new-1',

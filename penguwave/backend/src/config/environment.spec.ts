@@ -32,7 +32,7 @@ describe('validateEnvironment', () => {
   it('AC-2: accepts a valid SQLite configuration and applies defaults', () => {
     const env = validateEnvironment(sqlite);
     expect(env.PORT).toBe(3001);
-    expect(env.SEED_EVENTS_FILE).toBe('../frontend/data/mock_events.json');
+    expect(env.SEED_EVENTS_FILE).toBe('data/mock_events.json');
   });
 
   it('AC-2: accepts a valid Postgres configuration and converts numbers', () => {

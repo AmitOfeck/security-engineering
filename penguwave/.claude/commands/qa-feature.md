@@ -37,7 +37,7 @@ From `backend/`:
 - Start `node dist/main.js` in the background with the variables below, given on the command line so a local `.env` cannot interfere:
   - `PORT`: a free port, e.g. 3901.
   - `DB_TYPE=sqlite`, with `DB_PATH` pointing to a new file in the scratchpad directory.
-  - `SEED_EVENTS_FILE=../frontend/data/mock_events.json`.
+  - `SEED_EVENTS_FILE=data/mock_events.json`.
   - Four `SEED_*_PASSWORD` values, generated for this run (15+ characters).
   - `JWT_SECRET=$(openssl rand -base64 32)`.
   - `TRUST_PROXY=loopback` only for cases that simulate several clients with `X-Forwarded-For`. Also run at least one case without it, to see the direct-client behaviour.
