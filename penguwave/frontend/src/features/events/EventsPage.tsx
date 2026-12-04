@@ -1,13 +1,9 @@
 import { messageFor } from "../../api/errors";
-import { isSeverity } from "../../api/types";
 import { Button } from "../../components/ui/Button";
-import { TextField } from "../../components/ui/TextField";
-import { Select } from "../../components/ui/Select";
-import { Badge } from "../../components/ui/Badge";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
-import { SEARCH_MAX } from "./hooks/eventQuery";
+import { EventFilters } from "./components/EventFilters";
 import { EventsTable } from "./components/EventsTable";
 import { Pagination } from "./components/Pagination";
 import { useEventFilters } from "./hooks/useEventFilters";
@@ -26,39 +22,13 @@ export default function EventsPage() {
     <div>
       <h1 className={styles.title}>Security Events</h1>
 
-      <div className={styles.toolbar}>
-        <TextField
-          label="Search events"
-          hideLabel
-          type="search"
-          placeholder="Search events..."
-          maxLength={SEARCH_MAX}
-          value={searchText}
-          onChange={(e) => setSearchText(e.target.value)}
-          className={styles.search}
-        />
-        <Select
-          label="Severity"
-          hideLabel
-          value={filters.severity ?? "ALL"}
-          onChange={(e) => setFilters({ severity: isSeverity(e.target.value) ? e.target.value : undefined })}
-          className={styles.severity}
-        >
-          <option value="ALL">All Severities</option>
-          <option value="HIGH">High</option>
-          <option value="MEDIUM">Medium</option>
-          <option value="LOW">Low</option>
-        </Select>
-      </div>
-
-      {filters.tag && (
-        <p className={styles.activeTag}>
-          Tag: <Badge>{filters.tag}</Badge>
-          <Button size="sm" onClick={() => setFilters({ tag: undefined })}>
-            Clear tag
-          </Button>
-        </p>
-      )}
+      <EventFilters
+        filters={filters}
+        searchText={searchText}
+        onSearchTextChange={setSearchText}
+        onSeverityChange={(severity) => setFilters({ severity })}
+        onClearTag={() => setFilters({ tag: undefined })}
+      />
 
       {filters.search && events.data && !events.isPlaceholderData && (
         <p>
