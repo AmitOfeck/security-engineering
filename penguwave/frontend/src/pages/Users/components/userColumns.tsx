@@ -4,6 +4,7 @@ import { Button } from "@/shared/components/button";
 import type { Column } from "@/shared/components/data-table";
 import { Select } from "@/shared/components/select";
 import { ROLE_OPTIONS } from "@/pages/Users/constants";
+import shared from "@/shared/components/shared.module.css";
 import styles from "./userColumns.module.css";
 
 export interface UserColumnsOptions {
@@ -57,7 +58,7 @@ export const buildUserColumns = ({
     {
       key: "actions",
       header: "Actions",
-      cellClassName: styles.actions,
+      cellClassName: shared.buttonRow,
       renderCell: (user) => {
         const nextStatus: UserStatus = user.status === "active" ? "disabled" : "active";
         const statusLabel = user.status === "active" ? "Disable" : "Enable";

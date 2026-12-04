@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Select } from "../Select";
 import type { SelectOption } from "../types";
-import styles from "../Select.module.css";
+import styles from "@/shared/components/field.module.css";
 import shared from "@/shared/components/shared.module.css";
 
 type Level = "ALL" | "HIGH" | "LOW";
@@ -20,7 +20,7 @@ describe("Select", () => {
       <Select label="Severity" options={OPTIONS} value="ALL" onValueChange={vi.fn()} />,
     );
     const select = screen.getByRole("combobox", { name: "Severity" });
-    expect(select).toHaveClass(styles.select, styles.md);
+    expect(select).toHaveClass(styles.control, styles.md);
 
     rerender(
       <Select label="Severity" size="sm" className="extra" disabled options={OPTIONS} value="ALL" onValueChange={vi.fn()} />,

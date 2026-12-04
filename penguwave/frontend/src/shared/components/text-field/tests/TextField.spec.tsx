@@ -2,14 +2,14 @@ import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TextField } from "../TextField";
-import styles from "../TextField.module.css";
+import styles from "@/shared/components/field.module.css";
 import shared from "@/shared/components/shared.module.css";
 
 describe("TextField", () => {
   it("AC-11: applies size classes, forwards attributes, merges className", () => {
     const { container, rerender } = render(<TextField label="Email" />);
     const input = screen.getByLabelText("Email");
-    expect(input).toHaveClass(styles.input, styles.md);
+    expect(input).toHaveClass(styles.control, styles.md);
 
     rerender(
       <TextField label="Email" size="sm" className="extra" type="email" required disabled />
@@ -47,6 +47,6 @@ describe("TextField", () => {
     const input = screen.getByLabelText("Password");
     expect(input).toHaveAccessibleDescription("15-128 characters");
     expect(input.getAttribute("aria-describedby")).toMatch(/^other .+-hint$/);
-    expect(screen.getByText("15-128 characters")).toHaveClass(styles.hint);
+    expect(screen.getByText("15-128 characters")).toHaveClass(shared.mutedText);
   });
 });

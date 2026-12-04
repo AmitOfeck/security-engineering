@@ -18,3 +18,21 @@
   gap: var(--space-3);
   margin-top: var(--space-3);
 }
+
+/* Secondary text: hints, notes, the signed-in email. */
+.mutedText {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+/* Buttons side by side. */
+.buttonRow {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* The loading and empty messages under a heading or table. */
+.statusText {
+  margin-top: var(--space-3);
+  color: var(--color-text-muted);
+}

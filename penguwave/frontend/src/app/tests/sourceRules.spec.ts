@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 // Every source file except tests, which name these on purpose.
@@ -65,5 +66,36 @@ describe("placement rules (D-129)", () => {
       })
       .map(([path]) => path);
     expect(generic).toEqual([]);
+  });
+});
+
+// Every CSS Module, read from disk: under Vitest a CSS import gives no text.
+const stylesheets = Object.keys(import.meta.glob("/src/**/*.module.css")).map(
+  (path) => [path, readFileSync(`.${path}`, "utf8")] as const,
+);
+
+describe("style rules (D-130)", () => {
+  it("the check sees the CSS Modules", () => {
+    expect(stylesheets.length).toBeGreaterThan(15);
+  });
+
+  // Two rules with the same declarations are one style written twice; it
+  // belongs in shared.module.css or field.module.css.
+  it("no two CSS rules hold the same declarations", () => {
+    const seen = new Map<string, string>();
+    const repeats: string[] = [];
+    for (const [path, text] of stylesheets) {
+      const css = String(text).replace(/\/\*[\s\S]*?\*\//g, "");
+      for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+        const declarations = body.split(";").map((d) => d.trim()).filter(Boolean).sort();
+        if (declarations.length < 2) continue;
+        const key = declarations.join(";");
+        const where = `${path} ${selector.trim()}`;
+        const first = seen.get(key);
+        if (first) repeats.push(`${where} repeats ${first}`);
+        else seen.set(key, where);
+      }
+    }
+    expect(repeats).toEqual([]);
   });
 });

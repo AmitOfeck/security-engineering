@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { PageHeader } from "../PageHeader";
 import styles from "../PageHeader.module.css";
+import shared from "@/shared/components/shared.module.css";
 
 describe("PageHeader (D-127)", () => {
   it("renders the title as the page's h1, large by default", () => {
@@ -25,7 +26,7 @@ describe("PageHeader (D-127)", () => {
   it("renders no description or actions when none are given", () => {
     const { container } = render(<PageHeader title="Users" />);
     expect(container.querySelector("p")).toBeNull();
-    expect(container.querySelector(`.${styles.actions}`)).toBeNull();
+    expect(container.querySelector(`.${shared.buttonRow}`)).toBeNull();
   });
 
   it("shows a hostile title as text", () => {

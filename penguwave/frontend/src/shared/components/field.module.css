@@ -1,3 +1,4 @@
+/* The label, control and hint shared by TextField and Select (D-130). */
 .field {
   display: flex;
   flex-direction: column;
@@ -10,7 +11,7 @@
   color: var(--color-text-secondary);
 }
 
-.select {
+.control {
   width: 100%;
   margin: 0;
   font-family: inherit;
@@ -20,7 +21,7 @@
   border-radius: var(--radius-sm);
 }
 
-.select:focus-visible {
+.control:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 1px;
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { LoadingState } from "../LoadingState";
-import styles from "../LoadingState.module.css";
+import shared from "@/shared/components/shared.module.css";
 
 describe("LoadingState", () => {
   it("AC-51: has role status and a default text", () => {
@@ -17,7 +17,7 @@ describe("LoadingState", () => {
     );
     const loading = screen.getByRole("status");
     expect(loading).toHaveTextContent("Loading events…");
-    expect(loading).toHaveClass(styles.loading, "extra");
+    expect(loading).toHaveClass(shared.statusText, "extra");
     expect(loading).toHaveAttribute("id", "loading");
   });
 });

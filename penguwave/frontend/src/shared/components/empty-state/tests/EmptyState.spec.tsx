@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { EmptyState } from "../EmptyState";
-import styles from "../EmptyState.module.css";
+import shared from "@/shared/components/shared.module.css";
 
 describe("EmptyState", () => {
   it("AC-11: applies its class, forwards attributes, merges className", () => {
@@ -11,7 +11,7 @@ describe("EmptyState", () => {
       </EmptyState>
     );
     const empty = screen.getByText("No users.");
-    expect(empty).toHaveClass(styles.empty, "extra");
+    expect(empty).toHaveClass(shared.statusText, "extra");
     expect(empty).toHaveAttribute("id", "empty");
   });
 

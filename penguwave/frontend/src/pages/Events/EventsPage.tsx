@@ -1,4 +1,6 @@
 import { messageFor } from "@/lib/api/errors";
+import shared from "@/shared/components/shared.module.css";
+import { cx } from "@/shared/utils/cx";
 import { Button } from "@/shared/components/button";
 import { ErrorState } from "@/shared/components/error-state";
 import { DataTable } from "@/shared/components/data-table";
@@ -57,7 +59,7 @@ const EventsPage = () => {
           Export Events (JSON)
         </Button>
         {events.data && events.data.total > EXPORT_LIMIT && (
-          <p className={styles.note}>
+          <p className={cx(shared.mutedText, styles.note)}>
             The file holds the newest {EXPORT_LIMIT} of the {events.data.total} matching events.
           </p>
         )}

@@ -1,6 +1,7 @@
 import { Link, NavLink } from "react-router-dom";
 import { Button } from "@/shared/components/button";
 import { hasPermission, useAuth, useLogout } from "@/lib/auth";
+import shared from "@/shared/components/shared.module.css";
 import styles from "./Navbar.module.css";
 
 /**
@@ -24,7 +25,7 @@ export default function Navbar() {
         {hasPermission(auth, "users:manage") && <NavLink to="/users">Users</NavLink>}
         {auth.status === "authenticated" && (
           <>
-            <span className={styles.user}>{auth.user.email}</span>
+            <span className={shared.mutedText}>{auth.user.email}</span>
             <Button size="sm" onClick={logout}>
               Logout
             </Button>

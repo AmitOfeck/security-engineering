@@ -1,5 +1,5 @@
 import { useId, type ComponentProps } from "react";
-import styles from "./TextField.module.css";
+import styles from "@/shared/components/field.module.css";
 import shared from "@/shared/components/shared.module.css";
 import { cx } from "@/shared/utils/cx";
 
@@ -41,12 +41,12 @@ export const TextField = ({
       </label>
       <input
         id={inputId}
-        className={cx(styles.input, sizeClass[size])}
+        className={cx(styles.control, sizeClass[size])}
         aria-describedby={cx(describedBy, hint && hintId) || undefined}
         {...rest}
       />
       {hint && (
-        <p id={hintId} className={styles.hint}>
+        <p id={hintId} className={shared.mutedText}>
           {hint}
         </p>
       )}
