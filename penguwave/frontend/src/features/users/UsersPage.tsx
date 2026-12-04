@@ -1,7 +1,10 @@
+import { useState } from "react";
 import { messageFor } from "../../api/errors";
+import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
+import { AddUserForm } from "./AddUserForm";
 import { UsersTable } from "./UsersTable";
 import { useUserMutations } from "./useUserMutations";
 import { useUsers } from "./useUsers";
@@ -11,12 +14,18 @@ import styles from "./UsersPage.module.css";
 export default function UsersPage() {
   const users = useUsers();
   const { remove } = useUserMutations();
+  const [showForm, setShowForm] = useState(false);
 
   return (
     <div className="page-container">
       <div className={styles.header}>
         <h1>User Management</h1>
+        <Button variant="primary" onClick={() => setShowForm(!showForm)}>
+          {showForm ? "Cancel" : "Add User"}
+        </Button>
       </div>
+
+      {showForm && <AddUserForm onCreated={() => setShowForm(false)} />}
 
       {users.isPending && <LoadingState />}
       {users.isError && <ErrorState message={messageFor(users.error)} onRetry={() => void users.refetch()} />}

@@ -64,3 +64,64 @@ describe("UsersPage", () => {
     expect(api.calls("DELETE", "/api/users/a%2Fb%3Fc")).toHaveLength(1);
   });
 });
+
+const NEW_PASSWORD = "a-long-test-password";
+
+async function fillForm(email = "new@penguwave.io") {
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: "Add User" }));
+  await user.type(screen.getByLabelText("Email"), email);
+  await user.type(screen.getByLabelText("Password"), NEW_PASSWORD);
+  return user;
+}
+
+describe("UsersPage create (K15)", () => {
+  it("AC-39: the password field is masked, says 15-128 characters, and the role defaults to analyst", async () => {
+    installFetchMock().on("GET", "/api/users", json(200, USERS));
+    renderUsers();
+    await userEvent.click(await screen.findByRole("button", { name: "Add User" }));
+
+    const password = screen.getByLabelText("Password");
+    expect(password).toHaveAttribute("type", "password");
+    expect(password).toHaveAttribute("autocomplete", "new-password");
+    expect(password).toHaveAccessibleDescription("15-128 characters");
+    expect(screen.getByRole("combobox", { name: "Role" })).toHaveValue("analyst");
+  });
+
+  it("AC-39: sends email, password and role, then shows User created, refetches with the server's user and closes the form", async () => {
+    const created = { id: "6f1c0d9e-0000-4000-8000-000000000001", email: "new@penguwave.io", role: "viewer", status: "active" };
+    const api = installFetchMock()
+      .on("GET", "/api/users", json(200, USERS))
+      .on("POST", "/api/users", () => {
+        api.on("GET", "/api/users", json(200, [...USERS, created]));
+        return json(201, created);
+      });
+    renderUsers();
+    const user = await fillForm();
+    await user.selectOptions(screen.getByRole("combobox", { name: "Role" }), "viewer");
+    await user.click(screen.getByRole("button", { name: "Create User" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent("User created");
+    expect(api.calls("POST", "/api/users")[0].body).toEqual({ email: "new@penguwave.io", password: NEW_PASSWORD, role: "viewer" });
+    expect(await screen.findByText("new@penguwave.io")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Create User" })).not.toBeInTheDocument();
+    expect(api.calls("GET", "/api/users")).toHaveLength(2);
+  });
+
+  it.each([
+    [400, { error: "password must be longer than or equal to 15 characters" }, {}, "password must be longer than or equal to 15 characters"],
+    [409, { error: "Email already exists" }, {}, "Email already exists"],
+    [429, { error: "Too many requests" }, { "Retry-After": "12" }, "Too many requests. Try again in 12 seconds."],
+  ])("AC-40: a %i shows its message next to the form, which stays open", async (status, body, headers, message) => {
+    const api = installFetchMock()
+      .on("GET", "/api/users", json(200, USERS))
+      .on("POST", "/api/users", json(status, body, headers));
+    renderUsers();
+    const user = await fillForm();
+    await user.click(screen.getByRole("button", { name: "Create User" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(screen.getByRole("button", { name: "Create User" })).toBeInTheDocument();
+    expect(api.calls("POST", "/api/users")).toHaveLength(1);
+  });
+});
