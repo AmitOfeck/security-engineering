@@ -14,6 +14,7 @@ Tests sit next to each component (`*.test.tsx`) and cover the variants, the acce
 | `EmptyState` | none (renders `<p role="status">`) | — |
 | `LoadingState` | none (renders `<p role="status">`) | text `Loading…` |
 | `ConfirmDialog` | `open`, `title`, `message` (text), `confirmLabel`, `onConfirm`, `onCancel`, `pending`; native `<dialog>` with `showModal()`, `role="alertdialog"`, focus on Cancel, Escape cancels, focus returns to the opener | not pending |
+| `ErrorBoundary` | `onReload` (defaults to reloading the page); shows a fixed message and Reload, never the error | — |
 | `ToastProvider`, `useToast` | `showToast({ tone: "success" \| "error", text })`; success is `role="status"`, error `role="alert"`; closes after 5 s or with Dismiss | — |
 | `ErrorState` | `message` (required, text); `onRetry` shows a Retry button (renders `role="alert"`) | no Retry button |
 

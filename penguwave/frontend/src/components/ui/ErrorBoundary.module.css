@@ -1,0 +1,9 @@
+.crash {
+  padding: var(--space-7) var(--space-5);
+  text-align: center;
+}
+
+.message {
+  font-size: var(--font-size-lg);
+  margin-bottom: var(--space-4);
+}

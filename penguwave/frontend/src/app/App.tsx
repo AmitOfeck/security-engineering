@@ -7,24 +7,30 @@ import EventDetailPage from "../features/events/EventDetailPage";
 import EventsPage from "../features/events/EventsPage";
 import UsersPage from "../features/users/UsersPage";
 import NotFound from "./NotFound";
+import { ErrorBoundary } from "../components/ui/ErrorBoundary";
 
-/** /login is the only public page; everything else waits for the session (K7). */
+/**
+ * /login is the only public page; everything else waits for the session (K7).
+ * A render error anywhere below shows a fixed message instead of a blank page (D-113).
+ */
 function App() {
   return (
-    <Routes>
-      <Route path="/login" element={<LoginPage />} />
-      <Route element={<RequireAuth />}>
-        <Route element={<AppLayout />}>
-          <Route index element={<Navigate to="/events" replace />} />
-          <Route path="/events" element={<EventsPage />} />
-          <Route path="/events/:id" element={<EventDetailPage />} />
-          <Route element={<RequirePermission permission="users:manage" />}>
-            <Route path="/users" element={<UsersPage />} />
+    <ErrorBoundary>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route element={<RequireAuth />}>
+          <Route element={<AppLayout />}>
+            <Route index element={<Navigate to="/events" replace />} />
+            <Route path="/events" element={<EventsPage />} />
+            <Route path="/events/:id" element={<EventDetailPage />} />
+            <Route element={<RequirePermission permission="users:manage" />}>
+              <Route path="/users" element={<UsersPage />} />
+            </Route>
+            <Route path="*" element={<NotFound />} />
           </Route>
-          <Route path="*" element={<NotFound />} />
         </Route>
-      </Route>
-    </Routes>
+      </Routes>
+    </ErrorBoundary>
   );
 }
 
