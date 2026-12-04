@@ -236,7 +236,7 @@ A component joins `components/ui/` in the task just before the first page that u
   ACs: AC-52, AC-56, AC-57.
   Commit: `docs: add the spec 5b report`
 
-- [ ] **T38: Black-box QA (`/qa-feature`, D-89)**
+- [x] **T38: Black-box QA (`/qa-feature`, D-89)**
   Run the QA, including browser flows per role. Bring the findings to the user before fixing anything.
   Commit: `docs: add the spec 5b QA report`
 
