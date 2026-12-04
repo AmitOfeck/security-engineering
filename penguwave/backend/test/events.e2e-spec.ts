@@ -465,10 +465,17 @@ describe('Events: query validation and response shapes (spec 3)', () => {
     expectErrorBody(res.body);
   };
 
-  it.each(['foo=1', 'a[b]=1', 'a[]=1', '__proto__=x', 'severity=HIGH&x='])(
-    'AC-24: unknown parameter %s → 400',
-    expect400,
-  );
+  // constructor, toString and valueOf: found by black-box QA (F-2).
+  it.each([
+    'foo=1',
+    'a[b]=1',
+    'a[]=1',
+    '__proto__=x',
+    'constructor=x',
+    'toString=x',
+    'valueOf=1',
+    'severity=HIGH&x=',
+  ])('AC-24: unknown parameter %s → 400', expect400);
 
   it.each([
     'severity=HIGH&severity=LOW',
