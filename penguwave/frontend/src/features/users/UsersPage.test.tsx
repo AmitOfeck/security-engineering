@@ -3,6 +3,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { installFetchMock, json } from "../../test/fetchMock";
 import { renderWithProviders } from "../../test/renderApp";
+import { queryClient } from "../../app/queryClient";
 import { USERS } from "../../test/users";
 import UsersPage from "./UsersPage";
 
@@ -123,5 +124,36 @@ describe("UsersPage create (K15)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(message);
     expect(screen.getByRole("button", { name: "Create User" })).toBeInTheDocument();
     expect(api.calls("POST", "/api/users")).toHaveLength(1);
+  });
+});
+
+describe("UsersPage create: the password is not kept (D-112)", () => {
+  const mutationCache = () => JSON.stringify(queryClient.getMutationCache().getAll().map((m) => m.state));
+
+  it("AC-39: after a success, the password is gone from the field and the mutation cache", async () => {
+    const created = { id: "uuid-1", email: "new@penguwave.io", role: "analyst", status: "active" };
+    installFetchMock().on("GET", "/api/users", json(200, USERS)).on("POST", "/api/users", json(201, created));
+    renderUsers();
+    const user = await fillForm();
+    await user.click(screen.getByRole("button", { name: "Create User" }));
+    await screen.findByText("User created");
+
+    expect(mutationCache()).not.toContain(NEW_PASSWORD);
+    await user.click(screen.getByRole("button", { name: "Add User" }));
+    expect(screen.getByLabelText("Password")).toHaveValue("");
+  });
+
+  it("AC-39: after a failure, the password field is empty, the error stays, and the mutation cache holds no password", async () => {
+    installFetchMock()
+      .on("GET", "/api/users", json(200, USERS))
+      .on("POST", "/api/users", json(409, { error: "Email already exists" }));
+    renderUsers();
+    const user = await fillForm();
+    await user.click(screen.getByRole("button", { name: "Create User" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Email already exists");
+    expect(screen.getByLabelText("Password")).toHaveValue("");
+    expect(screen.getByLabelText("Email")).toHaveValue("new@penguwave.io");
+    expect(mutationCache()).not.toContain(NEW_PASSWORD);
   });
 });

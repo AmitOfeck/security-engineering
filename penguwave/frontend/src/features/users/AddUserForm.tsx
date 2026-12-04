@@ -15,15 +15,24 @@ export function AddUserForm({ onCreated }: { onCreated: () => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<Role>("analyst");
+  const [error, setError] = useState<string | null>(null);
 
   function submit(event: FormEvent) {
     event.preventDefault();
+    setError(null);
     create.mutate(
       { email, password, role },
       {
         onSuccess: () => {
           showToast({ tone: "success", text: "User created" });
           onCreated();
+        },
+        onError: (failure) => setError(messageFor(failure)),
+        // The password goes after every attempt: from the field, and from
+        // the mutation's variables in the cache (D-112).
+        onSettled: () => {
+          setPassword("");
+          create.reset();
         },
       },
     );
@@ -33,9 +42,9 @@ export function AddUserForm({ onCreated }: { onCreated: () => void }) {
     <div className={styles.form}>
       <h2 className={styles.formTitle}>New User</h2>
       <form onSubmit={submit}>
-        {create.isError && (
+        {error && (
           <p role="alert" className={styles.formError}>
-            {messageFor(create.error)}
+            {error}
           </p>
         )}
         <div className={styles.formRow}>
