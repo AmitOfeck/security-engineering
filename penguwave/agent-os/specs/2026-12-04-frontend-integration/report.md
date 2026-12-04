@@ -121,7 +121,7 @@ Seed users with generated local passwords. After every step, `localStorage` and 
 - **Disabled user:** "Invalid email or password", the same as a wrong password, with the password field emptied (`disabled-login.jpg`, `login-error.jpg`).
 - **Two tabs:** reload together (AC-14), logout in one (AC-18), Back after logout (AC-19), all as in the table above.
 
-Two observations are passed to the QA (T38), not fixed here:
+Two observations were passed to the QA (T38). The first became F-2, now fixed (D-115); see `qa-report.md`:
 - **The next user lands on the previous user's last page.** The admin logged out on `/users` and the analyst then signed in in the same tab: the analyst landed on `/users` and saw the no-access message (`analyst-after-admin-logout.jpg`). The same happened after a logout from another tab (viewer after admin). The return target survives a logout, so the next user learns which page the previous one had open (only the path; no data). The target is still an internal path and the server checks every request.
 - On a full page load the network log showed `/api/auth/me` and the events list requested twice, a moment apart. Tests in StrictMode see one of each, so this is probably a refetch on focus. Not investigated.
 
@@ -135,8 +135,8 @@ Two observations are passed to the QA (T38), not fixed here:
 - **AC-19 and AC-14 are browser-only,** as the spec allows; the session tests cover the logic.
 
 ## Decisions and standards changed
-- **New decisions:** D-103 (the move is its own commit), D-104 (`/me` returns permissions), D-105 (login page and internal return target), D-106 (one refresh at a time, started outside React), D-107 (tabs tell each other about login and logout), D-108 (tests mock `fetch`), D-109 (event detail route), D-110 (export up to 100), D-111 (feature boundaries checked by ESLint), D-112 (query defaults, error messages, passwords in forms), D-113 (our own error boundary).
-- **Amended:** D-50 (by D-103 and D-105), D-62 (extended by D-106).
+- **New decisions:** D-103 (the move is its own commit), D-104 (`/me` returns permissions), D-105 (login page and internal return target), D-106 (one refresh at a time, started outside React), D-107 (tabs tell each other about login and logout), D-108 (tests mock `fetch`), D-109 (event detail route), D-110 (export up to 100), D-111 (feature boundaries checked by ESLint), D-112 (query defaults, error messages, passwords in forms), D-113 (our own error boundary). From the QA: D-114 (logout is not rate limited) and D-115 (no return target after a logout).
+- **Amended:** D-50 (by D-103 and D-105), D-62 (extended by D-106), D-63 (by D-114), D-105 (by D-115).
 - **Key decisions table:** rows for D-104, D-105 and D-106.
 - **Standards:**
   - `frontend.md`: "Sessions in the browser", "Errors and messages", "Passwords in forms", the feature folders and their boundaries, permissions from `/me`.

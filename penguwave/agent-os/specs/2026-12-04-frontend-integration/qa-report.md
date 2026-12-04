@@ -37,6 +37,15 @@ Result labels:
 
 ## Findings
 
+Both findings were brought to the user and are fixed, each with a regression test that failed before the fix:
+
+| Finding | Severity | Fix | Commit |
+|---|---|---|---|
+| F-1: a logout refused by the rate limit left the session alive | medium | Logout is not rate limited (D-114) | `1521847` |
+| F-2: the next user landed on the previous user's last page | low | No return target after a logout (D-115) | `2e53d4e` |
+
+After the fixes: frontend 30 files, 213 tests; backend 48 unit tests and 329 e2e tests on SQLite and on Postgres; lint, build and type check pass. The browser was not rechecked after the fixes. The notes below are not fixed.
+
 ### F-1 (medium): a logout the server does not receive leaves the session alive (Q-69)
 **Steps:**
 1. Sign in as analyst in the browser.
@@ -159,7 +168,7 @@ The protected page sends the signed-out tab to `/login` with `state.from` set to
 | Q-66 | flow | Back ×3 after logout | pass | Every Back lands on `/login`; 0 rows |
 | Q-67 | flow | Logout in one tab | pass (T37) | Other tab on `/login` |
 | Q-68 | flow | Login in one tab | pass | Other tab followed as the new user |
-| Q-69 | flow | Logout request fails | **fail** | F-1 |
+| Q-69 | flow | Logout request fails | **fail** | F-1, fixed for the rate-limit cause; a request lost on the network still leaves the session (D-61) |
 | Q-70 | flow | Disable, failed login, enable | tests | Spec 4 tests (D-93); disabled login seen in browser |
 | Q-71 | flow | Reload on `/login` loses the target | tests | AC-7 tests; D-105 trade-off |
 | Q-72 | flow | Promotion and demotion follow `/me` | pass | Demotion part as Q-31; promotion shown by the Users link for `qa-b` after login |
@@ -171,7 +180,7 @@ The protected page sends the signed-out tab to `/login` with `state.from` set to
 | Q-78 | edge | 129-character password, 11 kB email at login | pass | 400 with the length message; 413 "Payload too large" |
 | Q-79 | edge | Double click Confirm | pass | Mouse double click: one DELETE; see N-2 |
 | Q-80 | edge | Signed-in visit to `/login` | pass | Redirected to `/events`; query ignored |
-| X-1 | exploratory | Next user's landing page after logout | **fail** | F-2 |
+| X-1 | exploratory | Next user's landing page after logout | **fail** | F-2, fixed |
 
 ## Secrets check
 - The QA server log (112 lines) contains none of the generated passwords, no JWT and no `refresh_token=` value, checked with `grep -F -f` over the secret values without printing them.
