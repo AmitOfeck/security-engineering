@@ -13,7 +13,7 @@ import styles from "./UsersPage.module.css";
 /** User management for holders of users:manage; the route checks the permission (K3). */
 export default function UsersPage() {
   const users = useUsers();
-  const { remove } = useUserMutations();
+  const { changeRole, changeStatus, remove } = useUserMutations();
   const [showForm, setShowForm] = useState(false);
 
   return (
@@ -31,7 +31,7 @@ export default function UsersPage() {
       {users.isError && <ErrorState message={messageFor(users.error)} onRetry={() => void users.refetch()} />}
       {users.isSuccess && (
         <>
-          <UsersTable users={users.data} onDelete={(user) => remove.mutate(user.id)} />
+          <UsersTable users={users.data} onRoleChange={changeRole} onStatusChange={changeStatus} onDelete={remove} />
           {users.data.length === 0 && <EmptyState>No users.</EmptyState>}
         </>
       )}

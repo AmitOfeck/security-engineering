@@ -60,7 +60,7 @@ describe("UsersPage", () => {
       .on("DELETE", "/api/users/a%2Fb%3Fc", json(200, { message: "User deleted" }));
     renderUsers();
 
-    await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Delete odd@penguwave.io" }));
     await vi.waitFor(() => expect(api.calls("GET", "/api/users")).toHaveLength(2));
     expect(api.calls("DELETE", "/api/users/a%2Fb%3Fc")).toHaveLength(1);
   });
@@ -155,5 +155,61 @@ describe("UsersPage create: the password is not kept (D-112)", () => {
     expect(screen.getByLabelText("Password")).toHaveValue("");
     expect(screen.getByLabelText("Email")).toHaveValue("new@penguwave.io");
     expect(mutationCache()).not.toContain(NEW_PASSWORD);
+  });
+});
+
+describe("UsersPage role and status (K17)", () => {
+  it("AC-41: changing a role sends PATCH with only the role, shows Role changed and refetches", async () => {
+    const api = installFetchMock()
+      .on("GET", "/api/users", json(200, USERS))
+      .on("PATCH", "/api/users/usr-002", json(200, { ...USERS[1], role: "viewer" }));
+    renderUsers();
+
+    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Role for analyst@penguwave.io" }), "viewer");
+
+    expect(await screen.findByRole("status")).toHaveTextContent("Role changed");
+    expect(api.calls("PATCH", "/api/users/usr-002")[0].body).toEqual({ role: "viewer" });
+    await vi.waitFor(() => expect(api.calls("GET", "/api/users")).toHaveLength(2));
+  });
+
+  it("AC-42: Enable sends status active at once and shows User enabled", async () => {
+    const api = installFetchMock()
+      .on("GET", "/api/users", json(200, USERS))
+      .on("PATCH", "/api/users/usr-003", json(200, { ...USERS[2], status: "active" }));
+    renderUsers();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Enable viewer@penguwave.io" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent("User enabled");
+    expect(api.calls("PATCH", "/api/users/usr-003")[0].body).toEqual({ status: "active" });
+  });
+
+  it("AC-46: PATCH encodes the id", async () => {
+    const odd = { id: "a/b?c", email: "odd@penguwave.io", role: "viewer", status: "disabled" };
+    const api = installFetchMock()
+      .on("GET", "/api/users", json(200, [odd]))
+      .on("PATCH", "/api/users/a%2Fb%3Fc", json(200, { ...odd, status: "active" }));
+    renderUsers();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Enable odd@penguwave.io" }));
+    await screen.findByText("User enabled");
+    expect(api.calls("PATCH", "/api/users/a%2Fb%3Fc")).toHaveLength(1);
+  });
+
+  it.each([
+    [404, "User not found"],
+    [409, "At least one active admin must remain"],
+    [400, "You cannot change your own role or status"],
+  ])("AC-44: a %i shows an alert toast with the server's message and refetches", async (status, message) => {
+    const api = installFetchMock()
+      .on("GET", "/api/users", json(200, USERS))
+      .on("PATCH", "/api/users/usr-002", json(status, { error: message }));
+    renderUsers();
+
+    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Role for analyst@penguwave.io" }), "admin");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(api.calls("PATCH", "/api/users/usr-002")).toHaveLength(1);
+    await vi.waitFor(() => expect(api.calls("GET", "/api/users")).toHaveLength(2));
   });
 });
