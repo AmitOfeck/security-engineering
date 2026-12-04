@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import AppLayout from "./AppLayout";
 import LoginPage from "../auth/LoginPage";
 import RequireAuth from "../auth/RequireAuth";
+import RequirePermission from "../auth/RequirePermission";
 import EventsPage from "../features/events/EventsPage";
 import UsersPage from "../features/users/UsersPage";
 import NotFound from "./NotFound";
@@ -15,7 +16,9 @@ function App() {
         <Route element={<AppLayout />}>
           <Route index element={<Navigate to="/events" replace />} />
           <Route path="/events" element={<EventsPage />} />
-          <Route path="/users" element={<UsersPage />} />
+          <Route element={<RequirePermission permission="users:manage" />}>
+            <Route path="/users" element={<UsersPage />} />
+          </Route>
           <Route path="*" element={<NotFound />} />
         </Route>
       </Route>

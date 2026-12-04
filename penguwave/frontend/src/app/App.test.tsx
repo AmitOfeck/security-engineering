@@ -179,3 +179,27 @@ describe("logout (K21)", () => {
     }
   });
 });
+
+describe("users page permission (K3)", () => {
+  const member = (role: string) => ({ ...ADMIN, id: "usr-x", email: `${role}@penguwave.io`, role, permissions: ["events:read:own"] });
+
+  it.each([["analyst"], ["viewer"]])("AC-22: the %s sees the no-access message and no users request is sent", async (role) => {
+    const api = installFetchMock()
+      .on("POST", "/api/auth/refresh", session())
+      .on("GET", "/api/auth/me", json(200, member(role)));
+    await startSession();
+    renderApp("/users");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("You do not have access to this page.");
+    expect(screen.queryByRole("heading", { name: "User Management" })).not.toBeInTheDocument();
+    expect(api.calls("GET", "/api/users")).toHaveLength(0);
+  });
+
+  it("AC-22: the admin sees the users page", async () => {
+    signedIn();
+    await startSession();
+    renderApp("/users");
+
+    expect(await screen.findByRole("heading", { name: "User Management" })).toBeInTheDocument();
+  });
+});
