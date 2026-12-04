@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { EmptyState } from "@/shared/components/empty-state";
-import { LoadingState } from "@/shared/components/loading-state";
 import { Table } from "@/shared/components/table";
 import type { DataTableProps } from "./types";
 
@@ -9,7 +8,7 @@ interface StateRowProps {
   children: ReactNode;
 }
 
-/** One cell spanning every column, for the loading and empty states. */
+/** One cell spanning every column, for the empty state. */
 const StateRow = ({ columnCount, children }: StateRowProps) => (
   <tr>
     <td colSpan={columnCount}>{children}</td>
@@ -18,7 +17,8 @@ const StateRow = ({ columnCount, children }: StateRowProps) => (
 
 /**
  * A table driven by column definitions (D-123). The page passes its columns
- * and rows; the header, the rows and the loading and empty states come from here.
+ * and rows; the header, the rows and the empty state come from here.
+ * Loading and errors come from QueryBoundary (D-125).
  */
 export const DataTable = <T,>({
   caption,
@@ -27,17 +27,9 @@ export const DataTable = <T,>({
   data,
   getRowId,
   density,
-  isLoading = false,
   emptyContent,
 }: DataTableProps<T>) => {
   const renderBody = () => {
-    if (isLoading) {
-      return (
-        <StateRow columnCount={columns.length}>
-          <LoadingState />
-        </StateRow>
-      );
-    }
     if (data.length === 0) {
       return emptyContent ? (
         <StateRow columnCount={columns.length}>

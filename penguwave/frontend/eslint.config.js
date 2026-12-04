@@ -18,7 +18,16 @@ const importPatterns = [
     message: 'Import a shared component from its folder, e.g. @/shared/components/button (D-120).',
   },
   { group: ['@/lib/auth/*'], message: 'Import auth from @/lib/auth (D-120).' },
+  {
+    group: ['@/shared/components/loading-state'],
+    message: 'Render a query through QueryBoundary, which shows the loading state (D-125).',
+  },
 ]
+
+// The shared components build on each other, LoadingState included.
+const sharedComponentPatterns = importPatterns.filter(
+  (p) => !p.group.includes('@/shared/components/loading-state'),
+)
 
 const pages = ['Events', 'Users', 'Login']
 const pageBoundaries = pages.map((page) => ({
@@ -72,6 +81,10 @@ export default defineConfig([
   },
   ...pageBoundaries,
   {
+    files: ['src/shared/components/**/*.{ts,tsx}'],
+    rules: { 'no-restricted-imports': ['error', { patterns: sharedComponentPatterns }] },
+  },
+  {
     // Tables come from DataTable with column definitions (D-123) and selects
     // from Select with options (D-124); only the shared components write
     // table or option markup.
@@ -87,6 +100,10 @@ export default defineConfig([
         {
           selector: 'JSXOpeningElement[name.name="option"]',
           message: 'Pass options to Select, built from the shared lists with labels from constants.ts (D-124).',
+        },
+        {
+          selector: 'JSXOpeningElement[name.name="ErrorState"] > JSXAttribute[name.name="onRetry"]',
+          message: 'Retry a query through QueryBoundary (D-125); ErrorState alone is for mutations and fixed messages.',
         },
       ],
     },

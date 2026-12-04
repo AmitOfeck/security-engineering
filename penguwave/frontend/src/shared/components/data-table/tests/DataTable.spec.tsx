@@ -41,16 +41,11 @@ describe("DataTable (D-123)", () => {
     expect(container.querySelector("img")).toBeNull();
   });
 
-  it("shows one loading row across every column instead of the data", () => {
-    renderTable({ isLoading: true });
-    expect(screen.getByRole("status")).toHaveTextContent("Loading…");
-    expect(screen.getAllByRole("row")).toHaveLength(2);
-    expect(screen.getByRole("cell")).toHaveAttribute("colspan", "2");
-  });
-
-  it("shows the empty content when there is no data", () => {
+  it("shows the empty content in one row across every column when there is no data", () => {
     renderTable({ data: [], emptyContent: "Nothing here." });
     expect(screen.getByText("Nothing here.")).toHaveAttribute("role", "status");
+    expect(screen.getAllByRole("row")).toHaveLength(2);
+    expect(screen.getByRole("cell")).toHaveAttribute("colspan", "2");
   });
 
   it("shows only the header when empty and no empty content is given", () => {

@@ -2,6 +2,7 @@ import { messageFor } from "@/lib/api/errors";
 import { Button } from "@/shared/components/button";
 import { ErrorState } from "@/shared/components/error-state";
 import { DataTable } from "@/shared/components/data-table";
+import { QueryBoundary } from "@/shared/components/query-boundary";
 import { EventFilters } from "@/pages/Events/components/EventFilters";
 import { eventColumns } from "@/pages/Events/components/eventColumns";
 import { Pagination } from "@/pages/Events/components/Pagination";
@@ -14,7 +15,6 @@ export default function EventsPage() {
   const { filters, page, setFilters, setPage, searchText, setSearchText } = useEventFilters();
 
   const events = useEvents(filters, page);
-  const items = events.data?.items ?? [];
   const exportFile = useExportEvents(filters);
 
   return (
@@ -35,23 +35,21 @@ export default function EventsPage() {
         </p>
       )}
 
-      {events.isError ? (
-        <ErrorState message={messageFor(events.error)} onRetry={() => void events.refetch()} />
-      ) : (
-        <DataTable
-          caption="Security events"
-          hideCaption
-          columns={eventColumns}
-          data={items}
-          getRowId={(event) => event.id}
-          isLoading={events.isPending}
-          emptyContent="No events found."
-        />
-      )}
-
-      {events.data && (
-        <Pagination page={page} total={events.data.total} pageSize={events.data.pageSize} onPageChange={setPage} />
-      )}
+      <QueryBoundary query={events}>
+        {(data) => (
+          <>
+            <DataTable
+              caption="Security events"
+              hideCaption
+              columns={eventColumns}
+              data={data.items}
+              getRowId={(event) => event.id}
+              emptyContent="No events found."
+            />
+            <Pagination page={page} total={data.total} pageSize={data.pageSize} onPageChange={setPage} />
+          </>
+        )}
+      </QueryBoundary>
 
       <div className={styles.actions}>
         <Button size="sm" disabled={exportFile.isPending} onClick={() => exportFile.mutate()}>

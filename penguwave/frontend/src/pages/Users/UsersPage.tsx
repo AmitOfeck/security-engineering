@@ -1,9 +1,8 @@
 import { useState } from "react";
-import { messageFor } from "@/lib/api/errors";
 import { Button } from "@/shared/components/button";
 import { ConfirmDialog } from "@/shared/components/confirm-dialog";
-import { ErrorState } from "@/shared/components/error-state";
 import { DataTable } from "@/shared/components/data-table";
+import { QueryBoundary } from "@/shared/components/query-boundary";
 import { useAuth } from "@/lib/auth";
 import { AddUserForm } from "@/pages/Users/components/AddUserForm";
 import { buildUserColumns } from "@/pages/Users/components/userColumns";
@@ -41,19 +40,18 @@ export default function UsersPage() {
 
       {showForm && <AddUserForm onCreated={() => setShowForm(false)} />}
 
-      {users.isError ? (
-        <ErrorState message={messageFor(users.error)} onRetry={() => void users.refetch()} />
-      ) : (
-        <DataTable
-          caption="Users"
-          hideCaption
-          columns={columns}
-          data={users.data ?? []}
-          getRowId={(user) => user.id}
-          isLoading={users.isPending}
-          emptyContent="No users."
-        />
-      )}
+      <QueryBoundary query={users}>
+        {(data) => (
+          <DataTable
+            caption="Users"
+            hideCaption
+            columns={columns}
+            data={data}
+            getRowId={(user) => user.id}
+            emptyContent="No users."
+          />
+        )}
+      </QueryBoundary>
 
       <ConfirmDialog {...confirm.dialog} />
     </div>

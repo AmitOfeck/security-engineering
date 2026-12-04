@@ -18,8 +18,6 @@ export interface DataTableProps<T> {
   data: T[];
   getRowId: (row: T) => string;
   density?: TableDensity;
-  /** Shows a loading row instead of the data. */
-  isLoading?: boolean;
-  /** Shown in one full-width row when `data` is empty and not loading. */
+  /** Shown in one full-width row when `data` is empty. Loading and errors come from QueryBoundary (D-125). */
   emptyContent?: ReactNode;
 }
