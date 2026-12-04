@@ -7,6 +7,7 @@ import { getAccessToken } from "../auth/token";
 import { eventPage, makeEvent } from "../test/events";
 import { installFetchMock, json, type FetchMock } from "../test/fetchMock";
 import { renderWithProviders } from "../test/renderApp";
+import { USERS } from "../test/users";
 import App from "./App";
 
 const ADMIN = {
@@ -29,7 +30,8 @@ afterEach(() => {
 function mockApi(): FetchMock {
   return installFetchMock()
     .on("GET", "/api/events", json(200, eventPage([])))
-    .on("GET", "/api/events/evt-001", json(200, makeEvent({ id: "evt-001", title: "Event one" })));
+    .on("GET", "/api/events/evt-001", json(200, makeEvent({ id: "evt-001", title: "Event one" })))
+    .on("GET", "/api/users", json(200, USERS));
 }
 
 function renderApp(pathname: string) {
@@ -201,6 +203,28 @@ describe("users page permission (K3)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("You do not have access to this page.");
     expect(screen.queryByRole("heading", { name: "User Management" })).not.toBeInTheDocument();
     expect(api.calls("GET", "/api/users")).toHaveLength(0);
+  });
+
+  it("AC-23: a 403 from /api/users refetches /me, and the page and link follow the new permissions", async () => {
+    let demoted = false;
+    const api = mockApi()
+      .on("POST", "/api/auth/refresh", session())
+      .on("GET", "/api/auth/me", () => json(200, demoted ? { ...ADMIN, role: "analyst", permissions: ["events:read:own"] } : ADMIN))
+      .on("GET", "/api/users", () => {
+        demoted = true;
+        return json(403, { error: "Forbidden" });
+      });
+    await startSession();
+    renderApp("/users");
+
+    await vi.waitFor(() => {
+      expect(api.calls("GET", "/api/auth/me")).toHaveLength(2);
+      expect(screen.getByRole("link", { name: "Events" })).toBeInTheDocument();
+      expect(screen.getByRole("alert")).toHaveTextContent("You do not have access to this page.");
+    });
+    expect(screen.queryByRole("link", { name: "Users" })).not.toBeInTheDocument();
+    expect(api.calls("GET", "/api/users")).toHaveLength(1);
+    expect(screen.queryByText("viewer@penguwave.io")).not.toBeInTheDocument();
   });
 
   it("AC-22: the admin sees the users page", async () => {
