@@ -2,6 +2,9 @@ import "@testing-library/jest-dom/vitest";
 import { afterEach, vi } from "vitest";
 import { cleanup } from "@testing-library/react";
 import { takeFetchMock } from "./fetchMock";
+import { installDialogStubs } from "./browserFakes";
+
+installDialogStubs();
 
 afterEach(() => {
   cleanup();

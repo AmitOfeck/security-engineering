@@ -8,6 +8,17 @@ const API_BASE = "/api";
 // by the access token (D-3), so the token is not sent to them.
 const COOKIE_ROUTES = new Set(["/auth/login", "/auth/refresh", "/auth/logout"]);
 
+/**
+ * Called when a request gets 401: refreshes the session and says whether to
+ * retry. Registered by auth/session.ts, so this file does not import it.
+ */
+type UnauthorizedHandler = () => Promise<boolean>;
+let onUnauthorized: UnauthorizedHandler | null = null;
+
+export function setUnauthorizedHandler(handler: UnauthorizedHandler): void {
+  onUnauthorized = handler;
+}
+
 export interface RequestOptions {
   method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: unknown;
@@ -16,8 +27,9 @@ export interface RequestOptions {
 /**
  * The only function that calls `fetch` (frontend.md, D-111). It checks every
  * status: a non-2xx response or a network failure becomes an ApiError (K11).
+ * A 401 outside the cookie routes waits for one refresh and is retried once.
  */
-export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+export async function request<T>(path: string, options: RequestOptions = {}, isRetry = false): Promise<T> {
   const { method = "GET", body } = options;
   const headers: Record<string, string> = {};
   if (body !== undefined) {
@@ -39,6 +51,9 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     throw new ApiError(0);
   }
 
+  if (res.status === 401 && !isRetry && !COOKIE_ROUTES.has(path) && onUnauthorized && (await onUnauthorized())) {
+    return request<T>(path, options, true);
+  }
   if (!res.ok) {
     throw new ApiError(res.status, await errorMessageOf(res), parseRetryAfter(res.headers.get("Retry-After")));
   }
