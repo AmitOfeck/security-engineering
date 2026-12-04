@@ -18,12 +18,12 @@ Commits follow the task groups (D-59): at least one commit per group, and a secu
 
 ## Group B — Listing and creating users (D-96 to D-100)
 
-- [ ] **T2: `GET /api/users`, the controller and its guards**
+- [x] **T2: `GET /api/users`, the controller and its guards**
   `UsersController` with `@RequirePermissions('users:manage')` and `@UseGuards(UserThrottlerGuard)`; `UsersService.list()` ordered by email, then id; `toUserResponse` in `user.response.ts`; `UserIdParam` (used from T5). The spec 3 route list test (AC-5 there) gains `GET /api/users`.
   ACs: AC-4 (this route), AC-5, AC-6, AC-7, AC-9, AC-31 (list), AC-32.
   Verify: e2e: admin gets the four seed users with exactly four keys, in order; analyst and viewer → forbidden and `access.denied` logged; no token, disabled-after-login and deleted-after-login → 401; `users:manage` added to the analyst role → 200 on the next request, removed from the admin role → forbidden (rows restored); 120 events requests then `GET /api/users` → 429 with `Retry-After`, another admin unaffected.
 
-- [ ] **T3: `POST /api/users`**
+- [x] **T3: `POST /api/users`**
   `CreateUserDto`; `UsersService.create()` with `randomUUID`, lowercased email, `hashPassword`, `status: 'active'`; `database/unique-violation.ts` (`isUniqueViolation`, with a unit test of both codes and of other errors); 409 `Email already exists`. `SecurityEvent` gains the typed optional `changes`; `user.create` logged. Route list test gains `POST /api/users`.
   ACs: AC-4 (this route), AC-6, AC-8 (POST), AC-10 to AC-15, AC-29 (create), AC-30, AC-31 (create).
   Verify: e2e: 201 with exactly four keys, v4 UUID, lowercased email, `$argon2id$` hash in the row, login works; mixed-case duplicate → 409, count unchanged; 10 parallel pairs of creates → one 201 and one 409 each, never 500; every invalid and extra-field body → 400 with nothing written; 15 and 128 characters accepted; analyst with an invalid body → forbidden; log line with `changes: { role, status: 'active' }`, and neither the password nor the new email anywhere in the log; `npm run test:e2e:postgres` for the race.
