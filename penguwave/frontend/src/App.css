@@ -44,7 +44,7 @@ body {
   color: var(--color-text-emphasis);
 }
 
-.navbar-links a.active {
+.navbar-links a[aria-current="page"] {
   color: var(--color-primary);
   font-weight: var(--font-weight-semibold);
   text-decoration: underline;

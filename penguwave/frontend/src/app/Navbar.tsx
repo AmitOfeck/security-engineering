@@ -1,8 +1,7 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 
+/** NavLink marks the current page with aria-current="page" (K31). */
 export default function Navbar() {
-  const location = useLocation();
-
   return (
     <nav className="navbar">
       <div className="navbar-brand">
@@ -11,18 +10,8 @@ export default function Navbar() {
         </Link>
       </div>
       <div className="navbar-links">
-        <Link
-          to="/events"
-          className={location.pathname.startsWith("/events") ? "active" : ""}
-        >
-          Events
-        </Link>
-        <Link
-          to="/users"
-          className={location.pathname === "/users" ? "active" : ""}
-        >
-          Users
-        </Link>
+        <NavLink to="/events">Events</NavLink>
+        <NavLink to="/users">Users</NavLink>
       </div>
     </nav>
   );
