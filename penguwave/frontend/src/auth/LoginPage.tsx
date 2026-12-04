@@ -1,10 +1,17 @@
 import { Navigate, useLocation } from "react-router-dom";
+import { GENERIC_MESSAGE, SESSION_ENDED_MESSAGE } from "../api/errors";
 import { Button } from "../components/ui/Button";
 import { TextField } from "../components/ui/TextField";
 import styles from "./LoginPage.module.css";
 import { returnToFromState } from "./returnTo";
 import { useAuth } from "./useAuth";
 import { useLogin } from "./useLogin";
+
+const REASON_MESSAGE = {
+  expired: SESSION_ENDED_MESSAGE,
+  // The session is fine but /me failed after its retries (network or 5xx).
+  unavailable: GENERIC_MESSAGE,
+} as const;
 
 /** A page, not a dialog (K27): nothing behind it to close or dismiss. */
 export default function LoginPage() {
@@ -15,15 +22,17 @@ export default function LoginPage() {
   if (auth.status === "authenticated") {
     return <Navigate to={returnToFromState(location.state)} replace />;
   }
+  const notice = auth.status === "anonymous" && auth.reason ? REASON_MESSAGE[auth.reason] : null;
+  const message = state.error ?? notice;
 
   return (
     <main className={styles.page}>
       <h1 className={styles.title}>Sign in</h1>
       <p className={styles.lead}>Enter your credentials to access PenguWave</p>
       <form action={formAction}>
-        {state.error && (
+        {message && (
           <p role="alert" className={styles.error}>
-            {state.error}
+            {message}
           </p>
         )}
         <TextField

@@ -23,9 +23,6 @@ export default function Navbar() {
         >
           Users
         </Link>
-        <Link to="/login" className="navbar-login-btn">
-          Login
-        </Link>
       </div>
     </nav>
   );
