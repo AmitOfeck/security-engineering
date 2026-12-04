@@ -60,6 +60,7 @@ How code in `frontend/` is written. Complements `security.md` and `tech-stack.md
 - Buttons, form fields, selects, badges, tables, dialogs and loading, error and empty states come from `src/shared/components/` (D-117). Pages compose them and do not restyle them.
 - Each base component has typed variants (`variant`, `size`) with defaults, mapped to class names through a lookup object. It forwards native attributes and accepts `className`.
 - Colors, spacing, radii and font sizes come from tokens in `src/styles/tokens.css` (CSS custom properties). No hard-coded colors or pixel sizes in component styles.
+- Look (D-132 to D-137): shadows, radii, motion durations, z-index layers and control heights are tokens too. Every text color keeps 4.5:1 and every control border or focus indicator 3:1, with the measured numbers next to the token. Animations run only under `prefers-reduced-motion: no-preference` and never loop; `global.css` turns motion off under `reduce`. Layout reflows below 720px (the one literal breakpoint): tables scroll inside their card, never the page. Links get their focus ring from `global.css`.
 - Component styles use CSS Modules. No Tailwind, class-variance-authority or headless UI library; prefer native elements (`<button>`, `<dialog>`, `<label>`).
 - A component joins the library when a page needs it, not in advance.
 - Every base component has Vitest and React Testing Library tests for its variants, accessible role and label, and keyboard use. `src/shared/components/README.md` lists the components and their variants.

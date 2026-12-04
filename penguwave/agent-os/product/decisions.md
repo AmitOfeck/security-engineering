@@ -28,6 +28,7 @@ The architectural choices that shape the system most. Start here; each links to 
 | [D-93](#d-93-disabling-a-user-ends-all-their-sessions-a-role-change-does-not) | Disabling a user ends all their sessions at once and re-enabling brings none back; deleting removes them; a role change keeps the session and applies on the next request |
 | [D-95](#d-95-the-last-admin-rule-is-one-conditional-statement-under-an-in-process-lock) | The last-admin rule is one conditional SQL statement, and these changes run one at a time in the process, so two admins removing each other at once cannot both succeed; one instance only |
 | [D-104](#d-104-get-apiauthme-returns-the-callers-permissions) | The frontend shows links from the permissions `/me` returns, never from role names; display only, the server enforces |
+| [D-134](#d-134-depth-and-shape-a-radius-and-shadow-scale-cards-pills-and-a-translucent-bar) | The modern look is CSS only: a cool-neutral palette, cards, pills, short motion and a mobile reflow, with no component or markup changed (D-132 to D-137) |
 | [D-105](#d-105-login-is-a-page-the-return-target-is-an-internal-path-from-router-state) | Login is a page, and the return target comes from router state and must be an internal path, so no link can redirect a user off-site |
 | [D-106](#d-106-one-refresh-at-a-time-started-outside-react) | One refresh at a time, in a tab and across tabs, started outside React, so a reused refresh token never revokes a healthy session |
 | [D-114](#d-114-logout-is-not-rate-limited) | Logout is never rate limited, so it always ends the session on the server; a refused logout would leave the session alive while the user believes it ended |
@@ -969,3 +970,39 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** About 60 strings were spread over eleven files, so changing a word meant searching the tree, and the same label ("Severity", "Asset") was typed in two files. The larger codebase keeps all display text in a `<MODULE>_TEXT` object per module.
 - **Alternatives:** An i18n library (only one language is planned); text constants inside each component file (still scattered, and not checkable).
 - **Trade-off:** Reading a component now means looking up its text in another file. The shared components keep their own default text (`Loading…`, `Retry`, `Previous`), since they belong to no page. Error messages stay in `lib/api/errors.ts`, which is already a constants module.
+
+## D-132: A cool-neutral palette with an indigo primary and tinted status colors
+- **Decision:** `tokens.css` moves from flat greys (`#f5f5f5`, `#333`) and `#0066cc` to cool neutrals (page `#f6f7f9`, text `#1d2939`, muted `#5d6679`, hairline borders `#e4e7ec`) and an indigo primary `#3451d1` with `-hover` and `-subtle` steps. Danger, success, neutral and each severity get a matching pale background (`--color-severity-high-bg` and the like) so they can be shown as tinted pills. Every text color keeps 4.5:1 on white and on the page, written next to the token.
+- **Why:** The old palette read as an unstyled 2010s admin page. Cool neutrals and one saturated accent are what current ops and developer dashboards use (Linear, Vercel, Sentry), and tinted backgrounds let severity be seen before it is read.
+- **Alternatives:** Keep the colors and change only shapes (the dated look is mostly the colors); a full brand palette with several accents (nothing in the product needs more than one).
+- **Trade-off:** Token names stay the same, but every screen changes color at once, so screenshots in older docs no longer match.
+
+## D-133: Form controls have a 3:1 border, a focus ring and one select chevron
+- **Decision:** Inputs and selects (`field.module.css`) get a `#7f899b` border (3.53:1 on white, 3.29:1 on the page), 36px/30px heights shared with buttons, a hover border, a 2px primary outline plus a soft ring on `:focus-visible`, and a muted disabled look. `select` drops the native arrow (`appearance: none`) for an inline SVG chevron and gets a minimum width so it does not collapse in a narrow table cell.
+- **Why:** The old `#ccc` border was 1.6:1, below the WCAG 1.4.11 minimum for a control's edge, and native select arrows differ on every browser. Equal heights make a toolbar of field and button line up.
+- **Alternatives:** A lighter border like most design kits (`#d0d5dd`, 1.47:1, fails 1.4.11); a custom dropdown component (code, and the native select is already accessible).
+- **Trade-off:** Fields look a little darker-edged than in the lightest modern kits.
+
+## D-134: Depth and shape: a radius and shadow scale, cards, pills and a translucent bar
+- **Decision:** New tokens: radii 6/8/12/full, shadows `xs`/`sm`/`md`/`lg`, a focus ring shadow and a login glow. Tables, the event detail, the add-user form and the login box are cards (12px radius, hairline border, soft shadow); the table keeps rounded corners through `border-collapse: separate`, hovers rows, and uses `tabular-nums`. Badges are pills with a dot (`::before`). The navbar is sticky and translucent with a blur, and the current page is a filled pill. Event titles read as text and turn primary on hover; detail tags are pills. All of it is CSS: no component, prop or markup changed.
+- **Why:** Flat boxes with 1px borders and underlined links were the other half of the dated look. Layered shadows and pills give hierarchy without adding elements.
+- **Alternatives:** A component library (Radix, shadcn) for the look (new dependencies and a rewrite, against D-39); heavier borders instead of shadows (busier).
+- **Trade-off:** `backdrop-filter` costs a little paint on scroll; browsers without it show the bar at 82% white, which still reads.
+
+## D-135: Short motion, and none for users who ask for less
+- **Decision:** Hover and focus changes fade in 120ms; the dialog, its backdrop, toasts and the add-user panel enter in 180ms with `ease-out`. Entrance animations sit under `prefers-reduced-motion: no-preference`, and `global.css` cuts every transition and animation under `reduce`. Nothing loops.
+- **Why:** Small transitions make the UI feel responsive; long or looping ones get in the way of a tool people use all day and can make some users ill.
+- **Alternatives:** No motion (feels static); a motion library (a dependency for a few keyframes).
+- **Trade-off:** The `reduce` override uses `!important`, the one place the stylesheets do.
+
+## D-136: Below 720px the layout reflows instead of overflowing
+- **Decision:** Under `max-width: 720px` tables scroll sideways inside their own card (`display: block; overflow-x: auto`), the search and severity filters take full width, the navbar wraps and truncates the email, the detail list becomes one column, the page padding shrinks and toasts span the screen. The breakpoint is the one literal pixel value in the modules, since a media query cannot read a custom property.
+- **Why:** At phone width the navbar and both tables pushed the page wider than the screen and the role select collapsed to its arrow.
+- **Alternatives:** Card-per-row layouts on mobile (needs different markup); leave mobile as is (the product is desktop-first, but the overflow looked broken).
+- **Trade-off:** A table on a phone still needs a sideways swipe to see its last columns.
+
+## D-137: The system font stays, and there is no dark mode yet
+- **Decision:** Text keeps the system font stack (now with tighter letter-spacing on headings, antialiasing and `tabular-nums` in tables). No webfont is loaded and no dark theme is added.
+- **Why:** A webfont means a self-hosted file and a CSP review for little gain on macOS and Windows, whose system fonts are already modern. Dark mode doubles the colors to check for contrast; the tokens are ready for it, so it can come later as one override block.
+- **Alternatives:** Inter, self-hosted in `public/` (consistent across systems, one more asset); `prefers-color-scheme: dark` now (more review than this pass needs).
+- **Trade-off:** Linux and older Windows show their own fonts, so the look varies slightly by system.
