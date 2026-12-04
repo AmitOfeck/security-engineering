@@ -2,6 +2,7 @@ import { Button } from "@/shared/components/button";
 import { Select } from "@/shared/components/select";
 import { TextField } from "@/shared/components/text-field";
 import { useAddUserForm } from "@/pages/Users/hooks/useAddUserForm";
+import { ROLE_OPTIONS } from "@/pages/Users/constants";
 import styles from "./AddUserForm.module.css";
 
 /** Creates a user through the API (K15). Errors show next to the form. */
@@ -45,11 +46,7 @@ export function AddUserForm({ onCreated }: { onCreated: () => void }) {
           </p>
         </div>
         <div className={styles.formRow}>
-          <Select label="Role" value={form.role} onChange={(e) => form.setRole(e.target.value)}>
-            <option value="admin">Admin</option>
-            <option value="analyst">Analyst</option>
-            <option value="viewer">Viewer</option>
-          </Select>
+          <Select label="Role" options={ROLE_OPTIONS} value={form.role} onValueChange={form.setRole} />
         </div>
         <Button type="submit" variant="primary" disabled={form.isPending}>
           Create User

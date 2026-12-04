@@ -8,7 +8,7 @@ Each component has its own folder (`shared/components/<name>/`) with an `index.t
 |---|---|---|
 | `Button` | `variant`: `primary`, `secondary`, `danger`; `size`: `md`, `sm` | `secondary`, `md`, `type="button"` |
 | `TextField` | `label` (required); `hideLabel`; `size`: `md`, `sm` | label shown, `md` |
-| `Select` | `label` (required); `hideLabel`; `size`: `md`, `sm`; `<option>` children | label shown, `md` |
+| `Select` | `label` (required); `options` (`{ value, label }[]`); `value`; `onValueChange` (called only with a value from `options`); `hideLabel`; `size`: `md`, `sm`. Labels for wire values come from the page's `constants.ts` (D-124) | label shown, `md` |
 | `Badge` | `tone`: `high`, `medium`, `low`, `success`, `neutral` | `neutral` |
 | `DataTable` | `caption` (required); `columns` (`key`, `header`, `renderCell`, `cellClassName`); `data`; `getRowId`; `hideCaption`; `density`; `isLoading`; `emptyContent`. Pages use this, never `Table` or table markup (D-123) | caption shown, not loading, no empty row |
 | `Table` | `caption` (required); `hideCaption`; `density`: `normal`, `compact`; `<thead>`/`<tbody>` children; used inside `DataTable` | caption shown, `normal` |

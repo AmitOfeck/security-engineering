@@ -1,8 +1,9 @@
-import { isRole, type Role, type User, type UserStatus } from "@shared/types";
+import type { Role, User, UserStatus } from "@shared/types";
 import { Badge } from "@/shared/components/badge";
 import { Button } from "@/shared/components/button";
 import type { Column } from "@/shared/components/data-table";
 import { Select } from "@/shared/components/select";
+import { ROLE_OPTIONS } from "@/pages/Users/constants";
 import styles from "./userColumns.module.css";
 
 export interface UserColumnsOptions {
@@ -41,14 +42,11 @@ export const buildUserColumns = ({
           label={`Role for ${user.email}`}
           hideLabel
           size="sm"
+          options={ROLE_OPTIONS}
           value={user.role}
+          onValueChange={(role) => onRoleChange(user, role)}
           disabled={isSelf(user)}
-          onChange={(e) => isRole(e.target.value) && onRoleChange(user, e.target.value)}
-        >
-          <option value="admin">Admin</option>
-          <option value="analyst">Analyst</option>
-          <option value="viewer">Viewer</option>
-        </Select>
+        />
       ),
     },
     {

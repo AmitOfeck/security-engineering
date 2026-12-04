@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { messageFor } from "@/lib/api/errors";
-import { isRole, type Role } from "@shared/types";
+import type { Role } from "@shared/types";
 import { useToast } from "@/shared/components/toast";
 import { useUserMutations } from "./useUserMutations";
 
@@ -45,10 +45,8 @@ export function useAddUserForm(onCreated: () => void) {
     isPending: create.isPending,
     setEmail,
     setPassword,
-    /** Ignores a value that is not a role, so the select cannot send one. */
-    setRole: (value: string) => {
-      if (isRole(value)) setRole(value);
-    },
+    /** The select reports only roles from its options (D-124). */
+    setRole,
     submit,
   };
 }

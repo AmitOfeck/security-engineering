@@ -1,10 +1,11 @@
 import type { EventFilters as Filters } from "@/pages/Events/api/eventsApi";
-import { isSeverity, type Severity } from "@shared/types";
+import type { Severity } from "@shared/types";
 import { Badge } from "@/shared/components/badge";
 import { Button } from "@/shared/components/button";
 import { Select } from "@/shared/components/select";
 import { TextField } from "@/shared/components/text-field";
 import { SEARCH_MAX } from "@/pages/Events/hooks/eventQuery";
+import { ALL_SEVERITIES, SEVERITY_FILTER_OPTIONS } from "@/pages/Events/constants";
 import styles from "./EventFilters.module.css";
 
 interface EventFiltersProps {
@@ -33,15 +34,11 @@ export function EventFilters({ filters, searchText, onSearchTextChange, onSeveri
         <Select
           label="Severity"
           hideLabel
-          value={filters.severity ?? "ALL"}
-          onChange={(e) => onSeverityChange(isSeverity(e.target.value) ? e.target.value : undefined)}
+          options={SEVERITY_FILTER_OPTIONS}
+          value={filters.severity ?? ALL_SEVERITIES}
+          onValueChange={(value) => onSeverityChange(value === ALL_SEVERITIES ? undefined : value)}
           className={styles.severity}
-        >
-          <option value="ALL">All Severities</option>
-          <option value="HIGH">High</option>
-          <option value="MEDIUM">Medium</option>
-          <option value="LOW">Low</option>
-        </Select>
+        />
       </div>
 
       {filters.tag && (
