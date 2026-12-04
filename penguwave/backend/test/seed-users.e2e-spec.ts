@@ -151,6 +151,86 @@ describe('Seed: users across restarts (e2e)', { timeout: 30_000 }, () => {
     }
   });
 
+  /** First start with every seed password, then `change` on the file. */
+  async function seededThen(change: (file: Database.Database) => void) {
+    const env = await tempDbEnv();
+    const first = await runBuiltApp(
+      { ...env, ...testPasswords },
+      15_000,
+      STARTED,
+    );
+    expect(first.output).toContain(STARTED);
+    const file = new Database(env.DB_PATH);
+    try {
+      change(file);
+    } finally {
+      file.close();
+    }
+    return env;
+  }
+
+  const deleteViewer = (file: Database.Database) =>
+    file.prepare('DELETE FROM users WHERE id = ?').run('usr-003');
+
+  it('QA F-1 (spec 4): a deleted seed user is not restored on the next start (D-102)', async () => {
+    const env = await seededThen(deleteViewer);
+    // The seed passwords are still configured, as in a normal redeploy.
+    const second = await runBuiltApp(
+      { ...env, ...testPasswords },
+      15_000,
+      STARTED,
+    );
+    expect(second.output).toContain(STARTED);
+    expect(second.output).toContain('"usersAdded":0');
+    const after = new Database(env.DB_PATH, { readonly: true });
+    try {
+      const ids = after.prepare('SELECT id FROM users ORDER BY id').all();
+      expect(ids).toEqual([
+        { id: 'usr-001' },
+        { id: 'usr-002' },
+        { id: 'usr-004' },
+      ]);
+    } finally {
+      after.close();
+    }
+  });
+
+  it("QA F-2 (spec 4): the app starts when a deleted seed user's email was reused (D-102)", async () => {
+    const env = await seededThen((file) => {
+      deleteViewer(file);
+      const now = new Date().toISOString();
+      file
+        .prepare(
+          'INSERT INTO users (id, email, passwordHash, role, status, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        )
+        .run(
+          'c0ffee00-0000-4000-8000-000000000001',
+          'viewer@penguwave.io',
+          '$argon2id$not-a-real-hash',
+          'viewer',
+          'active',
+          now,
+          now,
+        );
+    });
+    const second = await runBuiltApp(
+      { ...env, ...testPasswords },
+      15_000,
+      STARTED,
+    );
+    expect(second.output).toContain(STARTED);
+    expect(second.output).not.toContain('UNIQUE');
+    const after = new Database(env.DB_PATH, { readonly: true });
+    try {
+      const owner = after
+        .prepare('SELECT id FROM users WHERE email = ?')
+        .get('viewer@penguwave.io');
+      expect(owner).toEqual({ id: 'c0ffee00-0000-4000-8000-000000000001' });
+    } finally {
+      after.close();
+    }
+  });
+
   it('AC-3 (spec 2): the built app refuses a 14-character seed password, naming the variable only', async () => {
     const env = await tempDbEnv();
     const { exitCode, output } = await runBuiltApp(

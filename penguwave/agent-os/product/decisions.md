@@ -227,6 +227,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** Running the seed on every start (D-31) must not reset passwords or undo changes made through the API. The same length check also rejects the leaked sample passwords (D-32).
 - **Alternatives:** Update existing users from `.env` on every start (silently overwrites admin changes).
 - **Trade-off:** Changing a seed user's password in `.env` after the first start has no effect; delete the local database to reseed.
+- **Amended by D-102:** seed users are created only while the users table is empty, so a user deleted through the API is never created again.
 
 ## D-27: JSON request body limit of 10 kB
 - **Decision:** JSON bodies are limited to 10 kB. Larger bodies get `413 { "error": "Payload too large" }`. 413 is a documented deviation from the contract's status list.
@@ -744,3 +745,9 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** The two DTOs share no field, so mapped types would save nothing. `PartialType` would also add `@IsOptional` to every field, which skips the "at least one" check. class-validator has no class-level "at least one property" decorator. An explicit list of writable fields per operation is what the Mass Assignment Cheat Sheet and ASVS 15.3.3 ask for.
 - **Alternatives:** `@nestjs/mapped-types` with `PartialType` or `PickType` (a new dependency; the NestJS-documented way when DTOs overlap); a custom class-level validator (more code for one rule).
 - **Trade-off:** The `@ValidateIf` rule needs a comment to be readable.
+
+## D-102: Seed users are created on the first start only
+- **Decision:** The seed creates the four users of D-19 only while the `users` table is empty, that is, on the first start. Events and role permissions stay insert-only on every start (D-26, D-31). Amends D-26 for users.
+- **Why:** Black-box QA of spec 4 (D-89, findings F-1 and F-2) showed two failures of the per-id check. An admin deletes a seed user (for example a compromised analyst); on the next start the seed finds the id missing and creates the account again, active, with the password from the environment and with the old events attached through the reused id. This breaks D-20 and the purpose of deleting a user (D-93). If the deleted user's email had been given to a new user, the seed failed on the unique email and the app did not start. Once the system runs, users belong to the API; the seed only bootstraps an empty database. The table cannot become empty through the API, because one active admin always remains (D-95).
+- **Alternatives:** Record deleted seed ids and skip them (a table and a migration to keep a "fill in missing users" behaviour nobody needs); also check the email before inserting (fixes the failed start but still restores a deleted user).
+- **Trade-off:** A seed user added in a later version is not created in an existing database. Deleting the database file reseeds everything, as before.
