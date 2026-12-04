@@ -1,6 +1,6 @@
 import { useSyncExternalStore, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { getMe } from "../api/auth";
+import { getMe } from "./api/authApi";
 import { AuthContext, meQueryKey, type AuthState } from "./authContext";
 import { getSessionState, subscribeSession } from "./session";
 

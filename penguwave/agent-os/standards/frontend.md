@@ -65,7 +65,8 @@ How code in `frontend/` is written. Complements `security.md` and `tech-stack.md
 - Every base component has Vitest and React Testing Library tests for its variants, accessible role and label, and keyboard use. `src/components/ui/README.md` lists the components and their variants.
 
 ## Components and UX
-- Code is grouped by feature: `src/api/`, `src/auth/`, `src/features/<name>/`, with `src/components/ui/`, `src/styles/` and `src/lib/` shared; no barrel files (D-50). A component that grows past one screen is split.
+- Code is grouped by feature: `src/auth/` and `src/features/<name>/`, with `src/api/` (the client and wire types), `src/components/ui/`, `src/styles/` and `src/lib/` shared; no barrel files (D-50). A component that grows past one screen is split.
+- Inside a feature (D-116): page components at the root; `api/<name>Api.ts` for its API calls; `hooks/` for hooks and the pure logic behind them; `components/` for components only this feature uses, each with its CSS Module.
 - Boundaries (D-111): a feature never imports another feature; only `src/api/client.ts` calls `fetch`; components render and hooks hold the logic (D-56). ESLint checks the first two.
 - Every data view handles loading, error and empty states (F10).
 - Buttons for actions, links for navigation. Form fields have labels; password fields use `type="password"` and suitable `autocomplete` values.

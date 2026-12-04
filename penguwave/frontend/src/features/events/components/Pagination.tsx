@@ -1,4 +1,4 @@
-import { Button } from "../../components/ui/Button";
+import { Button } from "../../../components/ui/Button";
 import styles from "./Pagination.module.css";
 
 interface PaginationProps {

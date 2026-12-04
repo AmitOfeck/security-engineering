@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
-import type { SecurityEvent } from "../../api/types";
-import { Table } from "../../components/ui/Table";
-import { formatTimestamp } from "../../lib/formatTimestamp";
+import type { SecurityEvent } from "../../../api/types";
+import { Table } from "../../../components/ui/Table";
+import { formatTimestamp } from "../../../lib/formatTimestamp";
 import { SeverityBadge } from "./SeverityBadge";
 import styles from "./EventsTable.module.css";
 

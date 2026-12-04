@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
-import { exportEvents, type EventFilters } from "../../api/events";
-import { downloadJson } from "../../lib/downloadJson";
+import { exportEvents, type EventFilters } from "../api/eventsApi";
+import { downloadJson } from "../../../lib/downloadJson";
 
 export const EXPORT_FILENAME = "penguwave_events_export.json";
 /** The server returns at most this many events as a plain array (D-78). */

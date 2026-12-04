@@ -1,5 +1,5 @@
-import type { Severity } from "../../api/types";
-import { Badge, type BadgeTone } from "../../components/ui/Badge";
+import type { Severity } from "../../../api/types";
+import { Badge, type BadgeTone } from "../../../components/ui/Badge";
 
 const severityTone: Record<Severity, BadgeTone> = {
   HIGH: "high",

@@ -1,8 +1,9 @@
 import { Outlet } from "react-router-dom";
-import { NO_ACCESS_MESSAGE } from "../api/errors";
-import type { Permission } from "../api/types";
-import { hasPermission } from "./authContext";
-import { useAuth } from "./useAuth";
+import { NO_ACCESS_MESSAGE } from "../../api/errors";
+import type { Permission } from "../../api/types";
+import { ErrorState } from "../../components/ui/ErrorState";
+import { hasPermission } from "../authContext";
+import { useAuth } from "../hooks/useAuth";
 
 /**
  * Renders the routes inside only for holders of `permission` (K3), so the
@@ -12,7 +13,7 @@ import { useAuth } from "./useAuth";
 export default function RequirePermission({ permission }: { permission: Permission }) {
   const auth = useAuth();
   if (!hasPermission(auth, permission)) {
-    return <p role="alert">{NO_ACCESS_MESSAGE}</p>;
+    return <ErrorState message={NO_ACCESS_MESSAGE} />;
   }
   return <Outlet />;
 }

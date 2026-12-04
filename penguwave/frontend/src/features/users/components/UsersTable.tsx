@@ -1,8 +1,8 @@
-import { isRole, type Role, type User, type UserStatus } from "../../api/types";
-import { Badge } from "../../components/ui/Badge";
-import { Button } from "../../components/ui/Button";
-import { Select } from "../../components/ui/Select";
-import { Table } from "../../components/ui/Table";
+import { isRole, type Role, type User, type UserStatus } from "../../../api/types";
+import { Badge } from "../../../components/ui/Badge";
+import { Button } from "../../../components/ui/Button";
+import { Select } from "../../../components/ui/Select";
+import { Table } from "../../../components/ui/Table";
 import styles from "./UsersTable.module.css";
 
 interface UsersTableProps {

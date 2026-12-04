@@ -1,5 +1,5 @@
-import { request } from "./client";
-import type { EventPage, SecurityEvent, Severity } from "./types";
+import { request } from "../../../api/client";
+import type { EventPage, SecurityEvent, Severity } from "../../../api/types";
 
 /** Filters the events API accepts (D-11, D-29, D-86). Empty values are never sent. */
 export interface EventFilters {

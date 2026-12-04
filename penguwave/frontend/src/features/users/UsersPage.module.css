@@ -1,32 +1,12 @@
+.title {
+  font-size: var(--font-size-3xl);
+  margin-bottom: var(--space-4);
+  color: var(--color-text-strong);
+}
+
 .header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: var(--space-4);
-}
-
-.form {
-  border: 1px solid var(--color-border);
-  padding: var(--space-4);
-  margin-bottom: var(--space-5);
-  background: var(--color-surface-muted);
-}
-
-.formTitle {
-  margin-bottom: var(--space-3);
-}
-
-.formRow {
-  margin-bottom: var(--space-3);
-}
-
-.formError {
-  color: var(--color-danger);
-  margin-bottom: var(--space-3);
-}
-
-.hint {
-  margin-top: var(--space-1);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
 }

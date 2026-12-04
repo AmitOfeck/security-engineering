@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { isApiError } from "../../api/errors";
-import { getUsers } from "../../api/users";
-import { meQueryKey } from "../../auth/authContext";
+import { isApiError } from "../../../api/errors";
+import { getUsers } from "../api/usersApi";
+import { meQueryKey } from "../../../auth/authContext";
 
 export const usersQueryKey = ["users"] as const;
 

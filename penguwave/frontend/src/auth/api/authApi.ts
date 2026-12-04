@@ -1,6 +1,6 @@
-import { setAccessToken } from "../auth/token";
-import { request } from "./client";
-import type { Me, MessageResponse, SessionResponse } from "./types";
+import { setAccessToken } from "../token";
+import { request } from "../../api/client";
+import type { Me, MessageResponse, SessionResponse } from "../../api/types";
 
 /** Stores the token only after a successful login; a failure throws (K9, K11). */
 export async function login(email: string, password: string): Promise<SessionResponse> {

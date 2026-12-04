@@ -3,8 +3,8 @@ import { isApiError, messageFor } from "../../api/errors";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { LoadingState } from "../../components/ui/LoadingState";
 import { formatTimestamp } from "../../lib/formatTimestamp";
-import { SeverityBadge } from "./SeverityBadge";
-import { useEvent } from "./useEvent";
+import { SeverityBadge } from "./components/SeverityBadge";
+import { useEvent } from "./hooks/useEvent";
 import styles from "./EventDetailPage.module.css";
 
 /** The text for a 404. Fixed, so a missing event and another user's event look the same (D-5). */

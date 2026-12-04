@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import type { EventFilters } from "../../api/events";
+import type { EventFilters } from "../api/eventsApi";
 import { parseEventQuery, toSearchParams } from "./eventQuery";
 
 export const SEARCH_DEBOUNCE_MS = 300;

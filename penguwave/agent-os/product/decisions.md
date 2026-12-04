@@ -385,7 +385,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** In 5b each page gains API calls, loading and error states, hooks and split-out components (K30), and authentication gains several pieces of its own. Keeping what belongs to one feature in one folder makes each area easy to find and review. Splitting `api.ts` by resource keeps the rule "only the API layer calls `fetch`" (`frontend.md`) while the file grows.
 - **Alternatives:** Keep the flat layout (fine for today's three pages, but `pages/` and `api.ts` would mix several concerns after 5b); a full module structure with `api/`, `components/`, `hooks/` and constants inside every module and barrel files everywhere (suits a large dashboard with many teams, over-engineered for three pages, and barrels can pull whole modules into the first bundle); move the files now (the pages are rewritten in 5b anyway, so they would move twice).
 - **Trade-off:** 5b commits change paths as well as code, so a few diffs show as moved files. Two folder levels for a small app.
-- **Amended by D-103:** the move is its own commit, before any rewrite. **Amended by D-105:** login is a page, not a dialog.
+- **Amended by D-103:** the move is its own commit, before any rewrite. **Amended by D-105:** login is a page, not a dialog. **Amended by D-116:** each feature folder has `api/`, `hooks/` and `components/`, and the API calls move into their feature.
 
 ## D-51: Backend CI on GitHub Actions, with a hardened workflow and Dependabot
 - **Decision:** A GitHub Actions workflow runs on every pull request and every push to `main` that touches `penguwave/backend/`. From a clean `npm ci` it runs build, lint, unit tests, e2e tests on SQLite, the same e2e suite on Postgres (`npm run test:e2e:postgres`, the same Docker-based command as on a developer machine, D-45), and `npm audit`. The audit fails the run only for high or critical findings in production dependencies; the full report, including dev tooling, is printed but does not fail the run. The workflow token is read-only, the checkout keeps no credentials, every action is pinned to a full commit SHA, and the workflow needs no secrets. Dependabot proposes weekly, grouped updates for the backend's npm packages and for the pinned actions, and waits 7 days after a release before proposing it. The workflow and Dependabot files live in the repository root's `.github/`, the only place GitHub reads them. The frontend joins the CI when spec 5 adds its tests (done in D-58).
@@ -823,6 +823,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** The same reason as the backend: rules that live only in writing drift. Both checks are configuration of a tool we already run, with no new dependency.
 - **Alternatives:** Rules in `frontend.md` only (reviews must catch every slip); `eslint-plugin-boundaries` or `dependency-cruiser` (a dependency for three folders, as D-76 decided for the backend).
 - **Trade-off:** The ESLint patterns match paths as text; a renamed folder needs the config updated.
+- **Amended by D-116:** the API calls of a feature live in its `api/` folder; the rules are unchanged.
 
 ## D-112: Query defaults, error messages and passwords in forms
 - **Decision:**
@@ -852,3 +853,16 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Alternatives:** Clear the target in the logout hook only (misses a logout from another tab); never keep a target (an expired session would lose its place).
 - **Trade-off:** A user who logs out and signs straight back in starts at `/events`.
 
+
+## D-116: Each feature folder has `api/`, `hooks/` and `components/`
+- **Decision:** Inside a feature folder, files are grouped by kind, following the module layout of a comparable larger codebase:
+  - The page components (`EventsPage.tsx`, `UsersPage.tsx`) stay at the folder root. They are the entry points and only render.
+  - `api/`: the feature's API calls, `<name>Api.ts` (`src/api/events.ts` moves to `src/features/events/api/eventsApi.ts`, `users.ts` to `features/users/api/usersApi.ts`, `auth.ts` to `src/auth/api/authApi.ts`).
+  - `hooks/`: every hook and the pure logic behind it (for example `useEvents.ts`, `eventQuery.ts`).
+  - `components/`: the components that only this feature uses, each with its CSS Module.
+  - `src/auth/` uses the same layout: `LoginPage.tsx`, `AuthProvider.tsx` and the session files at its root, plus `api/`, `hooks/` and `components/` (the route guards).
+
+  What stays shared does not move: `src/api/client.ts` (the only `fetch`, D-111), `errors.ts` and `types.ts` (the wire types), `src/components/ui/`, `src/lib/`, `src/styles/` and `src/app/`. The API-layer tests (`src/api/*.test.ts`) stay in `src/api/`, because they check the client's behaviour across calls. Unchanged: no barrel files (D-50), TanStack Query and no Redux (D-52), CSS Modules (`frontend.md`). The move is its own commit, as D-103 asked of the first move.
+- **Why:** The flat feature folder mixes pages, components, hooks and pure logic: `features/events/` holds 15 files of four kinds. With a fixed place for each kind, a reader finds the API call, the logic and the view without opening files, and a component holding logic stands out (D-56). Moving the API calls into the feature keeps everything one feature needs in one folder, while the client that owns the token and the refresh stays shared.
+- **Alternatives:** Keep the flat folders (D-50 as built; fewer folders, but kinds mix as the feature grows); adopt that codebase's layout in full, with Redux Toolkit, RTK Query and barrel files (rejected again for the reasons in D-50 and D-52: a store and slices for an app whose only client-wide state is the session, and a rewrite of the session layer the spec 5b QA already checked); keep the API calls in `src/api/` (one folder for every call, but a feature's code splits across two places).
+- **Trade-off:** Three more folder levels for a small app, and paths in older commits and documents no longer match the tree. Amends D-50 and D-111 (paths only; the boundary rules are unchanged).

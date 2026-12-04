@@ -2,12 +2,12 @@ import { StrictMode } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getUsers } from "../api/users";
+import { getUsers } from "../features/users/api/usersApi";
 import { queryClient } from "../app/queryClient";
 import { FakeBroadcastChannel, FakeLockManager } from "../test/browserFakes";
 import { installFetchMock, json, type FetchMock } from "../test/fetchMock";
 import { AuthProvider } from "./AuthProvider";
-import { useAuth } from "./useAuth";
+import { useAuth } from "./hooks/useAuth";
 import { getSessionState, resetSessionForTests, signOut, startSession } from "./session";
 import { getAccessToken, setAccessToken } from "./token";
 

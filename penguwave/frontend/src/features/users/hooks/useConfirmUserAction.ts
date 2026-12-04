@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { User } from "../../api/types";
-import type { ConfirmDialogProps } from "../../components/ui/ConfirmDialog";
+import type { User } from "../../../api/types";
+import type { ConfirmDialogProps } from "../../../components/ui/ConfirmDialog";
 
 type RiskyAction = "disable" | "delete";
 

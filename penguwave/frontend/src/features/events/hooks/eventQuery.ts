@@ -1,5 +1,5 @@
-import type { EventFilters } from "../../api/events";
-import { isSeverity } from "../../api/types";
+import type { EventFilters } from "../api/eventsApi";
+import { isSeverity } from "../../../api/types";
 
 /** The events list as the URL describes it (D-54). */
 export interface EventQuery {

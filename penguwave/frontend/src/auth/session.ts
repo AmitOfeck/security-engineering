@@ -1,4 +1,4 @@
-import { login as loginRequest, logout as logoutRequest, refresh as refreshRequest } from "../api/auth";
+import { login as loginRequest, logout as logoutRequest, refresh as refreshRequest } from "./api/authApi";
 import { setUnauthorizedHandler } from "../api/client";
 import { queryClient } from "../app/queryClient";
 import { clearAccessToken, setAccessToken } from "./token";

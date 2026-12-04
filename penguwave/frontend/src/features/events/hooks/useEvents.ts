@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { listEvents, type EventFilters } from "../../api/events";
+import { listEvents, type EventFilters } from "../api/eventsApi";
 
 /**
  * One page of the events the server lets this user see (K6). The server

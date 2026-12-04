@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { signOut } from "./session";
+import { signOut } from "../session";
 
 /**
  * Logs out: the token and the cache go at once, then the server is told

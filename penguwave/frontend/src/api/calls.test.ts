@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { installFetchMock, json } from "../test/fetchMock";
-import { getMe, logout, refresh } from "./auth";
-import { exportEvents, getEvent, listEvents } from "./events";
-import { createUser, updateUser } from "./users";
+import { getMe, logout, refresh } from "../auth/api/authApi";
+import { exportEvents, getEvent, listEvents } from "../features/events/api/eventsApi";
+import { createUser, updateUser } from "../features/users/api/usersApi";
 
 describe("API calls (K12)", () => {
   it("AC-4: refresh and logout are POSTs without a body; me is a GET", async () => {
