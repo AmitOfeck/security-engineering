@@ -82,10 +82,12 @@ export class AuthController {
     return this.respond(session, res);
   }
 
-  /** Always succeeds, so logging out works even with a stale cookie (D-3). */
+  /**
+   * Always succeeds, so logging out works even with a stale cookie (D-3).
+   * Not rate limited (D-114): logout only removes access, and a refused
+   * logout would leave the session alive while the user believes it ended.
+   */
   @Public()
-  @UseGuards(AuthThrottlerGuard)
-  @SkipThrottle(LOGIN_ONLY)
   @Post('logout')
   @HttpCode(200)
   async logout(

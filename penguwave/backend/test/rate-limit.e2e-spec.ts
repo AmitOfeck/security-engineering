@@ -7,6 +7,7 @@ import {
   logout,
   nextIp,
   refresh,
+  refreshCookie,
   securityEvents,
 } from './auth-helpers.js';
 import { startBuiltApp } from './built-app.js';
@@ -92,17 +93,32 @@ describe('Rate limits on authentication (e2e, real limits)', () => {
     },
   );
 
-  it('AC-15: the 21st auth request in a minute from one address is a 429', async () => {
+  it('AC-15: the 21st login or refresh in a minute from one address is a 429', async () => {
+    // Logout does not count since D-114; login and refresh share the budget.
     const ip = nextIp();
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 20; i++) {
       await logout(app, undefined, ip).expect(200);
       await refresh(app, undefined, ip).expect(401);
     }
-    expectTooMany(await logout(app, undefined, ip));
     expectTooMany(await refresh(app, undefined, ip));
     expectTooMany(await login(app, USERS.admin, ip));
     // Another address is not affected.
-    await logout(app).expect(200);
+    await refresh(app).expect(401);
+  });
+
+  it('QA F-1: logout still ends the session after the address used up its auth budget (D-114)', async () => {
+    const ip = nextIp();
+    const session = await login(app, USERS.analyst, ip).expect(200);
+    const cookie = refreshCookie(session);
+    for (let i = 0; i < 19; i++) {
+      await refresh(app, undefined, ip).expect(401);
+    }
+    expectTooMany(await refresh(app, undefined, ip));
+
+    const out = await logout(app, cookie, ip).expect(200);
+    expect(out.body).toEqual({ message: 'Logged out' });
+    // The session is revoked on the server: the cookie fails from anywhere.
+    await refresh(app, cookie).expect(401);
   });
 
   it('AC-15: /me and health are not rate limited', async () => {
@@ -122,9 +138,9 @@ describe('Rate limits on authentication (e2e, real limits)', () => {
   it('AC-46: a blocked request is logged with the client address', async () => {
     const ip = nextIp();
     for (let i = 0; i < 20; i++) {
-      await logout(app, undefined, ip).expect(200);
+      await refresh(app, undefined, ip).expect(401);
     }
-    await logout(app, undefined, ip).expect(429);
+    await refresh(app, undefined, ip).expect(429);
     expect(securityEvents(logger).filter((e) => e.ip === ip)).toEqual([
       expect.objectContaining({
         event: 'auth.rate_limited',
@@ -155,13 +171,13 @@ describe('Rate limits on authentication (e2e, real limits)', () => {
         // one counter: its real (socket) address.
         for (let i = 0; i < 20; i++) {
           await request(url)
-            .post('/api/auth/logout')
+            .post('/api/auth/refresh')
             .set('X-Forwarded-For', nextIp())
-            .expect(200);
+            .expect(401);
         }
         const forged = nextIp();
         await request(url)
-          .post('/api/auth/logout')
+          .post('/api/auth/refresh')
           .set('X-Forwarded-For', forged)
           .expect(429);
         const logged = built

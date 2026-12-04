@@ -465,7 +465,7 @@ The architectural choices that shape the system most. Start here; each links to 
 
 ## D-63: Three rate limits on authentication
 - **Decision:** With `@nestjs/throttler` (in-memory storage):
-  - per IP on login, refresh and logout: 20 requests per minute;
+  - per IP on login, refresh and logout: 20 requests per minute (logout removed by D-114);
   - on login per IP and email: 5 attempts per 15 minutes;
   - on login per email, from all IPs: 100 attempts per hour.
   A blocked request gets `429 { "error": "Too many requests" }` with `Retry-After`, the same whether the email exists. No permanent account lock. Rate-limit hits are logged (D-70). Amends D-14 with thresholds.
@@ -474,6 +474,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Trade-off:** The throttler counts attempts, not failures; at these numbers a real user never notices. In-memory counters reset on restart and are per instance; production would use a shared store (README).
 
 - **Extended by D-80:** a per-user limit on the events routes.
+- **Amended by D-114:** logout is not rate limited.
 ## D-64: The access token is tied to its session
 - **Decision:** The access token carries `sid`, the id of its refresh-token family. The global guard, which already loads the user on every request (D-3), also checks that the session has not been revoked. Logout and reuse detection therefore end access immediately, and so does revoking a user's sessions in spec 4.
 - **Why:** ASVS 5.0 (7.4.1, L1) and NIST SP 800-63B-4 (§5.1) expect logout to invalidate the session on the server. A purely stateless JWT would stay valid for up to 15 minutes after logout. The extra cost is one indexed lookup next to the user lookup the guard already does.
@@ -835,3 +836,9 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** React 19 still offers error boundaries only as class components (react.dev). Ours needs about 20 lines and no dependency. Showing the error's text could reveal internal details.
 - **Alternatives:** `react-error-boundary` (well known and small, but one more dependency for 20 lines); no boundary (a render error leaves a blank page).
 - **Trade-off:** We write and test it ourselves. It does not catch errors in event handlers or async code; those reach the user through query states and toasts (D-57).
+
+## D-114: Logout is not rate limited
+- **Decision:** `POST /api/auth/logout` no longer counts toward the per-IP auth limit of D-63, and is never refused with 429. Login and refresh keep the limit. From the spec 5b QA (F-1).
+- **Why:** The QA showed that a few logins and reloads in one minute used up the shared budget, so the next logout got 429. The client still cleared itself (D-52), but the server session and the refresh cookie stayed valid, and a reload signed the user back in. Logout can only remove access, so limiting it protects nothing and breaks server-side termination (ASVS 7.4.1).
+- **Alternatives:** A separate, higher limit for logout (still refusable, so the same failure at a higher rate); keep the limit and warn the user in the UI when logout fails (the session still stays alive).
+- **Trade-off:** An unauthenticated client can call logout without limit. Each call is one token lookup, like `/api/auth/me` and health, which are not limited either. A logout lost on the network still leaves the session until it expires (D-61).
