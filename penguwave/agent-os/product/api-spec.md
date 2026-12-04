@@ -46,7 +46,7 @@ The API we implement. Based on the provided contract (`frontend/docs/api_contrac
 - **200:** `{ "message": "Logged out" }`. Revokes the refresh token family identified by the cookie and clears the cookie. Idempotent: returns 200 even when there is no valid cookie, so logout always succeeds from the user's point of view (D-3).
 
 ### `GET /api/auth/me` — authenticated
-- **200:** `{ "id", "email", "role", "status" }`
+- **200:** `{ "id", "email", "role", "status", "permissions" }`. `permissions` is the sorted list of the caller's permissions right now, for example `["events:read:all", "users:manage"]` (**Δ** D-104). It tells the frontend what to show; every route still checks permissions itself.
 - **401:** `{ "error": "Authentication required" }`
 
 ## Events

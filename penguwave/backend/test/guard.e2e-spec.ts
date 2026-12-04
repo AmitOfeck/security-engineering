@@ -266,7 +266,8 @@ describe('Global authentication guard (e2e)', () => {
     await expectRejected(token, false);
   });
 
-  it('AC-43: /me returns exactly id, email, role and status, read from the database', async () => {
+  // Spec 5b AC-20 extended this check with `permissions` (D-104).
+  it('AC-43: /me returns exactly id, email, role, status and permissions, read from the database', async () => {
     const id = await addUser('guard-me@penguwave.io');
     const { token } = await session({
       email: 'guard-me@penguwave.io',
@@ -277,10 +278,35 @@ describe('Global authentication guard (e2e)', () => {
       email: 'guard-me@penguwave.io',
       role: 'analyst',
       status: 'active',
+      permissions: ['events:read:own'],
     });
-    await db.getRepository(User).update({ id }, { role: 'viewer' });
-    expect((await me(app, token).expect(200)).body.role).toBe('viewer');
+    await db.getRepository(User).update({ id }, { role: 'admin' });
+    const after = (await me(app, token).expect(200)).body as {
+      role: string;
+      permissions: string[];
+    };
+    expect(after.role).toBe('admin');
+    expect(after.permissions).toEqual(['events:read:all', 'users:manage']);
   });
+
+  it.each([
+    ['admin', ['events:read:all', 'users:manage']],
+    ['analyst', ['events:read:own']],
+    ['viewer', ['events:read:own']],
+  ] as const)(
+    'spec 5b AC-20: /me gives the %s its sorted permissions',
+    async (name, permissions) => {
+      const user = USERS[name];
+      const { token } = await session(user);
+      expect((await me(app, token).expect(200)).body).toEqual({
+        id: user.id,
+        email: user.email,
+        role: user.role,
+        status: 'active',
+        permissions,
+      });
+    },
+  );
 
   it('AC-42: the only public routes are login, refresh, logout and health', async () => {
     const reflector = app.get(Reflector);

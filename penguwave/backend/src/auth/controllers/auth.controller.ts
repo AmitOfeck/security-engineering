@@ -26,6 +26,7 @@ import {
 import { Authenticated } from '../decorators/permissions.decorators.js';
 import { AuthService, type SessionTokens } from '../services/auth.service.js';
 import { LoginDto } from '../dto/login.dto.js';
+import type { Permission } from '../../users/permissions.js';
 
 /** The refresh cookie's attributes (D-3, D-66). `Secure` is never optional. */
 const COOKIE_OPTIONS = {
@@ -97,6 +98,11 @@ export class AuthController {
     return { message: 'Logged out' };
   }
 
+  /**
+   * The caller and their current permissions, so the frontend can decide what
+   * to show without copying the role mapping (D-104). Display only: every
+   * route still checks permissions itself.
+   */
   @Authenticated()
   @Get('me')
   me(@CurrentUser() user: AuthenticatedUser): {
@@ -104,6 +110,7 @@ export class AuthController {
     email: string;
     role: string;
     status: string;
+    permissions: Permission[];
   } {
     // Mapped field by field, so a new column can never leak (backend.md).
     return {
@@ -111,6 +118,7 @@ export class AuthController {
       email: user.email,
       role: user.role,
       status: user.status,
+      permissions: [...user.permissions].sort(),
     };
   }
 
