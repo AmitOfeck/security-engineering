@@ -28,6 +28,9 @@ import { type Role, User, type UserStatus } from './user.entity.js';
  */
 @Injectable()
 export class UsersService {
+  /** The tail of the chain that `serialized` appends to. */
+  private queue: Promise<unknown> = Promise.resolve();
+
   constructor(
     @InjectRepository(User) private readonly users: Repository<User>,
     @InjectRepository(RolePermission)
@@ -108,7 +111,39 @@ export class UsersService {
    * the last active user holding it (D-93). Disabling ends every session
    * of the user (D-92); a role change applies on their next request (D-82).
    */
-  async update(
+  update(
+    actorId: string,
+    id: string,
+    input: UpdateUserDto,
+    ip: string | null,
+  ): Promise<User> {
+    return this.serialized(() => this.applyUpdate(actorId, id, input, ip));
+  }
+
+  /**
+   * Deletes a user. Refused for the caller's own account (D-15) and for the
+   * last active user holding `users:manage` (D-93). Their refresh tokens go
+   * with them (`ON DELETE CASCADE`); their events stay, visible to admins
+   * only, and their id is never reused (D-20).
+   */
+  remove(actorId: string, id: string, ip: string | null): Promise<void> {
+    return this.serialized(() => this.applyRemove(actorId, id, ip));
+  }
+
+  /**
+   * Runs changes that can remove an admin one at a time. The conditional
+   * statement alone is not enough on Postgres: under READ COMMITTED two
+   * admins removing each other each see the other as still active and
+   * both succeed. One chain per process, so this holds for a single
+   * instance only (D-94); a failure releases the chain for the next call.
+   */
+  private serialized<T>(work: () => Promise<T>): Promise<T> {
+    const result = this.queue.then(work);
+    this.queue = result.catch(() => undefined);
+    return result;
+  }
+
+  private async applyUpdate(
     actorId: string,
     id: string,
     input: UpdateUserDto,
@@ -163,13 +198,11 @@ export class UsersService {
     return Object.assign(target, set);
   }
 
-  /**
-   * Deletes a user. Refused for the caller's own account (D-15) and for the
-   * last active user holding `users:manage` (D-93). Their refresh tokens go
-   * with them (`ON DELETE CASCADE`); their events stay, visible to admins
-   * only, and their id is never reused (D-20).
-   */
-  async remove(actorId: string, id: string, ip: string | null): Promise<void> {
+  private async applyRemove(
+    actorId: string,
+    id: string,
+    ip: string | null,
+  ): Promise<void> {
     const target = await this.findTarget(id);
     if (target.id === actorId) {
       this.logRefused('user.delete', actorId, id, ip);

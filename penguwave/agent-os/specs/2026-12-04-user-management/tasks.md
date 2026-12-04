@@ -51,7 +51,7 @@ Commit for T4 to T6: `feat: change and delete users with the safety rules`.
 
 ## Group D — Concurrency (D-94)
 
-- [ ] **T7: Serialize changes that can remove the last admin**
+- [x] **T7: Serialize changes that can remove the last admin**
   First the test (AC-27): two active admins remove each other through HTTP with `Promise.all`, 20 rounds each for role change, disable and delete; after every round at least one active user holds `users:manage`, no response is a 500, at least one is 200. Run it on Postgres without the lock and record the failure. Then `UsersService.serialized()`: a private promise chain around `update` and `remove` that releases on failure.
   ACs: AC-27, AC-28.
   Verify: AC-27 fails on Postgres before the lock (output quoted in the report) and passes after it on SQLite and Postgres; all earlier tests pass. Mutation checks by hand, then reverted: lock removed → AC-27 fails on Postgres; `EXISTS` condition removed → AC-26 fails.

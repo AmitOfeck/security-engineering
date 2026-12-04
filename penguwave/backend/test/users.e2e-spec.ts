@@ -1121,3 +1121,67 @@ describe('Users: at least one active admin remains (spec 4)', () => {
     );
   });
 });
+
+describe('Users: two admins removing each other at once (spec 4)', () => {
+  let s: Setup;
+
+  beforeAll(async () => {
+    s = await setup();
+  });
+  afterEach(async () => {
+    await s.cleanUp();
+  });
+  afterAll(async () => {
+    await finish(s);
+  });
+
+  /** Active users whose role grants users:manage right now (D-93). */
+  const activeManagers = async () => {
+    const managers = await s.db
+      .getRepository(RolePermission)
+      .findBy({ permission: 'users:manage' });
+    const users = await s.db.getRepository(User).findBy({ status: 'active' });
+    return users.filter((u) => managers.some((m) => m.role === u.role)).length;
+  };
+
+  const removals = {
+    'role change': (id: string, bearer: string) =>
+      s.call('patch', `/api/users/${id}`, bearer, { role: 'analyst' }),
+    disable: (id: string, bearer: string) =>
+      s.call('patch', `/api/users/${id}`, bearer, { status: 'disabled' }),
+    delete: (id: string, bearer: string) =>
+      s.call('delete', `/api/users/${id}`, bearer),
+  };
+
+  it.each(Object.keys(removals) as (keyof typeof removals)[])(
+    'AC-27: two active admins sending a %s of each other at once leave at least one active admin',
+    async (kind) => {
+      // The seed admin steps aside so that A and B are the only active admins.
+      await s.db
+        .getRepository(User)
+        .update({ id: USERS.admin.id }, { status: 'disabled' });
+      for (let round = 0; round < 20; round++) {
+        const a = await s.freshAdmin();
+        const b = await s.freshAdmin();
+        const results = await Promise.all([
+          removals[kind](b.id, a.token),
+          removals[kind](a.id, b.token),
+        ]);
+        const statuses = results.map((r) => r.status);
+        expect(
+          await activeManagers(),
+          `round ${round}: ${statuses.join(', ')}`,
+        ).toBe(1);
+        expect(statuses, `round ${round}`).toContain(200);
+        for (const status of statuses) {
+          expect([200, 401, 403, 409], `round ${round}`).toContain(status);
+        }
+        // Next round starts from no fresh active admin again.
+        await s.db
+          .getRepository(User)
+          .update({ id: In([a.id, b.id]) }, { status: 'disabled' });
+      }
+    },
+    120_000,
+  );
+});
