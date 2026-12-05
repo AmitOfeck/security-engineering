@@ -1,4 +1,4 @@
-# Frontend CI (D-58): lint, build with type-check, component tests, dependency audit.
+# Frontend CI (D-58, D-143): lint, build with type-check, component tests, dependency audit.
 name: Frontend CI
 
 on:
@@ -48,9 +48,8 @@ jobs:
       - run: npm run build
       - run: npm test
 
-      # Report only until K13 is fixed in spec 6; then this step blocks, as in the backend CI.
+      # Fails only for high or critical findings in production dependencies (D-143).
       - run: npm audit --omit=dev --audit-level=high
-        continue-on-error: true
       # Full report including dev tooling, for information only.
       - run: npm audit
         continue-on-error: true
