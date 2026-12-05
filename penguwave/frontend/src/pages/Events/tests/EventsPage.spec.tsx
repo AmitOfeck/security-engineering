@@ -80,7 +80,8 @@ describe("EventsPage", () => {
   });
 
   it("AC-34: Tab reaches the title link, Enter opens the event, and Back returns to the same filters", async () => {
-    serve(eventPage([makeEvent({ id: "evt-001" })]));
+    // 25 matches, so page 2 exists and is kept (D-141).
+    serve(eventPage([makeEvent({ id: "evt-001" })], 25, 2));
     renderEvents("?severity=HIGH&page=2");
     const link = await screen.findByRole("link", { name: "Hostile event" });
     const user = userEvent.setup();
@@ -292,11 +293,23 @@ describe("EventsPage pagination", () => {
     expect(api.requests.map((r) => r.query.get("page"))).toEqual(["2", "3", "2", "1"]);
   });
 
-  it("AC-29: a page past the end shows the empty state", async () => {
-    serve({ items: [], total: 45, page: 9, pageSize: 20 });
-    renderEvents("?page=9");
+  it("AC-7 (spec 6): a page past the end is replaced with the last page, without a history entry (D-141)", async () => {
+    const api = installFetchMock().on("GET", "/api/events", (r) => {
+      const page = Number(r.query.get("page"));
+      const items = page === 1 ? [makeEvent({ id: "evt-1", title: "Event on page 1" })] : [];
+      return json(200, eventPage(items, 12, page));
+    });
+    renderEvents("?page=5");
+    const user = userEvent.setup();
 
-    expect(await screen.findByText("No events found.")).toBeInTheDocument();
-    expect(screen.getByRole("navigation", { name: "Pagination" })).toHaveTextContent("Page 9 of 3");
+    expect(await screen.findByText("Event on page 1")).toBeInTheDocument();
+    expect(location()).toBe("/events");
+    expect(screen.getByRole("navigation", { name: "Pagination" })).toHaveTextContent("Page 1 of 1");
+    expect(api.requests.map((r) => r.query.get("page"))).toEqual(["5", "1"]);
+
+    // The replaced entry is gone: Back does not return to ?page=5.
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(location()).toBe("/events");
   });
+
 });

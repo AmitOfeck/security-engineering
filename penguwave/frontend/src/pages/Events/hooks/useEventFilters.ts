@@ -27,8 +27,8 @@ export const useEventFilters = () => {
     setParams(toSearchParams({ filters: { ...query.filters, ...changes }, page: 1 }), options);
   };
 
-  const setPage = (page: number) => {
-    setParams(toSearchParams({ ...query, page }));
+  const setPage = (page: number, options: { replace?: boolean } = {}) => {
+    setParams(toSearchParams({ ...query, page }), options);
   };
 
   // The search box shows what is typed at once; the URL follows after a pause.

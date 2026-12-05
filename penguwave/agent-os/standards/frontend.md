@@ -43,7 +43,7 @@ How code in `frontend/` is written. Complements `security.md` and `tech-stack.md
 - Logout, a failed refresh and a login as another user clear the whole query cache. The cache is never persisted to browser storage, and tokens are never put in it.
 - After a change, invalidate the affected queries instead of editing cached data by hand.
 - Logic (fetching, changes, filtering, computed values, form flows) lives in hooks in the feature folder; components render what hooks return. Visual state like open or closed may stay in the component. One concern per hook.
-- Filters and paging that describe what the user is looking at live in the URL query string. Parse and validate every value read from the URL, fall back to the default on an invalid one, and reset the page to 1 when a filter changes.
+- Filters and paging that describe what the user is looking at live in the URL query string. Parse and validate every value read from the URL, fall back to the default on an invalid one, and reset the page to 1 when a filter changes. A valid value that is out of range (a page past the last one) is corrected once the server's answer shows the range, with `replace`, so Back does not return to it (D-141).
 - A state with more than two flags is a typed union with a `status` field, not separate booleans.
 
 ## Rendering untrusted data
