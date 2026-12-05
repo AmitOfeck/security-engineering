@@ -996,7 +996,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Trade-off:** The `reduce` override uses `!important`, the one place the stylesheets do.
 
 ## D-136: Below 720px the layout reflows instead of overflowing
-- **Decision:** Under `max-width: 720px` tables scroll sideways inside their own card (`display: block; overflow-x: auto`), the search and severity filters take full width, the navbar wraps and truncates the email, the detail list becomes one column, the page padding shrinks and toasts span the screen. The breakpoint is the one literal pixel value in the modules, since a media query cannot read a custom property.
+- **Decision:** Under `max-width: 720px` tables scroll sideways inside their own card (`display: block; overflow-x: auto`), the search and severity filters take full width, the navbar wraps and truncates the email, the detail list becomes one column, the page padding shrinks and toasts sit at the top with the screen's side margins (D-138). The breakpoint is the one literal pixel value in the modules, since a media query cannot read a custom property.
 - **Why:** At phone width the navbar and both tables pushed the page wider than the screen and the role select collapsed to its arrow.
 - **Alternatives:** Card-per-row layouts on mobile (needs different markup); leave mobile as is (the product is desktop-first, but the overflow looked broken).
 - **Trade-off:** A table on a phone still needs a sideways swipe to see its last columns.
@@ -1006,3 +1006,9 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** A webfont means a self-hosted file and a CSP review for little gain on macOS and Windows, whose system fonts are already modern. Dark mode doubles the colors to check for contrast; the tokens are ready for it, so it can come later as one override block.
 - **Alternatives:** Inter, self-hosted in `public/` (consistent across systems, one more asset); `prefers-color-scheme: dark` now (more review than this pass needs).
 - **Trade-off:** Linux and older Windows show their own fonts, so the look varies slightly by system.
+
+## D-138: Toasts appear at the top center
+- **Decision:** The toast region sits at the top center of the screen, just under the navbar (`top: navbar-height + space-3`), and toasts slide down into place. Under 720px it sits at the top with the screen's side margins, over the wrapped navbar.
+- **Why:** The user asked for it. The top center is where the eye is after clicking a button in the page header or a table row, and it matches the bar the message comes from.
+- **Alternatives:** Bottom right (the earlier place, common in dashboards but easy to miss on a wide screen); top right (near the account menu, far from most actions).
+- **Trade-off:** For a few seconds a toast covers the top of the page content, and on phones the navbar.

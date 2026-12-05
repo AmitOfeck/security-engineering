@@ -1,11 +1,11 @@
 .region {
   position: fixed;
-  right: var(--space-5);
-  bottom: var(--space-5);
-  left: auto;
+  top: calc(var(--navbar-height) + var(--space-3));
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: center;
   gap: var(--space-2);
   z-index: var(--z-toast);
 }
@@ -39,7 +39,7 @@
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(-12px);
   }
 }
 
@@ -80,6 +80,7 @@
   .region {
     left: var(--space-4);
     right: var(--space-4);
-    bottom: var(--space-4);
+    top: var(--space-4);
+    transform: none;
   }
 }
