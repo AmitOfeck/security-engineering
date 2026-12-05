@@ -156,3 +156,15 @@ describe('validateEnvironment', () => {
     }
   });
 });
+
+describe('.env.example (D-23, D-146)', () => {
+  // Every NAME= line, including commented ones such as "# TRUST_PROXY=loopback".
+  const text = readFileSync(join(import.meta.dirname, '../../.env.example'), 'utf8');
+  const documented = new Set(
+    [...text.matchAll(/^#?\s*([A-Z][A-Z0-9_]*)=/gm)].map((match) => match[1]),
+  );
+
+  it('AC-6: names no variable the backend does not read, and misses none', () => {
+    expect([...documented].sort()).toEqual([...KNOWN_VARIABLES].sort());
+  });
+});
