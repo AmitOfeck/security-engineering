@@ -1,17 +1,30 @@
 # PenguWave Frontend
 
-React + Vite + TypeScript frontend for the PenguWave security operations portal: a login modal, an events/alerts page and a user management page.
+The PenguWave web app, built with React 19, Vite and TypeScript. It has a login page, an events page and a user management page.
 
-- Mock security events: moved to `backend/data/mock_events.json`; the backend seeds them and the app loads events from the API (D-33).
-- API contract: `docs/api_contract.md`
+- The data comes from the backend API. The mock events now live in `backend/data/mock_events.json`, and the backend loads them into its database (D-33).
+- API contract: `docs/api_contract.md`.
 
 ## Run
 
-Requires Node.js 18+.
+To run the whole project (backend and frontend together), follow [`../README.md`](../README.md). It takes one command: `npm run dev` from `penguwave/`.
 
-```bash
-npm install
-npm run dev
-```
+To run only the frontend, the backend must already run on port 3001:
 
-The app runs at http://localhost:5173.
+1. Install Node.js 26 (`nvm use` reads `.nvmrc`). On an older version, `npm ci` stops with `EBADENGINE`.
+2. Install the dependencies from the lock file:
+   ```bash
+   npm ci
+   ```
+3. Start the dev server:
+   ```bash
+   npm run dev
+   ```
+
+The app runs at http://localhost:5173. Calls to `/api` go to the backend through Vite's proxy.
+
+## Other commands
+- `npm run lint`: checks the code style and rules.
+- `npm run build`: type-checks and builds to `dist/`.
+- `npm test`: runs the component tests.
+- `npm run preview`: serves the built `dist/` with the production Content Security Policy (D-145).
