@@ -1,25 +1,48 @@
+/* A pill with a tinted background and a dot in the text color (D-134). */
 .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dot-gap);
+  padding: var(--pill-padding-y) var(--space-2) var(--pill-padding-y) var(--dot-gap);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height);
+  letter-spacing: var(--letter-spacing-wide);
+  white-space: nowrap;
+  color: var(--color-text-muted);
+  background: var(--color-neutral-subtle);
+}
+
+.badge::before {
+  content: "";
+  flex: none;
+  width: var(--dot-size);
+  height: var(--dot-size);
+  border-radius: var(--radius-full);
+  background: currentColor;
 }
 
 .high {
   color: var(--color-severity-high);
+  background: var(--color-severity-high-bg);
 }
 
 .medium {
   color: var(--color-severity-medium);
+  background: var(--color-severity-medium-bg);
 }
 
 .low {
   color: var(--color-severity-low);
+  background: var(--color-severity-low-bg);
 }
 
 .success {
   color: var(--color-success);
-  font-weight: normal;
+  background: var(--color-success-subtle);
 }
 
 .neutral {
   color: var(--color-text-muted);
-  font-weight: normal;
 }

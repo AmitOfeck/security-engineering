@@ -1,9 +1,17 @@
 .crash {
-  padding: var(--space-7) var(--space-5);
+  max-width: var(--modal-width);
+  margin: var(--space-8) auto;
+  padding: var(--space-7) var(--space-6);
   text-align: center;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
 }
 
 .message {
   font-size: var(--font-size-lg);
-  margin-bottom: var(--space-4);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-strong);
+  margin-bottom: var(--space-5);
 }
