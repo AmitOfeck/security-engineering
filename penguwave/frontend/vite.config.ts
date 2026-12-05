@@ -2,6 +2,24 @@ import { defineConfig } from "vitest/config";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 
+/**
+ * Content Security Policy for the built app (K33, D-145). The browser runs
+ * only scripts and styles served by this origin: no inline code, no other
+ * sites, no framing. `npm run preview` sends it, so the build is tested
+ * against it; in production the reverse proxy sends the same header (README).
+ * The dev server is not covered: hot reload injects inline code.
+ */
+export const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self'",
+  "img-src 'self' data:",
+  "connect-src 'self'",
+  "frame-ancestors 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+].join("; ");
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
@@ -22,6 +40,9 @@ export default defineConfig({
     proxy: {
       "/api": { target: "http://localhost:3001", xfwd: true },
     },
+  },
+  preview: {
+    headers: { "Content-Security-Policy": CONTENT_SECURITY_POLICY },
   },
   test: {
     environment: "jsdom",
