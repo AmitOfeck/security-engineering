@@ -64,8 +64,18 @@ describe('module boundaries', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('AC-5 (spec 6): emails are normalised only in common/email.ts (D-139)', () => {
+    // Lowercasing an email anywhere else would skip NFKC and let a
+    // look-alike through. No other source file needs toLowerCase().
+    const offenders = files
+      .filter((file) => !file.endsWith('.spec.ts') && file !== 'common/email.ts')
+      .filter((file) => /\.toLowerCase\(/.test(readFileSync(join(SRC, file), 'utf8')));
+    expect(offenders).toEqual([]);
+  });
+
   it('finds the source files and their imports (guards the checks above)', () => {
     expect(files).toContain('auth/auth.module.ts');
+    expect(files).toContain('common/email.ts');
     expect(valueImports('users/users.module.ts')).toContain('./user.entity.js');
     expect(valueImports('database/database.module.ts')).toContain(
       '../sessions/refresh-token.entity.js',

@@ -430,6 +430,28 @@ describe('Users: creating (spec 4)', () => {
     expect(await s.db.getRepository(User).count()).toBe(before);
   });
 
+  it('AC-2 (spec 6): a fullwidth look-alike of an existing email → 409, nothing added (D-139)', async () => {
+    const before = await s.db.getRepository(User).count();
+    const res = await create({
+      email: '\uff41nalyst@penguwave.io',
+      password: password('look-alike'),
+      role: 'viewer',
+    }).expect(409);
+    expect(res.body).toEqual({ error: 'Email already exists' });
+    expect(await s.db.getRepository(User).count()).toBe(before);
+  });
+
+  it('AC-3 (spec 6): login with the fullwidth spelling signs in the same user (D-139)', async () => {
+    const token = await s.token({
+      email: '\uff41nalyst@penguwave.io',
+      password: USERS.analyst.password,
+    });
+    expect((await me(s.app, token).expect(200)).body).toMatchObject({
+      id: USERS.analyst.id,
+      email: USERS.analyst.email,
+    });
+  });
+
   it('AC-12: two parallel creates of one email → one 201 and one 409, never a 500', async () => {
     for (let round = 0; round < 10; round++) {
       const email = `race-${round}@test.penguwave.io`;

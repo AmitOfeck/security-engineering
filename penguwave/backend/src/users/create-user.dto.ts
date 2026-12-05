@@ -7,7 +7,7 @@ import { ROLES, type Role } from '../../../shared/types/index.js';
  * the global pipe, so nothing can be smuggled in (mass assignment).
  */
 export class CreateUserDto {
-  /** Lowercased by the service before it is stored (D-4). */
+  /** Normalised by the service before it is stored (D-4, D-139). */
   @IsEmail()
   @MaxLength(254)
   email: string;
