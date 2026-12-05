@@ -33,6 +33,13 @@ The architectural choices that shape the system most. Start here; each links to 
 | [D-106](#d-106-one-refresh-at-a-time-started-outside-react) | One refresh at a time, in a tab and across tabs, started outside React, so a reused refresh token never revokes a healthy session |
 | [D-114](#d-114-logout-is-not-rate-limited) | Logout is never rate limited, so it always ends the session on the server; a refused logout would leave the session alive while the user believes it ended |
 | [D-115](#d-115-after-a-logout-the-next-login-starts-at-events) | After a logout the next login starts at `/events`, so the next person never lands on the page the previous user had open; after an expiry the same user returns to their page |
+| [D-139](#d-139-emails-are-compared-in-nfkc-form-through-one-function) | Emails are NFKC-normalised and lowercased in one function used for create, login and the rate-limit key, so a fullwidth look-alike becomes the same account; look-alikes from other scripts remain a known limitation |
+| [D-140](#d-140-password-length-counts-unicode-code-points) | Password length counts Unicode code points, as NIST counts characters; documented in the API spec |
+| [D-141](#d-141-an-out-of-range-page-in-the-url-is-replaced-with-the-last-page) | A page number past the end in the URL is replaced with the last page, so no one sees "Page 2 of 1" |
+| [D-142](#d-142-one-command-to-run-locally-a-root-npm-script-with-concurrently) | `npm run setup` and `npm run dev` from `penguwave/` start both apps on any OS; secrets in `.env` stay a deliberate manual step |
+| [D-143](#d-143-dependency-updates-inside-the-current-ranges-an-install-script-allowlist-and-a-blocking-frontend-audit) | Frontend dependencies updated inside their ranges, install scripts allowlisted as in the backend, and the production audit now blocks frontend CI |
+| [D-144](#d-144-nodejs-26-declared-and-enforced-in-both-apps) | Node.js 26 declared and enforced with `engine-strict` in both apps, so the wrong version fails at install with a clear message |
+| [D-145](#d-145-the-frontend-csp-is-documented-and-enforced-by-vite-preview) | A strict CSP with no inline code, enforced by `vite preview` so the build is tested against the policy the README gives for production |
 
 ## D-1: Backend stack — NestJS, TypeScript, TypeORM, SQLite
 - **Decision:** NestJS (TypeScript) with TypeORM over SQLite. Tests with Jest and supertest. *(Amended by D-36: NestJS 12, Vitest instead of Jest.)*
@@ -72,6 +79,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** The contract and the existing UI both use email. Lowercasing prevents duplicate accounts that differ only in letter case. The assignment's "username" is satisfied by email acting as the username.
 - **Alternatives:** A separate username field, which would require changing the contract and UI for no security benefit.
 - **Trade-off:** None significant.
+- **Amended by D-139:** emails are NFKC-normalised before lowercasing.
 
 ## D-5: Event visibility — non-admins see only their own events
 - **Decision:** Admins read all events. Other roles read only events whose `userId` matches their own id. Reading another user's event by id returns 404, not 403.
@@ -214,6 +222,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** Spec 1 already reads configuration from the environment; the project must be runnable after every spec.
 - **Alternatives:** Write the whole file in spec 6, as the roadmap first said.
 - **Trade-off:** None significant.
+- **Completed by D-146:** a test keeps `.env.example` equal to the variables the config reads.
 
 ## D-24: Node.js 22 LTS
 - **Decision:** The project requires Node.js 22 LTS, declared in `package.json` `engines`. This deviates from the starter README's "Node.js 18+" (R-C2).
@@ -442,6 +451,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** Spec 5a added frontend tests, so the condition D-51 set for adding the frontend is met. The audit already finds high-severity issues in `react-router-dom`, a known finding scheduled for spec 6; a blocking audit now would keep every frontend PR red for a reason no PR before spec 6 is meant to fix, and people learn to ignore a check that is always red. A separate workflow keeps the backend and frontend path filters simple.
 - **Alternatives:** Fix K13 now (pulls spec 6 work forward into frontend code another spec is changing); a blocking audit now (permanently red until spec 6); one workflow with two jobs (path filters per job need extra tooling).
 - **Trade-off:** Until spec 6, a new vulnerable frontend dependency would not fail the run; it shows only in the audit output and in Dependabot PRs. Spec 6 must remove `continue-on-error` from the production audit step.
+- **Closed by D-143:** spec 6 fixes K13 and makes the production audit block frontend CI.
 
 ## D-59: At least one commit per task group; security fixes stay separate
 - **Decision:** From spec 2 on, `tasks.md` still lists small tasks with a Verify step each, but commits follow the task groups (the headings in `tasks.md`): at least one commit per group, more when a group would make one commit too large to review. A fix for a specific security issue (for example a K finding) is still its own commit. Build, lint and tests still pass before every commit. Earlier commits are not rewritten.
@@ -1012,3 +1022,84 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** The user asked for it. The top center is where the eye is after clicking a button in the page header or a table row, and it matches the bar the message comes from.
 - **Alternatives:** Bottom right (the earlier place, common in dashboards but easy to miss on a wide screen); top right (near the account menu, far from most actions).
 - **Trade-off:** For a few seconds a toast covers the top of the page content, and on phones the navbar.
+
+## D-139: Emails are compared in NFKC form, through one function
+- **Decision:** One function, `normalizeEmail()` in `backend/src/common/`, NFKC-normalises an email and then lowercases it. Every place that stores or compares an email uses it: creating a user, the login lookup and the login rate-limit key. A check fails the build if an email is lowercased anywhere else. Existing rows are not migrated, because every seed email is ASCII and NFKC leaves ASCII unchanged. Amends D-4. Fixes QA finding N-1 of spec 4.
+- **Why:** QA created `ａnalyst@penguwave.io`, with a fullwidth `a`, next to `analyst@penguwave.io`. The two look the same to an admin reading the users table or the log, but they are separate accounts with separate rate-limit counters. NFKC folds compatibility forms such as fullwidth letters and ligatures into their plain form, so both spellings become the same account and the duplicate gets 409 (D-100).
+- **Alternatives:** Document it as a limitation (only an admin can create users, so the risk was confusion rather than an attack); ASCII-only emails (closes every look-alike, but rejects valid international addresses).
+- **Trade-off:** NFKC does not fold look-alikes from other scripts, such as a Cyrillic `а`. That needs a confusables check (Unicode TR 39), which is listed as a known limitation. A database created before this change that holds a non-NFKC email would need that row fixed by hand.
+
+## D-140: Password length counts Unicode code points
+- **Decision:** No code change. `api-spec.md` states that the 15-128 character rule (D-60) counts Unicode code points, not UTF-16 units or bytes, so 100 emoji count as 100 characters. Closes QA finding N-2 of spec 4.
+- **Why:** NIST SP 800-63B-4 counts characters and asks that all printing characters, including emoji, be accepted. The behaviour was already correct and tested; only the documentation was missing.
+- **Alternatives:** Count bytes (a non-Latin password would reach the limit sooner, for no security gain); count UTF-16 units (what JavaScript's `length` gives, an implementation detail).
+- **Trade-off:** At most 128 code points can be up to 512 bytes of UTF-8, well within the 10 kB body limit (D-27) and argon2id's input.
+
+## D-141: An out-of-range page in the URL is replaced with the last page
+- **Decision:** On the events page, once the response gives the total, a `page` past the last page replaces the URL with the last page (`replace`, so Back does not return to the empty page). `frontend.md` gets the rule: a valid URL value that is out of range is corrected, just as an invalid one falls back to the default (D-54). A test covers it.
+- **Why:** A user with 12 events who opened `/events?page=2` saw an empty list, "Page 2 of 1" and an enabled Previous button. Nothing leaked, because the server scopes every query (D-84), but a reviewer can reach this in two clicks.
+- **Alternatives:** Document it as a known limitation (smaller spec, visible bug); clamp only the label in `Pagination` (the table would still be empty).
+- **Trade-off:** One extra request when the URL is out of range: the first page request returns no items, then the last page is fetched.
+
+## D-142: One command to run locally: a root npm script with `concurrently`
+- **Decision:** `penguwave/package.json` has two scripts. `npm run setup` runs `npm ci` in `backend/` and `frontend/`. `npm run dev` starts the backend and the Vite dev server together through `concurrently`, with prefixed output, and Ctrl-C stops both. `concurrently` is a dev dependency pinned to a version published at least 7 days before it is installed (D-51). Creating `backend/.env` stays a manual, documented step, because it holds the reader's own secrets.
+- **Why:** A-7.1 and `tech-stack.md` ask for one command to start both apps. npm is already required, and `concurrently` works the same on macOS, Linux and Windows and handles stopping both processes.
+- **Alternatives:** A small Node script of our own (no dependency, more code to keep); a shell script (no Windows, fiddly cleanup); Docker Compose (needs Docker and native builds in an image, against D-1).
+- **Trade-off:** One more dev dependency and a third `package.json`. A setup script that wrote `.env` with generated secrets was rejected: it would hide where secrets come from, which is what the README should teach.
+
+## D-143: Dependency updates inside the current ranges, an install-script allowlist, and a blocking frontend audit
+- **Decision:** Fixes K13.
+  - The frontend is updated with `npm update --before=<7 days ago>` inside its current ranges. This fixes both high-severity production findings in `react-router` (7.13.0 to 7.18.7), and 17 of the 19 findings in total. `@testing-library/user-event`'s range is lowered from `^14.6.14` to `^14.6.13`, because 14.6.14 was only 3 days old. The backend has nothing newer inside its ranges, and its production audit is clean.
+  - The frontend gets an `allowScripts` list like the backend's (D-43): `esbuild` allowed by exact version, `fsevents` denied.
+  - In `frontend-ci.yml`, the production audit (`npm audit --omit=dev --audit-level=high`) loses `continue-on-error`, so it blocks as in the backend (D-51). The full report stays informational.
+  - Only versions released at least 7 days earlier are used.
+- **Why:** D-58 made the frontend audit report-only until this fix. With the findings gone, a blocking audit catches the next vulnerable production dependency on the PR that adds it. Install scripts run arbitrary code at install time, and the frontend was the one place still running them unchecked (spec 5b report).
+- **Alternatives:** Updates only, without `allowScripts` (leaves the gap); major upgrades too, such as TypeScript 7 (more risk and churn in the delivery spec, and no security finding needs them).
+- **Trade-off:** Majors stay for Dependabot to propose later. Upgrading `esbuild` (through Vite) now needs an explicit approval step. The 7-day rule leaves two dev-only findings until their fixes are old enough: `cross-spawn` 7.0.6 (critical, Windows only, used by ESLint with fixed arguments; fixed in 7.1.1, released 2026-11-28 late in the day) and `minimatch` (low). They show in the informational full audit, and Dependabot will propose them.
+
+## D-144: Node.js 26 declared and enforced in both apps
+- **Decision:** Fixes K34.
+  - The frontend declares `engines.node` `>=26` and has `.nvmrc` (26), like the backend (D-35).
+  - Both apps get an `.npmrc` with `engine-strict=true`, so `npm ci` on an older Node.js stops at once with a message naming the required version.
+  - `frontend-ci.yml` reads `node-version-file: penguwave/frontend/.nvmrc` instead of a hard-coded `'26'`.
+  - `frontend/README.md` no longer says "Node.js 18+".
+  - The README states the requirement first.
+- **Why:** On Node.js 22.11, Vitest and the NestJS 12 backend fail with `ERR_REQUIRE_ESM`, an error that does not point to the cause. Without `engine-strict`, npm only warns about `engines`. One source for the version (`.nvmrc`) keeps CI and local runs the same.
+- **Alternatives:** `engines` only (a warning that is easy to miss); a preinstall version check script (our own code doing what npm already does).
+- **Trade-off:** A reviewer on an older Node.js cannot install at all until they switch (for example with `nvm use`), but they get a clear message instead of a confusing failure.
+
+## D-145: The frontend CSP is documented and enforced by `vite preview`
+- **Decision:** Fixes K33. The policy is `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`, unless checking the build shows that a directive must change. Any change is recorded here. It is set in `preview.headers` in `vite.config.ts`, so `npm run preview` serves the production build under it. The README's deployment section gives the same header for the reverse proxy that would serve the static files in production. The dev server is not covered, because Vite's hot reload injects inline code.
+- **Why:** The threat model promises to "block injected scripts with a browser policy". Rendering event text as plain text (D-18) is the first defense; a CSP limits the damage if a future change reintroduces an HTML sink. Setting the policy where the build is served makes the README's claim checkable rather than aspirational. A `<meta>` tag cannot carry `frame-ancestors`.
+- **Alternatives:** README only (the policy would never be tested against the build); a `<meta http-equiv>` tag in `index.html` (no `frame-ancestors`, and it breaks the dev server).
+- **Trade-off:** The development server runs without a CSP. A future dependency that needs inline styles would fail under `preview` and need a reviewed change to the policy.
+
+## D-146: `.env.example` is kept complete by a test
+- **Decision:** A backend unit test reads `backend/.env.example`, takes every variable name, including commented ones such as `# TRUST_PROXY=`, and checks that the set equals `KNOWN_VARIABLES` in `environment.ts`. Spec 1 already checked one direction (every known variable is in the file); this adds the other (no stale or misspelled variable in the file). Completes D-23.
+- **Why:** D-23 asked spec 6 to check the file. With both directions a test keeps it true for every later change: a variable cannot be added to the code without telling the person who deploys it, and the file cannot name a variable the code ignores.
+- **Alternatives:** Keep the one-direction test (a renamed variable would leave its old name in the file); generating the file from the code (more machinery than one file needs).
+- **Trade-off:** Comments in `.env.example` must keep the `NAME=` form for commented variables.
+
+## D-147: The README states only what the code does, and cites where
+- **Decision:**
+  - `penguwave/README.md` is written for an engineer who is not a security specialist (A-0.3). It is ordered: what it is, prerequisites, quick start, how to check it works (including at least one security check), how authentication works, how authorization is enforced, how we would deploy securely, known limitations, and where to read more.
+  - It links to `docs/threat-model.md` and to decision entries instead of repeating them.
+  - Each security claim names the file or test that proves it, and the spec's report has a table: claim, then code or test, then checked.
+  - The quick start is run on a clean clone before the spec is done.
+  - It shows how to generate secrets (`openssl rand -base64 32`) but never shows a real one.
+  - The root `README.md` points to `penguwave/`.
+- **Why:** Reviewers grade reasoning (A-0.6). A README that promises more than the code does is worse than a short one, because an operator would trust it in production.
+- **Alternatives:** A long README that repeats the decision log (two copies drift apart); a short README with links only (does not answer A-7.2 to A-7.4 on its own).
+- **Trade-off:** Cited paths must be kept current when code moves; the claims table in the report is the place to check them.
+
+## D-148: The two QA fixes stay in spec 6, as their own commits
+- **Decision:** The NFKC email fix (D-139) and the out-of-range page fix (D-141) are built in spec 6, each as a separate `fix:` or `security:` commit in its own task group, not in a new spec.
+- **Why:** Spec 6 is the last spec, both fixes are small, and the user chose to run the whole spec at once. Separate commits keep the history readable: a reviewer can tell delivery work from behaviour changes.
+- **Alternatives:** A small spec "5c — QA fixes" before spec 6 (cleaner story, one more round of shaping for two small changes).
+- **Trade-off:** Spec 6 is no longer documentation and delivery only; its report lists the two fixes separately.
+
+## D-149: Documentation is written so a junior engineer can follow it
+- **Decision:** Every document a person reads (README, reviewer docs, specs) is written for a junior engineer: short sentences, numbered one-action steps, exact commands before explanations, and each security term defined in one sentence when it first appears. Added to `documentation.md`.
+- **Why:** The user asked for documentation that is simple and clear. The assignment's reader is an engineer who is not a security specialist (A-0.3); text a junior can follow is text that reader can follow.
+- **Alternatives:** Write for a security reviewer (shorter, but loses the stated audience).
+- **Trade-off:** Documents get a little longer where a term needs its one-line definition.
