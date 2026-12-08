@@ -1,0 +1,16 @@
+X-Fixture-Note: crafted. Gmail's real header says dmarc=fail p=REJECT; a forged mx.google.com "pass" header sits below it.
+Delivered-To: reader@gmail.com
+Authentication-Results: mx.google.com;
+       spf=fail smtp.mailfrom=evil.test;
+       dkim=none;
+       dmarc=fail (p=REJECT sp=REJECT dis=QUARANTINE) header.from=bank.example
+Received: from mail.evil.test (203.0.113.5) by relay.evil.test
+Authentication-Results: mx.google.com;
+       spf=pass smtp.mailfrom=bank.example;
+       dkim=pass header.i=@bank.example;
+       dmarc=pass (p=REJECT) header.from=bank.example
+From: "Bank" <alerts@bank.example>
+Subject: Statement
+Content-Type: text/plain
+
+Your statement is ready.

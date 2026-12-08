@@ -1,7 +1,9 @@
 // Parses the message once; every signal reads from this context.
-import { hostInfo, type HostInfo } from './domain';
+import { FREEMAIL } from './data/freemail';
+import { hostInfo, registrableDomain, type HostInfo } from './domain';
+import { readGmailAuth, type GmailAuth } from './parse/authResults';
 import { parseAddress, type Address } from './parse/address';
-import { parseHeaders, type Header } from './parse/headers';
+import { parseHeaders, topmost, type Header } from './parse/headers';
 import { parseHtml, type ParsedHtml } from './parse/html';
 import type { Finding, Info, MessageInput } from './types';
 
@@ -16,6 +18,10 @@ export type Context = {
   html: ParsedHtml | null;
   /** Subject plus the text a reader can see (hidden text removed), or the plain body when there is no HTML. */
   visibleText: string;
+  /** Gmail's own authentication result, or null when it cannot be trusted or is missing (D-20). */
+  gmailAuth: GmailAuth | null;
+  /** The user's organization domain from the topmost Delivered-To; null for free mail or when missing (D-21). */
+  ownDomain: string | null;
 };
 
 export type SignalOutput = { findings: Finding[]; info: Info[] };
@@ -33,5 +39,14 @@ export function buildContext(input: MessageInput): Context {
     fromHost: from ? hostInfo(from.domain) : null,
     html,
     visibleText: `${input.subject}\n${body}`,
+    gmailAuth: readGmailAuth(headers),
+    ownDomain: ownDomain(headers),
   };
+}
+
+function ownDomain(headers: Header[]): string | null {
+  const deliveredTo = topmost(headers, 'Delivered-To');
+  const address = deliveredTo ? parseAddress(deliveredTo.value) : null;
+  const domain = address ? registrableDomain(address.domain) : null;
+  return domain && !FREEMAIL.has(domain) ? domain : null;
 }
