@@ -14,6 +14,25 @@ export function urlLikeText(text: string): HostInfo | null {
   return host && !host.isIp && host.knownSuffix && host.domain ? host : null;
 }
 
+/**
+ * Gmail rewrites links in message bodies to Google's redirector,
+ * `https://www.google.com/url?q=<real target>&...`, and getBody() returns that form (D-32).
+ * The real target is read from the query string as text; nothing is fetched.
+ */
+export function unwrapGoogleRedirect(href: string): string {
+  let current = href;
+  for (let i = 0; i < 3; i += 1) {
+    const match = /^https?:\/\/(?:www\.)?google\.[a-z.]+\/url\?(?:[^#]*&)?(?:q|url)=([^&#]+)/i.exec(current);
+    if (!match) break;
+    try {
+      current = decodeURIComponent((match[1] as string).replace(/\+/g, ' '));
+    } catch {
+      break;
+    }
+  }
+  return current;
+}
+
 export function linksSignal(ctx: Context): SignalOutput {
   const findings: Finding[] = [];
   const seen = new Set<string>();
@@ -25,11 +44,12 @@ export function linksSignal(ctx: Context): SignalOutput {
   };
 
   for (const link of ctx.html?.links ?? []) {
-    if (!/^https?:\/\//i.test(link.href)) continue;
-    const target = hostInfo(link.href);
+    const href = unwrapGoogleRedirect(link.href);
+    if (!/^https?:\/\//i.test(href)) continue;
+    const target = hostInfo(href);
     if (!target) continue;
 
-    if (target.isIp) add('links.ipHost', 25, target.host, [{ kind: 'url', value: link.href }]);
+    if (target.isIp) add('links.ipHost', 25, target.host, [{ kind: 'url', value: href }]);
     if (target.isPunycode) add('links.punycodeHost', 15, target.host, [{ kind: 'domain', value: target.host }]);
 
     const shown = urlLikeText(link.text);

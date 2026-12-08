@@ -431,3 +431,16 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
   - D-1 marks Reply-To as noisy.
 - **Alternatives:** A small score (5) for any unrelated domain: more noise for little gain.
 - **Trade-off:** A Reply-To to an attacker's own plain company domain scores 0 here. Domain age (spec 2) may catch it.
+
+## D-32: Unwrap Gmail's Google redirect links before checking them
+- **Decision:**
+  - The link check first unwraps Google's redirect wrapper, `https://www.google.com/url?q=<target>`, reading the real target from the query string as text. It unwraps at most three nested layers.
+  - The wrapped link is never fetched.
+  - Other wrappers (security gateways) stay on the D-23 exclusion list and are not unwrapped.
+- **Why:**
+  - Found in the first Gmail test (2026-12-08): `getBody()` returned the crafted mail's `http://203.0.113.5/login` link as `https://www.google.com/url?q=http://203.0.113.5/login&source=gmail&...`.
+  - Without unwrapping, every link looks like it goes to `google.com`: the IP and punycode checks never fire, and the mismatch check names the wrong domain.
+- **Alternatives:**
+  - Treat `google.com/url` as a tracker and skip it: hides every link.
+  - Unwrap every known redirector: more code, for wrappers we have not seen in Gmail.
+- **Trade-off:** We depend on the wrapper's current URL format. If Google changes it, links fall back to looking like `google.com` links, which the tests would not catch. The manual Gmail check would.

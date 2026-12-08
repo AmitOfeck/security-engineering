@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { analyze } from '../src/core/analyze';
 import { buildContext } from '../src/core/context';
-import { linksSignal } from '../src/core/signals/links';
+import { linksSignal, unwrapGoogleRedirect } from '../src/core/signals/links';
 import { loadEml } from './eml';
 import { input, rules } from './input';
 
@@ -26,5 +26,14 @@ describe('links', () => {
     const links = result.findings.filter((f) => f.category === 'links').map((f) => f.points);
     expect(links.length).toBeGreaterThanOrEqual(3);
     expect(result.score).toBe(30);
+  });
+
+  it('unwraps Gmail\u2019s google.com/url redirector before checking (D-32)', () => {
+    const wrapped = 'https://www.google.com/url?q=http://203.0.113.5/login&source=gmail&ust=1&sa=E';
+    expect(unwrapGoogleRedirect(wrapped)).toBe('http://203.0.113.5/login');
+    expect(unwrapGoogleRedirect('https://www.google.com/url?sa=t&url=https%3A%2F%2Fxn--pypal-4ve.com%2F')).toBe('https://xn--pypal-4ve.com/');
+    expect(unwrapGoogleRedirect('https://www.google.com/search?q=paypal')).toBe('https://www.google.com/search?q=paypal');
+    const out = linksSignal(buildContext(input({ html: `<a href="${wrapped}">https://www.paypal.com/signin</a>` })));
+    expect(out.findings.map((f) => f.rule)).toEqual(['links.ipHost', 'links.textMismatch']);
   });
 });
