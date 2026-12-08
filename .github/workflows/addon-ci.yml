@@ -1,0 +1,45 @@
+# Add-on CI (D-17): lint, type-check, tests, build, dependency audit. No deploy step.
+name: Add-on CI
+
+on:
+  pull_request:
+    paths:
+      - 'email-scorer-addon/**'
+      - '.github/workflows/addon-ci.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'email-scorer-addon/**'
+      - '.github/workflows/addon-ci.yml'
+
+# Least privilege: the token can only read the repository.
+permissions:
+  contents: read
+
+concurrency:
+  group: addon-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  addon:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: email-scorer-addon
+    steps:
+      # Actions are pinned to full commit SHAs, the same as the repository's other workflows.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: email-scorer-addon/.nvmrc
+          cache: npm
+          cache-dependency-path: email-scorer-addon/package-lock.json
+
+      - run: npm ci
+      - run: npm run check
+      # Fails on high or critical findings in any dependency (the bundle ships the runtime ones).
+      - run: npm audit --audit-level=high

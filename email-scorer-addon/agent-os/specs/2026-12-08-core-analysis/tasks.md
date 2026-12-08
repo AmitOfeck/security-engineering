@@ -3,10 +3,10 @@
 The add-on stays deployable after every group. `npm run check` means lint, `tsc --noEmit`, tests and build.
 
 ## Group 1: Project setup (deployable: homepage and a placeholder card)
-- [ ] T1: `package.json` with pinned versions, `.nvmrc`, `tsconfig.json`, `eslint.config.js`, `vitest.config.ts`, and `.gitignore` entries for `dist/` and `.clasp.json`.
-- [ ] T2: `build.mjs` (esbuild IIFE `App`, ES2019, global stubs, copies the manifest into `dist/`), plus `appsscript.json` with the two scopes and the contextual and homepage triggers. A test checks the scopes (AC-41).
-- [ ] T3: `src/main.ts` with `onHomepage` and a placeholder `onGmailMessage`, both behind the top-level error handling (AC-39 shape).
-- [ ] T4: GitHub Actions workflow `addon-ci.yml`: path-filtered, read-only token, pinned actions, check plus audit, no deploy.
+- [x] T1: `package.json` with pinned versions, `.nvmrc`, `tsconfig.json`, `eslint.config.js`, `vitest.config.ts`, and `.gitignore` entries for `dist/` and `.clasp.json`.
+- [x] T2: `build.mjs` (esbuild IIFE `App`, ES2019, global stubs, copies the manifest into `dist/`), plus `appsscript.json` with the two scopes and the contextual and homepage triggers. A test checks the scopes (AC-41).
+- [x] T3: `src/main.ts` with `onHomepage` and a placeholder `onGmailMessage`, both behind the top-level error handling (AC-39 shape).
+- [x] T4: GitHub Actions workflow `addon-ci.yml`: path-filtered, read-only token, pinned actions, check plus audit, no deploy.
 - **Verify:** `npm run check` passes, and `dist/Code.js` contains `function onGmailMessage`.
 
 ## Group 2: Parsing and domain helpers

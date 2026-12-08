@@ -209,7 +209,7 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
   - Source is TypeScript 6.0 (ES modules) with `@types/google-apps-script`.
   - esbuild 0.28 bundles it into one IIFE file (`dist/Code.js`) with the global name `App`, lowered to ES2019.
   - Hand-written global stubs (`function onGmailMessage(e) { return App.onGmailMessage(e); }`) expose the trigger functions.
-  - `clasp` 3.4 pushes `dist/`.
+  - `clasp` 3.4 pushes `dist/`. It runs through `npx` at a pinned version and is not a project dependency, because its own dependencies carry `npm audit` findings (zod, minimatch) and it never ships in the bundle.
   - Checks: Vitest 5 for tests, ESLint 10 with `typescript-eslint`, and `tsc --noEmit`.
   - Node 22 (`.nvmrc`).
   - A GitHub Actions workflow runs lint, type-check, tests, build and `npm audit`. It has no deploy step.

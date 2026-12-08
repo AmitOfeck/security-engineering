@@ -21,6 +21,16 @@ updates:
       frontend-dependencies:
         patterns: ['*']
 
+  - package-ecosystem: npm
+    directory: /email-scorer-addon
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      addon-dependencies:
+        patterns: ['*']
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
