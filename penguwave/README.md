@@ -18,21 +18,17 @@ More detail: the [threat model](docs/threat-model.md) (half a page), the [archit
 
 You need **Node.js 26** (`node -v`; with nvm: `nvm install 26`) and free ports **3001** and **5173**. No database server or Docker: the data is one SQLite file.
 
-1. Install:
+1. Install and create the settings file:
    ```bash
    cd penguwave
    npm run setup
-   cp backend/.env.example backend/.env
    ```
-2. Edit `backend/.env`:
-   - `JWT_SECRET`: paste the output of `openssl rand -base64 32`.
-   - `SEED_ADMIN_PASSWORD`, `SEED_ANALYST_PASSWORD`, `SEED_VIEWER_PASSWORD`, `SEED_DISABLED_PASSWORD`: any passwords, 15 to 128 characters.
-   - `TRUST_PROXY=loopback`: remove the `#` in front of it.
-3. Start:
+   This creates `backend/.env` with a random signing key and random passwords for the demo users, and **prints the passwords at the end**. Lost them? They are the `SEED_*_PASSWORD` lines in `backend/.env`.
+2. Start:
    ```bash
    npm run dev
    ```
-4. Open http://localhost:5173 and sign in with a demo user:
+3. Open http://localhost:5173 and sign in with a demo user:
 
 | Email | Role | Sees |
 |---|---|---|
@@ -41,10 +37,12 @@ You need **Node.js 26** (`node -v`; with nvm: `nvm install 26`) and free ports *
 | `viewer@penguwave.io` | viewer | Only their own 12 events |
 | `disabled@penguwave.io` | disabled | Cannot sign in |
 
-To start fresh, stop the app and delete `backend/data/penguwave.sqlite`. Never commit `backend/.env`.
+No password is fixed in the code: every machine gets its own ([D-152](agent-os/product/decisions.md#d-152-npm-run-setup-creates-the-env-file-with-random-secrets)).
+
+To start fresh, stop the app, delete both `backend/data/penguwave.sqlite` and `backend/.env`, and run `npm run setup` again. Deleting only `.env` gives new passwords that the existing users do not have. Never commit `backend/.env`.
 
 ### Check the security yourself
-Sign in as the viewer: there is no Users link. Hiding a link is not security, so ask the API directly (put the viewer's password from `.env`):
+Sign in as the viewer: there is no Users link. Hiding a link is not security, so ask the API directly (use the viewer's password printed by setup):
 ```bash
 TOKEN=$(curl -s -X POST http://localhost:5173/api/auth/login -H 'Content-Type: application/json' -d '{"email":"viewer@penguwave.io","password":"YOUR_VIEWER_PASSWORD"}' | sed -E 's/.*"token":"([^"]+)".*/\1/')
 curl -i http://localhost:5173/api/users -H "Authorization: Bearer $TOKEN"

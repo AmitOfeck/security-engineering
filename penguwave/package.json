@@ -3,7 +3,7 @@
   "private": true,
   "description": "Runs the PenguWave backend and frontend together for local development (D-142).",
   "scripts": {
-    "setup": "npm ci && npm ci --prefix backend && npm ci --prefix frontend",
+    "setup": "npm ci && npm ci --prefix backend && npm ci --prefix frontend && node scripts/create-env.mjs",
     "dev": "concurrently --kill-others --names api,web --prefix-colors blue,magenta \"npm run start:dev --prefix backend\" \"npm run dev --prefix frontend\""
   },
   "engines": {
