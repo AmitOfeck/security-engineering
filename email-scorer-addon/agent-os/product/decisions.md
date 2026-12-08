@@ -297,8 +297,9 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
     4. replace `rn`→`m` and `vv`→`w`.
   - **A domain is a lookalike of a brand when it is not one of that brand's official domains, and one of these holds:**
     - the normalized label equals a brand label;
-    - the normalized label is within Damerau-Levenshtein distance 1 of a brand label, for brand labels of 5 or more characters;
+    - the normalized label is within Damerau-Levenshtein distance 1 of a brand label, for brand labels of 5 or more characters, and starts with the same letter (so the real providers `mail.com` and `email.com` are not read as `gmail`);
     - one hyphen-separated token of the label equals a brand label (`paypal-secure`).
+  - The brand labels are a short distinctive list per brand (`paypal`, `outlook`), not every official domain, so short official names such as `me.com` or `live.com` do not turn every `me` or `live` domain into a lookalike.
   - The same function compares a Reply-To domain with the From domain.
 - **Why:**
   - This is the idea behind Unicode UTS #39's "skeleton" and Chromium's IDN policy, reduced to something a reader can follow in one paragraph.

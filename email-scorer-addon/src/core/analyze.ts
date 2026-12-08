@@ -1,12 +1,16 @@
 // MessageInput -> Result: parse once, run every signal, score.
 import { buildContext, type Signal } from './context';
 import { authSignal } from './signals/auth';
+import { impersonationSignal } from './signals/impersonation';
+import { replyToSignal } from './signals/replyTo';
 import { score } from './scoring';
 import type { Finding, Info, MessageInput, Result } from './types';
 
 /** Spec 1's local signals. Specs 2 and 4 add theirs here. */
 export const SIGNALS: Signal[] = [
   authSignal,
+  impersonationSignal,
+  replyToSignal,
 ];
 
 export function analyze(input: MessageInput, signals: Signal[] = SIGNALS): Result {
