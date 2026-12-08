@@ -36,4 +36,12 @@ describe('links', () => {
     const out = linksSignal(buildContext(input({ html: `<a href="${wrapped}">https://www.paypal.com/signin</a>` })));
     expect(out.findings.map((f) => f.rule)).toEqual(['links.ipHost', 'links.textMismatch']);
   });
+
+  it('does not unwrap look-alike redirector hosts (D-32)', () => {
+    for (const host of ['google.evil.com', 'www.google.com.evil.ru', 'google.co.evil.test']) {
+      const href = `https://${host}/url?q=https%3A%2F%2Fpaypal.com`;
+      expect(unwrapGoogleRedirect(href)).toBe(href);
+      expect(rules(linksSignal, input({ html: `<a href="${href}">paypal.com</a>` }))).toEqual(['links.textMismatch']);
+    }
+  });
 });

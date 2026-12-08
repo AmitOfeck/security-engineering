@@ -436,6 +436,7 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
 - **Decision:**
   - The link check first unwraps Google's redirect wrapper, `https://www.google.com/url?q=<target>`, reading the real target from the query string as text. It unwraps at most three nested layers.
   - The wrapped link is never fetched.
+  - Only the exact hosts `google.com` and `www.google.com` are unwrapped. A link to any other host, such as `google.evil.com/url?q=...`, is checked as it is (found in code review: a looser pattern let an attacker choose the target that gets checked).
   - Other wrappers (security gateways) stay on the D-23 exclusion list and are not unwrapped.
 - **Why:**
   - Found in the first Gmail test (2026-12-08): `getBody()` returned the crafted mail's `http://203.0.113.5/login` link as `https://www.google.com/url?q=http://203.0.113.5/login&source=gmail&...`.

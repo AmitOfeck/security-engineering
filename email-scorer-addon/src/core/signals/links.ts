@@ -17,12 +17,14 @@ export function urlLikeText(text: string): HostInfo | null {
 /**
  * Gmail rewrites links in message bodies to Google's redirector,
  * `https://www.google.com/url?q=<real target>&...`, and getBody() returns that form (D-32).
- * The real target is read from the query string as text; nothing is fetched.
+ * The real target is read from the query string as text; nothing is fetched. Only the exact
+ * hosts google.com and www.google.com are unwrapped: any other host (google.evil.com) is the
+ * real target itself.
  */
 export function unwrapGoogleRedirect(href: string): string {
   let current = href;
   for (let i = 0; i < 3; i += 1) {
-    const match = /^https?:\/\/(?:www\.)?google\.[a-z.]+\/url\?(?:[^#]*&)?(?:q|url)=([^&#]+)/i.exec(current);
+    const match = /^https?:\/\/(?:www\.)?google\.com\/url\?(?:[^#]*&)?(?:q|url)=([^&#]+)/i.exec(current);
     if (!match) break;
     try {
       current = decodeURIComponent((match[1] as string).replace(/\+/g, ' '));
