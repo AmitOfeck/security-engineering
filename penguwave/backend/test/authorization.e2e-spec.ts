@@ -28,8 +28,11 @@ import {
   USERS,
   accessToken,
   expectLogFreeOf,
+  login,
   me,
   nextIp,
+  refresh,
+  refreshCookie,
   securityEvents,
 } from './auth-helpers.js';
 import { CapturingLogger, createTestApp } from './test-app.js';
@@ -129,18 +132,44 @@ describe('Authorization: the caller on the request (spec 3)', () => {
     }
   });
 
-  it('AC-13: a permission added in the database shows on the next request with the same token', async () => {
+  it('AC-13: a permission added in the database shows after refresh; the same token keeps the old ones until it expires (D-150)', async () => {
     const repo = db.getRepository(RolePermission);
-    const token = await accessToken(app, USERS.viewer);
+    const res = await login(app, USERS.viewer).expect(200);
+    const token = res.body.token as string;
+    tokens.push(token);
     await repo.insert({ role: 'viewer', permission: 'events:read:all' });
     try {
-      const { body } = await whoami(token).expect(200);
-      expect((body as AuthenticatedUser).permissions.sort()).toEqual([
+      const before = (await whoami(token).expect(200))
+        .body as AuthenticatedUser;
+      expect(before.permissions).toEqual(['events:read:own']);
+      const fresh = (await refresh(app, refreshCookie(res)).expect(200)).body
+        .token as string;
+      tokens.push(fresh);
+      const after = (await whoami(fresh).expect(200)).body as AuthenticatedUser;
+      expect(after.permissions.sort()).toEqual([
         'events:read:all',
         'events:read:own',
       ]);
     } finally {
       await repo.delete({ role: 'viewer', permission: 'events:read:all' });
+    }
+  });
+
+  it('AC-13b: users:manage removed from a role is refused at once on admin routes, with the same token (D-150)', async () => {
+    const repo = db.getRepository(RolePermission);
+    const token = await accessToken(app, USERS.admin);
+    tokens.push(token);
+    const users = () =>
+      request(app.getHttpServer())
+        .get('/api/users')
+        .set('X-Forwarded-For', nextIp())
+        .set('Authorization', `Bearer ${token}`);
+    await users().expect(200);
+    await repo.delete({ role: 'admin', permission: 'users:manage' });
+    try {
+      expect((await users().expect(403)).body).toEqual(FORBIDDEN);
+    } finally {
+      await repo.insert({ role: 'admin', permission: 'users:manage' });
     }
   });
 });

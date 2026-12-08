@@ -18,7 +18,7 @@ The architectural choices that shape the system most. Start here; each links to 
 | [D-52](#d-52-server-state-in-tanstack-query-authentication-in-react-context) | Server data in TanStack Query, authentication in one Context; the cache is cleared on logout |
 | [D-54](#d-54-event-filters-live-in-the-url-query-string) | Event filters live in the URL, validated when read, so reload, Back and shared links keep the view |
 | [D-63](#d-63-three-rate-limits-on-authentication) | Login limited per IP, per IP and email, and per email, without locking accounts, so guessing is slowed and nobody can lock a user out cheaply |
-| [D-64](#d-64-the-access-token-is-tied-to-its-session) | The access token carries its session id and the guard checks it on every request, so logout, stolen-token detection and revoking a user's sessions end access at once, not up to 15 minutes later |
+| [D-150](#d-150-the-access-token-is-checked-without-the-database-except-on-admin-routes) | The access token is checked without the database; only admin routes (`users:manage`) check user, session and permissions on every request, so ordinary access ends at most 15 minutes after logout or disabling |
 | [D-66](#d-66-the-refresh-token-lives-only-in-a-hardened-cookie) | Refresh token only in an `httpOnly` cookie, not `localStorage`: scripts cannot read it, other sites cannot send it, it goes only to `/api/auth`, and our code never handles it |
 | [D-75](#d-75-one-backend-split-into-modules-not-microservices) | One application split into modules, not microservices: the separation without the operating cost, and a ready line to split along later |
 | [D-76](#d-76-three-rules-for-module-boundaries) | One responsibility per service; modules talk only through exported services, never through each other's tables; no business logic in controllers or guards |
@@ -496,6 +496,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** ASVS 5.0 (7.4.1, L1) and NIST SP 800-63B-4 (§5.1) expect logout to invalidate the session on the server. A purely stateless JWT would stay valid for up to 15 minutes after logout. The extra cost is one indexed lookup next to the user lookup the guard already does.
 - **Alternatives:** Keep the access token stateless and document the 15-minute window as accepted risk; a denylist of token ids (more state for the same result).
 - **Trade-off:** Access tokens are no longer verifiable without the database, which D-3 listed as a benefit for multiple services. Accepted, because the guard needs the database anyway for user status and permissions (D-6).
+- **Amended by D-150:** the session is now checked only on routes that need `users:manage`. Elsewhere the access token is trusted until it expires.
 
 ## D-65: Authentication built on @nestjs/jwt and our own guard
 - **Decision:** Tokens are signed and verified with `@nestjs/jwt` (official, wraps `jsonwebtoken`). One global guard (`APP_GUARD`) with a `@Public()` decorator and a `@CurrentUser()` parameter decorator, written in the project.
@@ -526,6 +527,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** RFC 8725 (§3.8, §3.9, §3.11) and ASVS 5.0 (9.2.2, 9.2.3) require issuer, audience and type checks, so a token minted for another purpose or service with the same key cannot be used as an access token.
 - **Alternatives:** Only `exp` and `iat` (D-3 as written; enough for one service today).
 - **Trade-off:** A few more lines in signing and verification.
+- **Amended by D-150:** the token also carries the caller's email, role and permissions, not only identifiers.
 
 ## D-69: Proxy trust comes from configuration and is never "trust everything"
 - **Decision:** An optional `TRUST_PROXY` variable sets Express's `trust proxy` to `loopback` or a hop count. Not set means no proxy is trusted and `req.ip` is the socket address. `true` is rejected at startup. Spec 5b sets `xfwd: true` on the Vite proxy so the backend sees the browser's address in development.
@@ -625,6 +627,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** A role change or a change to `role_permissions` must take effect on the next request, as disabling a user does (D-3, D-64; ASVS 8.3.2). The extra cost is one indexed lookup next to the two the guard already makes. Ignoring unknown strings means a typo in the table can only take access away, never grant it.
 - **Alternatives:** An in-memory cache with a short lifetime (fewer queries, changes take effect only after expiry); load the mapping once at startup (changes need a restart); permissions in the access token (stale for up to 15 minutes, and D-68 keeps the token to identifiers).
 - **Trade-off:** Three small queries per request. Adding a cache later would break the "next request" guarantee, so the spec says so.
+- **Superseded by D-150:** permissions are read from the database at login and refresh and put in the token. Only routes that need `users:manage` read them on every request.
 
 ## D-83: The request carries a plain user, not the entity
 - **Decision:** `AuthGuard` attaches `{ id, email, role, status, permissions }` to the request, built from the user entity and D-82. `@CurrentUser()` returns this object. The entity, with its `passwordHash`, never reaches controllers.
@@ -702,6 +705,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** ASVS 5.0 7.4.2 (L1) and NIST 800-63B-4 §4.5 require ending sessions on disable and delete. The guard already refuses a disabled user on the next request (D-3, D-64), so revocation is not what stops them today; it stops their old sessions from working again if the account is re-enabled within the 8-hour session limit (D-61). A role change already takes effect on the next request, because permissions are read from the database every time (D-82); revoking would only force a new login.
 - **Alternatives:** Also revoke on a role change (the OWASP Session Management Cheat Sheet renews sessions on any privilege change, mainly against session fixation, which a server-issued access token does not allow; costs the user a login); revoke on disable only through the cascade-free guard check (D-15 as written would not be met after re-enabling).
 - **Trade-off:** A demoted user keeps their session with their new, smaller permissions. An admin cannot end a user's sessions without disabling them (ASVS 7.4.5, L2): a known limitation.
+- **Amended by D-150:** after disabling, admin routes and refresh refuse at once; other routes keep working until the access token expires (at most 15 minutes). A role change applies at once on admin routes and from the next refresh elsewhere.
 
 ## D-94: An "active admin" is an active user whose role grants `users:manage`
 - **Decision:** The last-admin rule of D-15 counts users with `status = 'active'` whose role has a `users:manage` row in `role_permissions`, read at the moment of the change. It does not look at the role name.
@@ -1103,3 +1107,17 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** The user asked for documentation that is simple and clear. The assignment's reader is an engineer who is not a security specialist (A-0.3); text a junior can follow is text that reader can follow.
 - **Alternatives:** Write for a security reviewer (shorter, but loses the stated audience).
 - **Trade-off:** Documents get a little longer where a term needs its one-line definition.
+
+## D-150: The access token is checked without the database, except on admin routes
+- **Decision:**
+  - At login and refresh, the server reads the user and their role's permissions and puts `email`, `role` and `perms` in the access token, next to `sub` and `sid`. The token still lives 15 minutes.
+  - `AuthGuard` only verifies the token (signature, algorithm, type, issuer, audience, expiry, claim types). It builds the caller from the claims and does not touch the database. An unknown role is rejected; unknown permission strings are dropped.
+  - Routes that need a permission in `FRESH_CHECK_PERMISSIONS` (today only `users:manage`) are checked against the database on every request by `PermissionsGuard`, through `AuthService.currentUser`: the user must exist and be active (else 401), the session must be alive (else 401), and the permission is taken from `role_permissions` now (else 403).
+  - Supersedes D-82, amends D-64, D-68 and D-93.
+- **Why:** The user chose to avoid a database read on every request, which is the main reason to use a signed access token (D-3). Changing users and roles is the dangerous action, so those routes keep the instant check: a disabled, demoted or logged-out admin is refused at once. This is the common OAuth pattern (RFC 9700): short-lived self-contained access tokens, state checked at refresh, a fresh check for sensitive actions.
+- **Alternatives:**
+  - Keep D-64 and D-82: every request checks the database (instant revocation everywhere, three lookups per request).
+  - Fully stateless, admin routes included: simplest, but a disabled admin could still manage users for up to 15 minutes.
+  - An in-memory cache invalidated on logout and disable: few database reads and instant revocation, but correct on one instance only, and more code.
+  - A 5-minute access token: a shorter window for the same design. The user chose to keep 15 minutes.
+- **Trade-off:** On ordinary routes (events, `/me`), logout, theft detection, disabling, deleting and role or permission changes take effect only when the access token expires: up to 15 minutes. This is a known gap against ASVS 5.0 7.4.1 (L1), which expects a self-contained token to stop working at logout, accepted for the read-only routes. The refresh token still dies at once, so the session cannot be extended. Tests: `AC-24`, `AC-28`, `AC-38` to `AC-45` in `guard.e2e-spec.ts`; `AC-13`, `AC-13b` in `authorization.e2e-spec.ts`.

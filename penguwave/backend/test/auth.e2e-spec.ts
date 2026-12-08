@@ -163,14 +163,27 @@ describe('Login, refresh and logout (e2e)', () => {
       expect(typeof res.body.error).toBe('string');
     });
 
-    it('AC-11: the access token has a fixed type, identifiers only, and 15 minutes', async () => {
+    it('AC-11: the access token has a fixed type, the caller and their permissions (D-150), and 15 minutes', async () => {
       const { token } = await loggedIn();
       const { header, payload } = decodeJwt(token);
       expect(header).toEqual({ alg: 'HS256', typ: 'at+jwt' });
       expect(Object.keys(payload).sort()).toEqual(
-        ['aud', 'exp', 'iat', 'iss', 'sid', 'sub'].sort(),
+        [
+          'aud',
+          'email',
+          'exp',
+          'iat',
+          'iss',
+          'perms',
+          'role',
+          'sid',
+          'sub',
+        ].sort(),
       );
       expect(payload.sub).toBe(USERS.analyst.id);
+      expect(payload.email).toBe(USERS.analyst.email);
+      expect(payload.role).toBe('analyst');
+      expect(payload.perms).toEqual(['events:read:own']);
       expect(payload.iss).toBe('penguwave');
       expect(payload.aud).toBe('penguwave-api');
       expect((payload.exp as number) - (payload.iat as number)).toBe(900);

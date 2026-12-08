@@ -189,36 +189,49 @@ describe('Events: roles × endpoints (spec 3)', () => {
     }
   });
 
-  it('AC-11: a user disabled or deleted after login → 401 on both routes', async () => {
-    const disabledId = await addAnalyst(s.db, 'events-disabled@penguwave.io');
-    const deletedId = await addAnalyst(s.db, 'events-deleted@penguwave.io');
-    const disabled = await s.token({
-      email: 'events-disabled@penguwave.io',
-      password: TEST_PW,
-    });
-    const deleted = await s.token({
-      email: 'events-deleted@penguwave.io',
-      password: TEST_PW,
-    });
-    await s.get('/api/events', disabled).expect(200);
-    await s.db
-      .getRepository(User)
-      .update({ id: disabledId }, { status: 'disabled' });
-    await s.db.getRepository(User).delete({ id: deletedId });
-    for (const token of [disabled, deleted]) {
-      for (const path of ['/api/events', '/api/events/evt-001']) {
-        expect((await s.get(path, token).expect(401)).body).toEqual({
-          error: 'Authentication required',
-        });
+  it('AC-11: a user disabled or deleted after login keeps reading until the token expires, then cannot log in (D-150)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const disabledId = await addAnalyst(s.db, 'events-disabled@penguwave.io');
+      const deletedId = await addAnalyst(s.db, 'events-deleted@penguwave.io');
+      const disabled = await s.token({
+        email: 'events-disabled@penguwave.io',
+        password: TEST_PW,
+      });
+      const deleted = await s.token({
+        email: 'events-deleted@penguwave.io',
+        password: TEST_PW,
+      });
+      await s.db
+        .getRepository(User)
+        .update({ id: disabledId }, { status: 'disabled' });
+      await s.db.getRepository(User).delete({ id: deletedId });
+      for (const token of [disabled, deleted]) {
+        await s.get('/api/events', token).expect(200);
       }
+      vi.setSystemTime(Date.now() + 16 * 60_000);
+      for (const token of [disabled, deleted]) {
+        for (const path of ['/api/events', '/api/events/evt-001']) {
+          expect((await s.get(path, token).expect(401)).body).toEqual({
+            error: 'Authentication required',
+          });
+        }
+      }
+      await login(s.app, {
+        email: 'events-disabled@penguwave.io',
+        password: TEST_PW,
+      }).expect(401);
+    } finally {
+      vi.useRealTimers();
     }
   });
 
   it('AC-12: without event permissions the viewer gets 403 on both routes, /me still works, and it is logged', async () => {
     const repo = s.db.getRepository(RolePermission);
-    const viewer = await s.token(USERS.viewer);
     await repo.delete({ role: 'viewer' });
     try {
+      // Permissions are put in the token at login (D-150).
+      const viewer = await s.token(USERS.viewer);
       for (const path of ['/api/events', '/api/events/evt-001']) {
         expect((await s.get(path, viewer).expect(403)).body).toEqual(FORBIDDEN);
       }
@@ -235,13 +248,13 @@ describe('Events: roles × endpoints (spec 3)', () => {
     }
   });
 
-  it('AC-13: a role changed in the database applies to the next request with the same token', async () => {
+  it('AC-13: a role changed in the database applies from the next login or refresh (D-150)', async () => {
     const users = s.db.getRepository(User);
-    const analyst = await s.token(USERS.analyst);
-    const admin = await s.token(USERS.admin);
     await users.update({ id: OWNER.analyst }, { role: 'admin' });
     await users.update({ id: OWNER.admin }, { role: 'analyst' });
     try {
+      const analyst = await s.token(USERS.analyst);
+      const admin = await s.token(USERS.admin);
       expect(
         (await s.get('/api/events', analyst).expect(200)).body,
       ).toHaveLength(50);
@@ -255,11 +268,11 @@ describe('Events: roles × endpoints (spec 3)', () => {
     }
   });
 
-  it('AC-13: a permission added to a role applies to the next request', async () => {
+  it('AC-13: a permission added to a role applies from the next login or refresh (D-150)', async () => {
     const repo = s.db.getRepository(RolePermission);
-    const viewer = await s.token(USERS.viewer);
     await repo.insert({ role: 'viewer', permission: 'events:read:all' });
     try {
+      const viewer = await s.token(USERS.viewer);
       expect(
         (await s.get('/api/events', viewer).expect(200)).body,
       ).toHaveLength(50);
@@ -270,10 +283,10 @@ describe('Events: roles × endpoints (spec 3)', () => {
 
   it('AC-14: an unknown permission string grants nothing', async () => {
     const repo = s.db.getRepository(RolePermission);
-    const viewer = await s.token(USERS.viewer);
     await repo.delete({ role: 'viewer' });
     await repo.insert({ role: 'viewer', permission: 'events:read:any' });
     try {
+      const viewer = await s.token(USERS.viewer);
       expect((await s.get('/api/events', viewer).expect(403)).body).toEqual(
         FORBIDDEN,
       );

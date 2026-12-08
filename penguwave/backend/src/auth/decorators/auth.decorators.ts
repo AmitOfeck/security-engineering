@@ -15,16 +15,19 @@ export const IS_PUBLIC = 'isPublic';
 export const Public = () => SetMetadata(IS_PUBLIC, true);
 
 /**
- * The caller, as the authentication guard loaded them from the database on
- * this request (D-83). A plain object, not the entity: no password hash
- * reaches controllers, and the permissions are those of the role right now
- * (D-82), never the token's.
+ * The caller (D-83). A plain object, not the entity: no password hash
+ * reaches controllers. On most routes it comes from the access token, so
+ * it can be up to 15 minutes old (D-150). On routes that need a
+ * fresh-check permission, the permissions guard replaces it with the user
+ * as the database has them now.
  */
 export type AuthenticatedUser = Me;
 
 /** A request that passed the authentication guard. */
 export interface AuthenticatedRequest extends Request {
   user: AuthenticatedUser;
+  /** The session (refresh-token family) the access token belongs to (D-64). */
+  sessionId: string;
 }
 
 /** The caller of this request; see `AuthenticatedUser`. */
