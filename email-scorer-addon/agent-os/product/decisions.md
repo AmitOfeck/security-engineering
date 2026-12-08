@@ -457,3 +457,22 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
   - Drop the sender-domain exclusion entirely: flags companies whose text shows one of their own domains and links to another (tracking subdomains, a second brand name).
   - Keep the exclusion only when Gmail says DMARC passed: an attacker passes DMARC for a domain they own, so this changes nothing.
 - **Trade-off:** A brand-domain text that links to the attacker's domain is caught only for brands on the list. Other shown domains still rely on the sender exclusion.
+
+## D-34: Link text that looks like a file name is not an address
+- **Decision:** Link text with no `http(s)://` and no `www.` whose suffix is also a common file extension (`zip`, `mov`, `md`, `sh`, `py`, `rs`, `pl`, `ps`, `cs`) is not treated as an address by the link mismatch check (D-23).
+- **Why:**
+  - These are real public suffixes, so `invoice.zip` linking to Google Drive was flagged as a 25-point strong mismatch.
+  - Shared files are a normal, common link text. Found in the spec 1 code review.
+- **Alternatives:**
+  - Remove these suffixes from the check entirely: misses `https://paypal.zip`, a known phishing pattern.
+  - Keep flagging: a strong false positive on ordinary file sharing.
+- **Trade-off:** Text such as `paypal.zip` with no scheme is not compared. With a scheme or `www.` it still is.
+
+## D-35: An image or gradient background makes the background unknown
+- **Decision:**
+  - When an element sets `background-image`, a `background` attribute, or a `background` shorthand that is not a single color (a gradient or `url()`), its background is unknown, and text colored like the default background is not treated as hidden (D-25).
+  - `transparent` and `none` inherit the parent's background.
+- **Why:** White button text on a gradient or image was treated as white on white: it was dropped from the visible text and could add a 15-point hidden block. Found in the spec 1 code review.
+- **Alternatives:** Parse colors out of gradients: more code, and the image under the text still cannot be judged.
+- **Trade-off:** An attacker can set a background image to keep same-color text from being flagged. `display:none`, tiny fonts and the other D-25 rules still apply.
+

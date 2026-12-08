@@ -90,13 +90,24 @@ function hiddenByStyle(style: Map<string, string>, attribs: Record<string, strin
   return false;
 }
 
-function backgroundFrom(style: Map<string, string>, attribs: Record<string, string>): string | null {
+/**
+ * The background an element sets: a #rrggbb color, `null` when it sets one we cannot read
+ * (an image or gradient), or `undefined` when it sets none and inherits its parent's (D-35).
+ */
+function backgroundFrom(style: Map<string, string>, attribs: Record<string, string>): string | null | undefined {
+  if (style.has('background-image') || attribs.background) return null;
+  const inherit = (color: string | null): string | null | undefined => (color === 'transparent' ? undefined : color);
   const fromStyle = normalizeColor(style.get('background-color'));
-  if (fromStyle) return fromStyle;
-  // The `background` shorthand: accept it only when it is a single color value.
-  const shorthand = normalizeColor(style.get('background'));
-  if (shorthand) return shorthand;
-  return normalizeColor(attribs.bgcolor);
+  if (fromStyle) return inherit(fromStyle);
+  // The `background` shorthand: a single color is read; anything else (url(), a gradient) is unknown.
+  const shorthand = style.get('background');
+  if (shorthand !== undefined) {
+    if (shorthand === 'none') return undefined;
+    const color = normalizeColor(shorthand);
+    return color ? inherit(color) : null;
+  }
+  const attr = normalizeColor(attribs.bgcolor);
+  return attr ? inherit(attr) : undefined;
 }
 
 export function parseHtml(html: string): ParsedHtml {
@@ -121,7 +132,8 @@ export function parseHtml(html: string): ParsedHtml {
         const parent = top();
         const style = parseStyle(attribs.style);
         const color = normalizeColor(style.get('color')) ?? (tag === 'font' ? normalizeColor(attribs.color) : null) ?? parent.color;
-        const background = backgroundFrom(style, attribs) ?? parent.background;
+        const own = backgroundFrom(style, attribs);
+        const background = own === undefined ? parent.background : own;
         const hidden = parent.hidden || hiddenByStyle(style, attribs);
         stack.push({ tag, hidden, color, background });
         if (BLOCK.has(tag)) separate();

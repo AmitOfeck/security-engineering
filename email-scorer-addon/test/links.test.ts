@@ -49,6 +49,11 @@ describe('links', () => {
     expect(rules(linksSignal, input({ from, html: '<a href="https://evil.example/x">www.other-site.example</a>' }))).toEqual([]);
   });
 
+  it('treats file names such as invoice.zip as text, not as an address (D-34)', () => {
+    expect(rules(linksSignal, input({ html: '<a href="https://drive.google.com/x">invoice.zip</a><a href="https://drive.google.com/y">notes.md</a>' }))).toEqual([]);
+    expect(rules(linksSignal, input({ html: '<a href="https://evil.test/x">https://paypal.zip</a>' }))).toEqual(['links.textMismatch']);
+  });
+
   it('does not unwrap look-alike redirector hosts (D-32)', () => {
     for (const host of ['google.evil.com', 'www.google.com.evil.ru', 'google.co.evil.test']) {
       const href = `https://${host}/url?q=https%3A%2F%2Fpaypal.com`;

@@ -101,6 +101,17 @@ describe('html (AC-2)', () => {
     expect(parsed.hiddenAfterVisible).toContain('white on default');
   });
 
+  it('does not treat white text on an image or gradient background as hidden (D-35)', () => {
+    const parsed = parseHtml(
+      '<p>Hi</p><a style="background:linear-gradient(#06c,#04a);color:#fff">Confirm gradient</a>' +
+        '<td style="background-image:url(x.png)"><span style="color:#fff">On image</span></td>' +
+        '<div style="background:#000"><span style="background:transparent;color:#000">Still hidden</span></div>',
+    );
+    expect(parsed.visibleText).toContain('Confirm gradient');
+    expect(parsed.visibleText).toContain('On image');
+    expect(parsed.hiddenAfterVisible).toContain('Still hidden');
+  });
+
   it('normalizes colors', () => {
     expect(normalizeColor('#FFF')).toBe('#ffffff');
     expect(normalizeColor('rgb(255, 255, 255)')).toBe('#ffffff');

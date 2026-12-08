@@ -8,9 +8,18 @@ import type { Finding, RuleId } from '../types';
 /** One token: optional scheme, a host with a known public suffix, optional path. */
 const URL_LIKE = /^(https?:\/\/)?[^\s/@]+\.[^\s/@.]+(\/\S*)?$/i;
 
+/**
+ * Public suffixes that are also common file extensions. Text such as `invoice.zip` is a file
+ * name unless it starts with a scheme or `www.` (D-34).
+ */
+const FILE_LIKE_SUFFIXES = new Set(['zip', 'mov', 'md', 'sh', 'py', 'rs', 'pl', 'ps', 'cs']);
+
 export function urlLikeText(text: string): HostInfo | null {
   const trimmed = text.trim().replace(/[.,;:]+$/, '');
   if (!URL_LIKE.test(trimmed)) return null;
+  const explicit = /^(https?:\/\/|www\.)/i.test(trimmed);
+  const suffix = /\.([^./\s]+)(?:\/|$)/.exec(trimmed)?.[1]?.toLowerCase() ?? '';
+  if (!explicit && FILE_LIKE_SUFFIXES.has(suffix)) return null;
   const host = hostInfo(trimmed);
   return host && !host.isIp && host.knownSuffix && host.domain ? host : null;
 }

@@ -33,5 +33,7 @@ export function displayText(value: string, max: number): string {
 export function defang(value: string): string {
   return value
     .replace(/\b(h)tt(ps?):\/\//gi, '$1xx$2://')
-    .replace(/([a-z0-9\-\u00a0-\uffff])\.(?=[a-z0-9\-\u00a0-\uffff]{2,})/gi, '$1[.]');
+    .replace(/([a-z0-9\-\u00a0-\uffff])\.(?=[a-z0-9\-\u00a0-\uffff]{2,})/gi, '$1[.]')
+    // IP addresses: every dot between two digits, so 1.2.3.4 becomes 1[.]2[.]3[.]4.
+    .replace(/(\d)\.(?=\d)/g, '$1[.]');
 }

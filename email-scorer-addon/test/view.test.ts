@@ -29,6 +29,8 @@ describe('displayText (AC-37, AC-38)', () => {
   it('defangs domains and URLs', () => {
     expect(defang('https://www.paypal.com/x')).toBe('hxxps://www[.]paypal[.]com/x');
     expect(defang('evil.test')).toBe('evil[.]test');
+    expect(defang('http://1.2.3.4/login')).toBe('hxxp://1[.]2[.]3[.]4/login');
+    expect(defang('203.0.113.5')).toBe('203[.]0[.]113[.]5');
   });
 });
 
