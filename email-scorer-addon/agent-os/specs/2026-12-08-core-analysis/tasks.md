@@ -10,11 +10,11 @@ The add-on stays deployable after every group. `npm run check` means lint, `tsc 
 - **Verify:** `npm run check` passes, and `dist/Code.js` contains `function onGmailMessage`.
 
 ## Group 2: Parsing and domain helpers
-- [ ] T5: `parse/headers.ts`: cut at the first blank line, unfold, list every copy (AC-1).
-- [ ] T6: `parse/address.ts`: display name and address from `getFrom()`-style strings.
-- [ ] T7: `domain.ts`: registrable domain (private suffixes), host from URL, IP, punycode (AC-20 support).
-- [ ] T8: `parse/html.ts`: links, visible text and hidden text in one htmlparser2 pass (AC-2).
-- [ ] T9: `test/eml.ts`: postal-mime to `MessageInput`, plus the first fixtures.
+- [x] T5: `parse/headers.ts`: cut at the first blank line, unfold, list every copy (AC-1).
+- [x] T6: `parse/address.ts`: display name and address from `getFrom()`-style strings.
+- [x] T7: `domain.ts`: registrable domain (private suffixes), host from URL, IP, punycode (AC-20 support).
+- [x] T8: `parse/html.ts`: links, visible text and hidden text in one htmlparser2 pass (AC-2).
+- [x] T9: `test/eml.ts`: postal-mime to `MessageInput`, plus the first fixtures.
 - **Verify:** `npm run check`.
 
 ## Group 3: Scoring, view-model, card and adapter (deployable: a real card with no signals yet)

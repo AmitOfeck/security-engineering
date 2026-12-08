@@ -1,0 +1,21 @@
+X-Fixture-Note: crafted. A legitimate-looking newsletter: DMARC pass, click-tracking links, a preheader.
+Delivered-To: reader@example.com
+Received: by 2002:a05:6000:1:b0:1 with SMTP id x; Mon, 7 Dec 2026 10:00:00 -0800 (PST)
+Authentication-Results: mx.google.com;
+       dkim=pass header.i=@news.example.com header.s=s1 header.b=abc;
+       spf=pass (google.com: domain of bounce@news.example.com designates 198.51.100.7 as permitted sender) smtp.mailfrom=bounce@news.example.com;
+       dmarc=pass (p=REJECT sp=REJECT dis=NONE) header.from=example.com
+From: "Example News" <news@example.com>
+Reply-To: support@help.example.com
+To: reader@example.com
+Subject: Your December digest
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<html><body>
+<div style="display:none;max-height:0;overflow:hidden">Five new stories this week&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;</div>
+<p>Hello reader, here is your digest.</p>
+<p><a href="https://u123.ct.sendgrid.net/ls/click?upn=abc">www.example.com</a></p>
+<p><a href="https://news.example.com/story/1">Read the story</a></p>
+<p>You changed your password last week. If this wasn't you, reset your password.</p>
+</body></html>

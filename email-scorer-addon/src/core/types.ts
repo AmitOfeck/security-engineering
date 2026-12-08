@@ -1,0 +1,75 @@
+// Shared types for the pure core (D-19). Nothing here touches Apps Script globals.
+
+/** What the Gmail adapter (or the .eml test loader) hands to the core. All of it is attacker-controlled. */
+export type MessageInput = {
+  /** The raw header block only (cut at the first blank line), never the body. */
+  headerBlock: string;
+  /** As returned by GmailMessage.getFrom(), e.g. `"PayPal" <service@paypal.com>`. */
+  from: string;
+  /** As returned by getReplyTo(); may be empty or a comma-separated list. */
+  replyTo: string;
+  subject: string;
+  /** HTML body, cut to MAX_HTML_CHARS (D-30); empty when the mail has no HTML part. */
+  html: string;
+  htmlTruncated: boolean;
+  /** Plain-text body; used for text rules only when there is no HTML. */
+  plain: string;
+  /** Names and content types only. Attachment bytes are never read. */
+  attachments: { name: string; contentType: string }[];
+};
+
+/** Spec 1 categories. Later specs add their own (see NEVER_STRONG in scoring.ts). */
+export type Category = 'auth' | 'impersonation' | 'replyTo' | 'links' | 'attachments' | 'text' | 'hidden';
+
+/** Where a reason comes from, shown on the card (D-6 refinement 3). Later: 'rdap', 'urlhaus', 'ai'. */
+export type Source = 'gmail' | 'builtin';
+
+export type RuleId =
+  | 'auth.dmarcFailEnforced'
+  | 'auth.dmarcFailNone'
+  | 'auth.spfSoftfail'
+  | 'impersonation.lookalike'
+  | 'impersonation.displayName'
+  | 'impersonation.punycode'
+  | 'replyTo.lookalike'
+  | 'replyTo.freemail'
+  | 'links.textMismatch'
+  | 'links.ipHost'
+  | 'links.punycodeHost'
+  | 'attachments.disguisedName'
+  | 'attachments.htmlOrSvg'
+  | 'attachments.macroOrDiskImage'
+  | 'text.sensitiveRequest'
+  | 'text.urgency'
+  | 'hidden.addressesScanner'
+  | 'hidden.block'
+  | 'hidden.zeroWidthWords';
+
+export type InfoId = 'auth.verified' | 'auth.unverified' | 'replyTo.otherDomain' | 'body.partial';
+
+/** Evidence is raw email data. The view-model truncates, makes visible and escapes it (D-28). */
+export type Evidence = { kind: 'domain' | 'url' | 'text' | 'name'; value: string };
+
+export type Finding = {
+  category: Category;
+  rule: RuleId;
+  points: number;
+  evidence: Evidence[];
+  source: Source;
+};
+
+/** A 0-point note shown on the card, e.g. "Gmail verified: SPF pass". */
+export type Info = { rule: InfoId; evidence: Evidence[]; source: Source };
+
+export type Verdict = 'none' | 'suspicious' | 'malicious';
+export type Override = 'twoStrong' | 'noStrong' | null;
+
+export type ScoredFinding = Finding & { strong: boolean };
+
+export type Result = {
+  score: number;
+  verdict: Verdict;
+  override: Override;
+  findings: ScoredFinding[];
+  info: Info[];
+};
