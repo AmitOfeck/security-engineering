@@ -42,6 +42,13 @@ describe('links', () => {
     expect(rules(linksSignal, input({ html }))).toEqual(['links.textMismatch']);
   });
 
+  it('flags a brand domain in the text even when the target is the sender\u2019s own domain (D-33)', () => {
+    const from = 'Bob <bob@evil.example>';
+    expect(rules(linksSignal, input({ from, html: '<a href="https://evil.example/login">paypal.com</a>' }))).toEqual(['links.textMismatch']);
+    // The sender's own links that show another of its own domains stay unflagged.
+    expect(rules(linksSignal, input({ from, html: '<a href="https://evil.example/x">www.other-site.example</a>' }))).toEqual([]);
+  });
+
   it('does not unwrap look-alike redirector hosts (D-32)', () => {
     for (const host of ['google.evil.com', 'www.google.com.evil.ru', 'google.co.evil.test']) {
       const href = `https://${host}/url?q=https%3A%2F%2Fpaypal.com`;

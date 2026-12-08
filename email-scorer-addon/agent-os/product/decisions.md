@@ -445,3 +445,15 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
   - Treat `google.com/url` as a tracker and skip it: hides every link.
   - Unwrap every known redirector: more code, for wrappers we have not seen in Gmail.
 - **Trade-off:** We depend on the wrapper's current URL format. If Google changes it, links fall back to looking like `google.com` links, which the tests would not catch. The manual Gmail check would.
+
+## D-33: The sender-domain link exclusion does not cover brand domains
+- **Decision:**
+  - D-23 skips the link mismatch when the target is the sender's own registrable domain.
+  - That exclusion no longer applies when the link text shows the official domain of a listed brand (D-21) and the target is not one of that brand's domains.
+- **Why:**
+  - The attacker controls the From domain. With the D-23 rule as written, `From: bob@evil.example` plus `<a href="https://evil.example/login">paypal.com</a>` scored 0, which is the classic deceptive link.
+  - Found in the spec 1 code review.
+- **Alternatives:**
+  - Drop the sender-domain exclusion entirely: flags companies whose text shows one of their own domains and links to another (tracking subdomains, a second brand name).
+  - Keep the exclusion only when Gmail says DMARC passed: an attacker passes DMARC for a domain they own, so this changes nothing.
+- **Trade-off:** A brand-domain text that links to the attacker's domain is caught only for brands on the list. Other shown domains still rely on the sender exclusion.

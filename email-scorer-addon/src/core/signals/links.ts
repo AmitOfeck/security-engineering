@@ -1,5 +1,6 @@
 // Signal 4, deceptive links (D-1, D-8, D-23). Links are parsed from the HTML only, never fetched.
 import type { Context, SignalOutput } from '../context';
+import { brandsOwning } from '../data/brands';
 import { isTrackerHost } from '../data/trackers';
 import { hostInfo, type HostInfo } from '../domain';
 import type { Finding, RuleId } from '../types';
@@ -57,7 +58,11 @@ export function linksSignal(ctx: Context): SignalOutput {
     const shown = urlLikeText(link.text);
     const targetDomain = target.domain ?? target.host;
     if (!shown || shown.domain === targetDomain) continue;
-    if (targetDomain === senderDomain || isTrackerHost(target.host)) continue;
+    // The sender's own domain is excluded (its own tracking links), but not when the text shows a
+    // listed brand's domain the target does not belong to: the attacker controls the From domain (D-33).
+    const shownBrands = brandsOwning(shown.domain);
+    const showsOtherBrand = shownBrands.length > 0 && !shownBrands.some((b) => b.official.includes(targetDomain));
+    if ((targetDomain === senderDomain && !showsOtherBrand) || isTrackerHost(target.host)) continue;
     add('links.textMismatch', 25, `${shown.domain}>${targetDomain}`, [
       { kind: 'url', value: link.text },
       { kind: 'domain', value: target.host },
