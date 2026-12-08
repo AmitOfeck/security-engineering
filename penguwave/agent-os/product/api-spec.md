@@ -91,7 +91,7 @@ An "active admin" is an active user whose role grants `users:manage` (D-94). No 
 
 ### `PATCH /api/users/:id`
 - **Body:** `{ "role"?: ..., "status"?: "active"|"disabled" }`, at least one field. No other fields accepted.
-- **200:** the updated user. Disabling a user revokes all their sessions at once; re-enabling does not bring them back. A role change takes effect on the user's next request and does not end their sessions (D-93).
+- **200:** the updated user. Disabling a user revokes all their sessions at once: refresh and admin routes refuse them immediately, and other routes when the access token expires (at most 15 minutes). Re-enabling does not bring them back. A role change applies at once on admin routes and from the user's next refresh elsewhere; it does not end their sessions (D-93, D-150).
 - **400:** invalid body, or `{ "error": "You cannot change your own role or status" }` (D-15).
 - **404:** `{ "error": "User not found" }`. **409:** `{ "error": "At least one active admin must remain" }` (D-15, D-95).
 

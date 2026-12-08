@@ -1095,6 +1095,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** Reviewers grade reasoning (A-0.6). A README that promises more than the code does is worse than a short one, because an operator would trust it in production.
 - **Alternatives:** A long README that repeats the decision log (two copies drift apart); a short README with links only (does not answer A-7.2 to A-7.4 on its own).
 - **Trade-off:** Cited paths must be kept current when code moves; the claims table in the report is the place to check them.
+- **Amended by D-151:** the README is shorter; a claim links to its code file, and the tests behind each claim are named in the spec 6 report and the decision entries.
 
 ## D-148: The two QA fixes stay in spec 6, as their own commits
 - **Decision:** The NFKC email fix (D-139) and the out-of-range page fix (D-141) are built in spec 6, each as a separate `fix:` or `security:` commit in its own task group, not in a new spec.
@@ -1121,3 +1122,9 @@ The architectural choices that shape the system most. Start here; each links to 
   - An in-memory cache invalidated on logout and disable: few database reads and instant revocation, but correct on one instance only, and more code.
   - A 5-minute access token: a shorter window for the same design. The user chose to keep 15 minutes.
 - **Trade-off:** On ordinary routes (events, `/me`), logout, theft detection, disabling, deleting and role or permission changes take effect only when the access token expires: up to 15 minutes. This is a known gap against ASVS 5.0 7.4.1 (L1), which expects a self-contained token to stop working at logout, accepted for the read-only routes. The refresh token still dies at once, so the session cannot be extended. Tests: `AC-24`, `AC-28`, `AC-38` to `AC-45` in `guard.e2e-spec.ts`; `AC-13`, `AC-13b` in `authorization.e2e-spec.ts`.
+
+## D-151: A short README
+- **Decision:** `penguwave/README.md` is cut from about 300 lines to about 130. It keeps the order of D-147 (what it is, run, one security check, authentication, authorization, production, limitations) but gives each topic a few bullets or one table. A security claim links to the code file that does it; test names and the longer reasoning stay in the decision log, the threat model and `docs/architecture.md`. The authentication and authorization sections describe D-150. Amends D-147.
+- **Why:** The user found the README too long and asked for a shorter, simpler one. A reviewer should understand how to run it, how login works and how access is enforced in a few minutes (A-0.3, A-0.5).
+- **Alternatives:** Keep the long README and add a summary at the top (still long to scroll); split it into several files (more places to look).
+- **Trade-off:** Fewer details in one place: a reader who wants the proving test for a claim follows the decision link.
