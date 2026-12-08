@@ -1,6 +1,6 @@
 # Threat Model
 
-Written before any backend code. Each defense links to its reasoning (D-n) in [`agent-os/product/decisions.md`](../agent-os/product/decisions.md).
+Written before any backend code; updated for D-150 (the access token is checked without the database). Each defense links to its reasoning (D-n) in [`agent-os/product/decisions.md`](../agent-os/product/decisions.md).
 
 **What an attacker wants:** event data (a map of the company's hosts, accounts and open investigations), admin access (control over who sees everything), and credentials.
 

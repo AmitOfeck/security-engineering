@@ -35,7 +35,7 @@ You need **Node.js 26** (`node -v`; with nvm: `nvm install 26`) and free ports *
 | `admin@penguwave.io` | admin | All 50 events, and the Users page |
 | `analyst@penguwave.io` | analyst | Only their own 17 events |
 | `viewer@penguwave.io` | viewer | Only their own 12 events |
-| `disabled@penguwave.io` | disabled | Cannot sign in |
+| `disabled@penguwave.io` | analyst, disabled | Cannot sign in |
 
 No password is fixed in the code: every machine gets its own ([D-152](agent-os/product/decisions.md#d-152-npm-run-setup-creates-the-env-file-with-random-secrets)).
 
@@ -63,7 +63,7 @@ cd ../frontend && npm run lint && npm run build && npm test
 
 - **Passwords are stored only as an argon2id hash**, which is slow to guess on purpose ([`password.ts`](backend/src/common/password.ts)). Rules: 15 to 128 characters, no symbol rules (NIST).
 - **Every failure gets the same answer:** a wrong email, a wrong password and a disabled user all get `401 Invalid email or password`, in the same time ([`auth.service.ts`](backend/src/auth/services/auth.service.ts)).
-- **Sign-in is rate limited** per IP, per IP and email, and per email. Accounts are never locked, so nobody can lock out another user ([`auth-throttler.guard.ts`](backend/src/auth/guards/auth-throttler.guard.ts)).
+- **Sign-in is rate limited** per IP, per IP and email, and per email. There is no permanent lockout. The per-email limit (100 tries an hour) can block a targeted account for up to an hour; this is logged ([`auth-throttler.guard.ts`](backend/src/auth/guards/auth-throttler.guard.ts), [D-63](agent-os/product/decisions.md#d-63-three-rate-limits-on-authentication)).
 
 After sign-in the browser holds two tokens ([D-3](agent-os/product/decisions.md#d-3-access-token--refresh-token)):
 
@@ -72,7 +72,7 @@ After sign-in the browser holds two tokens ([D-3](agent-os/product/decisions.md#
 | What | A signed JWT: user id, session id, role, permissions | A random value; the server stores only its hash |
 | Lives | 15 minutes | 1 hour idle, 8 hours at most |
 | Kept in | The app's memory (not `localStorage`) | An `HttpOnly`, `Secure`, `SameSite=Strict` cookie that scripts cannot read |
-| Sent | On every API call | Only to `/api/auth/refresh` and `/api/auth/logout` |
+| Sent | On every API call | Only to `/api/auth/*`; only refresh and logout read it |
 
 - **Refresh rotates.** Each refresh replaces the refresh token. If an old one comes back, someone copied it, so the whole session ends ([`refresh-token.service.ts`](backend/src/sessions/refresh-token.service.ts)).
 - **Logout and disabling a user end the session at once:** refresh stops working and admin routes refuse the token. Other routes accept the access token until it expires, at most 15 minutes ([D-150](agent-os/product/decisions.md#d-150-the-access-token-is-checked-without-the-database-except-on-admin-routes)).
@@ -116,13 +116,13 @@ Then:
 | Headers | The API already sends `helmet` headers and `no-store`. The proxy adds the frontend CSP, tested by `npm run preview` in `frontend/` ([`vite.config.ts`](frontend/vite.config.ts)). |
 | Instances | Run one instance. Before running more, move the rate limits to Redis and lock admin rows in PostgreSQL. |
 | Monitoring | Ship the JSON logs out of the app. Alert on login failures, `auth.refresh_reuse`, bursts of `access.denied`, and admin changes. |
-| Updates | CI tests every change on SQLite and PostgreSQL and fails on high or critical vulnerabilities. Dependabot proposes updates weekly. |
+| Updates | CI tests every change on SQLite and PostgreSQL and fails on high or critical vulnerabilities in production dependencies. Dependabot proposes updates weekly. |
 
 ---
 
 ## 5. Known limitations
 
-- **Up to 15 minutes to cut off ordinary routes.** After logout, disabling or a role change, events and `/api/auth/me` accept the old access token until it expires. Admin routes and refresh stop at once ([D-150](agent-os/product/decisions.md#d-150-the-access-token-is-checked-without-the-database-except-on-admin-routes)).
+- **Up to 15 minutes to cut off ordinary routes.** After logout, disabling, deleting a user or a role change, events and `/api/auth/me` accept the old access token until it expires. Admin routes and refresh stop at once ([D-150](agent-os/product/decisions.md#d-150-the-access-token-is-checked-without-the-database-except-on-admin-routes)).
 - **One instance only:** rate limits and the last-admin lock live in memory.
 - **No MFA, password reset or self-service password change.** Admins set a user's first password.
 - **Look-alike emails from other alphabets** (such as a Cyrillic `а`) are not merged; only fullwidth look-alikes are.
