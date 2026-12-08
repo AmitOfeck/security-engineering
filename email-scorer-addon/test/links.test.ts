@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest';
+import { analyze } from '../src/core/analyze';
+import { buildContext } from '../src/core/context';
+import { linksSignal } from '../src/core/signals/links';
+import { loadEml } from './eml';
+import { input, rules } from './input';
+
+describe('links', () => {
+  it('flags text-vs-target mismatches, IPs, punycode and shorteners; spares trackers and the sender (AC-18 to AC-20)', async () => {
+    const out = linksSignal(buildContext(await loadEml('deceptive-links.eml')));
+    expect(out.findings.map((f) => `${f.rule}:${f.evidence.map((e) => e.value).join('>')}`)).toEqual([
+      'links.textMismatch:https://www.paypal.com/signin>login.evil.test',
+      'links.ipHost:http://203.0.113.5/a',
+      'links.ipHost:http://0x7f.1/b',
+      'links.punycodeHost:xn--pypal-4ve.com',
+      'links.textMismatch:www.microsoft.com>bit.ly',
+    ]);
+  });
+
+  it('does not compare "Click here" text, and ignores non-web links', () => {
+    expect(rules(linksSignal, input({ html: '<a href="https://evil.test">Click here</a><a href="mailto:x@evil.test">paypal.com</a>' }))).toEqual([]);
+  });
+
+  it('caps three distinct findings at 30 (AC-21)', async () => {
+    const result = analyze(await loadEml('deceptive-links.eml'));
+    const links = result.findings.filter((f) => f.category === 'links').map((f) => f.points);
+    expect(links.length).toBeGreaterThanOrEqual(3);
+    expect(result.score).toBe(30);
+  });
+});
