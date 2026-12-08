@@ -15,7 +15,7 @@ Applies to every change in this project. When a rule is broken on purpose, recor
 ## Secrets
 - No secrets in source code, commits, build output, or client bundles.
 - Secrets come from environment variables or a local untracked file. Commit only an example file with placeholders.
-- No default or hard-coded credentials, including for seed or demo users.
+- No default or hard-coded credentials, including for seed or demo users. Local demo passwords are generated at random by `npm run setup` and printed only by it, never by the server (D-152).
 
 ## Authentication and authorization
 - Enforcement happens on the server. Client-side checks are UX only.

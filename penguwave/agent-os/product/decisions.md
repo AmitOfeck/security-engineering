@@ -1128,3 +1128,13 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** The user found the README too long and asked for a shorter, simpler one. A reviewer should understand how to run it, how login works and how access is enforced in a few minutes (A-0.3, A-0.5).
 - **Alternatives:** Keep the long README and add a summary at the top (still long to scroll); split it into several files (more places to look).
 - **Trade-off:** Fewer details in one place: a reader who wants the proving test for a claim follows the decision link.
+
+## D-152: `npm run setup` creates the .env file with random secrets
+- **Decision:**
+  - `npm run setup` ends with `scripts/create-env.mjs`. If `backend/.env` does not exist, it copies `backend/.env.example` and fills in a random `JWT_SECRET` (32 bytes from `crypto.randomBytes`), a random password for each of the four demo users, and `TRUST_PROXY=loopback`. The file is created with mode 600.
+  - It prints the demo users and their passwords once, in the terminal. The server never logs them.
+  - Passwords are 4 groups of 4 characters from an alphabet without look-alikes (`k7Qm-vXr9-Lp4w-Ze8n`): 19 characters, about 92 bits, inside the 15-128 rule (D-17, D-60).
+  - An existing `.env` is never overwritten: the database keeps the users created with the old passwords.
+- **Why:** A reviewer should run the project with two commands and no hand editing. Today they run `openssl`, edit six lines and uncomment one. Random values keep the security rule "no default or hard-coded credentials" (security standard) and are stronger than passwords a person would pick.
+- **Alternatives:** Keep manual editing (works, but six steps where a mistake stops the start); fixed demo passwords in the README (breaks the no-default-credentials rule); a "create the first admin" page (whoever reaches the server first becomes admin, more code, and the seeded analysts with events would still be needed); self-registration (wrong for an internal portal where admins decide who gets in).
+- **Trade-off:** One more script to maintain. Deleting `.env` but not the database gives passwords that do not match the users; the README says to delete both. Test: `create-env.spec.ts`.
