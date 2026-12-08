@@ -24,4 +24,4 @@ Decisions behind these choices: `agent-os/product/decisions.md` (D-1, D-3, D-10,
 
 ## Running locally
 - Backend on port 3001, frontend on port 5173.
-- One command to start both is a goal for the README (A-7.1).
+- `npm run setup` then `npm run dev` from `penguwave/` installs and starts both (D-142). Node.js 26 for both apps (D-35, D-144).

@@ -6,6 +6,8 @@ How code in `frontend/` is written. Complements `security.md` and `tech-stack.md
 - Keep the given stack: React 19, Vite, TypeScript, react-router-dom, plus TanStack Query from spec 5b (D-52). No other UI framework or state library unless a spec justifies it.
 - TypeScript `strict`, plus `noUnusedLocals` and `noUnusedParameters`. No `any`; data from the network is typed at the API boundary.
 - `npm run lint` and `npm run build` (which type-checks) pass before every commit. CI runs them and `npm test` on every pull request (D-58).
+- Node.js 26, from `.nvmrc`, enforced by `engines` and `engine-strict=true` in `.npmrc` (D-144).
+- Install scripts run only from the `allowScripts` list, approved by exact version (D-43, D-143). The production audit (`npm audit --omit=dev --audit-level=high`) blocks CI (D-143). New versions are taken only when they are at least 7 days old (D-51).
 
 ## Talking to the API
 - `src/lib/api/client.ts` (D-50, D-117) is the only place that calls `fetch`. Components call its functions, never `fetch` directly.
@@ -43,7 +45,7 @@ How code in `frontend/` is written. Complements `security.md` and `tech-stack.md
 - Logout, a failed refresh and a login as another user clear the whole query cache. The cache is never persisted to browser storage, and tokens are never put in it.
 - After a change, invalidate the affected queries instead of editing cached data by hand.
 - Logic (fetching, changes, filtering, computed values, form flows) lives in hooks in the feature folder; components render what hooks return. Visual state like open or closed may stay in the component. One concern per hook.
-- Filters and paging that describe what the user is looking at live in the URL query string. Parse and validate every value read from the URL, fall back to the default on an invalid one, and reset the page to 1 when a filter changes.
+- Filters and paging that describe what the user is looking at live in the URL query string. Parse and validate every value read from the URL, fall back to the default on an invalid one, and reset the page to 1 when a filter changes. A valid value that is out of range (a page past the last one) is corrected once the server's answer shows the range, with `replace`, so Back does not return to it (D-141).
 - A state with more than two flags is a typed union with a `status` field, not separate booleans.
 
 ## Rendering untrusted data

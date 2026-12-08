@@ -1,4 +1,4 @@
-# Frontend CI (D-58): lint, build with type-check, component tests, dependency audit.
+# Frontend CI (D-58, D-143): lint, build with type-check, component tests, dependency audit.
 name: Frontend CI
 
 on:
@@ -34,10 +34,10 @@ jobs:
         with:
           persist-credentials: false
 
-      # The frontend declares no Node.js version yet (K34, spec 6); use the project's runtime (D-35).
+      # The same Node.js version as local runs, from .nvmrc (D-35, D-144).
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '26'
+          node-version-file: penguwave/frontend/.nvmrc
           cache: npm
           cache-dependency-path: penguwave/frontend/package-lock.json
 
@@ -48,9 +48,8 @@ jobs:
       - run: npm run build
       - run: npm test
 
-      # Report only until K13 is fixed in spec 6; then this step blocks, as in the backend CI.
+      # Fails only for high or critical findings in production dependencies (D-143).
       - run: npm audit --omit=dev --audit-level=high
-        continue-on-error: true
       # Full report including dev tooling, for information only.
       - run: npm audit
         continue-on-error: true

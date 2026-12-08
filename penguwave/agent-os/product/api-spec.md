@@ -33,7 +33,7 @@ The API we implement. Based on the provided contract (`frontend/docs/api_contrac
 ## Authentication
 
 ### `POST /api/auth/login` — public
-- **Body:** `{ "email": string, "password": string }`
+- **Body:** `{ "email": string, "password": string }`. The email is compared in the same normal form as it is stored (D-139).
 - **200:** `{ "token": "<access token>", "user": { "id", "email", "role" } }` and sets the refresh-token cookie (**Δ** D-3).
 - **401:** `{ "error": "Invalid email or password" }` for a wrong email, wrong password, or a disabled user. Same message and similar timing in all three cases (D-15).
 - **400:** malformed body. **429:** rate limit exceeded.
@@ -85,7 +85,7 @@ An "active admin" is an active user whose role grants `users:manage` (D-94). No 
 
 ### `POST /api/users`
 - **Body:** `{ "email": string, "password": string, "role": "admin"|"analyst"|"viewer" }`, all required, no other field (`status`, `id` → 400).
-- **Validation:** valid email, max 254 chars, stored lowercased (D-4); password 15-128 characters, no composition rules (D-17, D-60, D-96); role from the list.
+- **Validation:** valid email, max 254 chars, stored trimmed, NFKC-normalised and lowercased, so `ａnalyst@` (fullwidth `a`) is the same email as `analyst@` (D-4, D-139); password 15-128 characters, counted as Unicode code points (one emoji is one character), no composition rules (D-17, D-60, D-96, D-140); role from the list.
 - **201:** the created user: a new random UUID, status `active`.
 - **400:** validation error. **409:** `{ "error": "Email already exists" }`, also in another letter case and when two requests race (D-14, D-100).
 

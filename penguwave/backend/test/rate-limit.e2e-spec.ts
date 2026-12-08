@@ -55,6 +55,18 @@ describe('Rate limits on authentication (e2e, real limits)', () => {
     await login(app, USERS.analyst).expect(200);
   });
 
+  it('AC-4 (spec 6): a fullwidth look-alike shares the counter of the plain email (D-139)', async () => {
+    const ip = nextIp();
+    const lookAlike = { email: '\uff41nalyst@penguwave.io' };
+    for (let i = 0; i < 3; i++) {
+      await login(app, wrong(USERS.analyst), ip).expect(401);
+    }
+    for (let i = 0; i < 2; i++) {
+      await login(app, wrong(lookAlike), ip).expect(401);
+    }
+    expectTooMany(await login(app, wrong(USERS.analyst), ip));
+  });
+
   it('AC-16: a block is identical for any email and a correct password does not lift it', async () => {
     const ip = nextIp();
     for (let i = 0; i < 5; i++) {

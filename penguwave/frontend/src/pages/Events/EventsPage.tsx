@@ -12,6 +12,7 @@ import { Pagination } from "@/shared/components/pagination";
 import { EVENTS_TEXT } from "@/pages/Events/constants";
 import { useEventFilters } from "@/pages/Events/hooks/useEventFilters";
 import { useEvents } from "@/pages/Events/hooks/useEvents";
+import { usePageInRange } from "@/pages/Events/hooks/usePageInRange";
 import { EXPORT_LIMIT, useExportEvents } from "@/pages/Events/hooks/useExportEvents";
 import styles from "./EventsPage.module.css";
 
@@ -19,6 +20,7 @@ const EventsPage = () => {
   const { filters, page, setFilters, setPage, searchText, setSearchText } = useEventFilters();
 
   const events = useEvents(filters, page);
+  usePageInRange(page, events.isPlaceholderData ? undefined : events.data, setPage);
   const exportFile = useExportEvents(filters);
 
   return (

@@ -430,6 +430,28 @@ describe('Users: creating (spec 4)', () => {
     expect(await s.db.getRepository(User).count()).toBe(before);
   });
 
+  it('AC-2 (spec 6): a fullwidth look-alike of an existing email → 409, nothing added (D-139)', async () => {
+    const before = await s.db.getRepository(User).count();
+    const res = await create({
+      email: '\uff41nalyst@penguwave.io',
+      password: password('look-alike'),
+      role: 'viewer',
+    }).expect(409);
+    expect(res.body).toEqual({ error: 'Email already exists' });
+    expect(await s.db.getRepository(User).count()).toBe(before);
+  });
+
+  it('AC-3 (spec 6): login with the fullwidth spelling signs in the same user (D-139)', async () => {
+    const token = await s.token({
+      email: '\uff41nalyst@penguwave.io',
+      password: USERS.analyst.password,
+    });
+    expect((await me(s.app, token).expect(200)).body).toMatchObject({
+      id: USERS.analyst.id,
+      email: USERS.analyst.email,
+    });
+  });
+
   it('AC-12: two parallel creates of one email → one 201 and one 409, never a 500', async () => {
     for (let round = 0; round < 10; round++) {
       const email = `race-${round}@test.penguwave.io`;
@@ -691,7 +713,7 @@ describe('Users: changing (spec 4)', () => {
   ) => s.call('patch', `/api/users/${id}`, bearer, body, ip);
   const row = (id: string) => s.db.getRepository(User).findOneByOrFail({ id });
 
-  it('AC-16: a role change applies on the next request with the same token; the refresh cookie keeps working', async () => {
+  it('AC-16: a role change applies at once on admin routes and from the next refresh elsewhere (D-150); the refresh cookie keeps working', async () => {
     const analyst = await s.addUser('analyst');
     const own = await s.session(analyst);
     await s.call('get', '/api/users', own.token).expect(403);
@@ -705,12 +727,17 @@ describe('Users: changing (spec 4)', () => {
       role: 'admin',
       status: 'active',
     });
+    // Admin routes read the database: the promotion counts at once.
     await s.call('get', '/api/users', own.token).expect(200);
-    const events = await s.call('get', '/api/events', own.token).expect(200);
-    expect(events.body).toHaveLength(50);
+    // Other routes trust the token until refresh.
+    const before = await s.call('get', '/api/events', own.token).expect(200);
+    expect(before.body).toHaveLength(0);
     const first = await refresh(s.app, own.cookie).expect(200);
     const cookie = refreshCookie(first);
-    s.tokens.push(cookie.split('=')[1]);
+    const promoted = first.body.token as string;
+    s.tokens.push(cookie.split('=')[1], promoted);
+    const events = await s.call('get', '/api/events', promoted).expect(200);
+    expect(events.body).toHaveLength(50);
 
     await patch(analyst.id, { role: 'analyst' }).expect(200);
     const denied = await s.call('get', '/api/users', own.token).expect(403);
@@ -718,7 +745,7 @@ describe('Users: changing (spec 4)', () => {
     await refresh(s.app, cookie).expect(200);
   });
 
-  it('AC-17: disabling ends every session of the user; re-enabling brings none back', async () => {
+  it('AC-17: disabling ends every session of the user at once on admin routes and refresh; re-enabling brings none back', async () => {
     const analyst = await s.addUser('analyst');
     const one = await s.session(analyst);
     const two = await s.session(analyst);
@@ -731,13 +758,16 @@ describe('Users: changing (spec 4)', () => {
     expect(tokens.length).toBeGreaterThanOrEqual(2);
     for (const t of tokens) expect(t.revokedAt).not.toBeNull();
     for (const session of [one, two]) {
-      await me(s.app, session.token).expect(401);
+      // Fresh-check route: 401, not 403, because the user is no longer active.
+      await s.call('get', '/api/users', session.token).expect(401);
       await refresh(s.app, session.cookie).expect(401);
+      // Ordinary routes trust the token until it expires (D-150).
+      await me(s.app, session.token).expect(200);
     }
 
     await patch(analyst.id, { status: 'active' }).expect(200);
     for (const session of [one, two]) {
-      await me(s.app, session.token).expect(401);
+      await s.call('get', '/api/users', session.token).expect(401);
       await refresh(s.app, session.cookie).expect(401);
     }
     const fresh = await s.session(analyst);
@@ -944,7 +974,7 @@ describe('Users: deleting (spec 4)', () => {
   const remove = (id: string, ip?: string) =>
     s.call('delete', `/api/users/${id}`, admin.token, undefined, ip);
 
-  it('AC-21: delete → 200; the user is gone, their token and cookie → 401, no refresh token remains', async () => {
+  it('AC-21: delete → 200; the user is gone, their token on admin routes and their cookie → 401, no refresh token remains', async () => {
     const analyst = await s.addUser('analyst');
     const own = await s.session(analyst);
     const res = await remove(analyst.id).expect(200);
@@ -953,7 +983,7 @@ describe('Users: deleting (spec 4)', () => {
     expect((list.body as { id: string }[]).map((u) => u.id)).not.toContain(
       analyst.id,
     );
-    await me(s.app, own.token).expect(401);
+    await s.call('get', '/api/users', own.token).expect(401);
     await refresh(s.app, own.cookie).expect(401);
     expect(
       await s.db.getRepository(RefreshToken).countBy({ userId: analyst.id }),

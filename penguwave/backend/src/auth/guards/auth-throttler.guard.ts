@@ -11,6 +11,7 @@ import {
   type ThrottlerStorage,
 } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
+import { normalizeEmail } from '../../common/email.js';
 import { SecurityLogService } from '../../common/security-log.service.js';
 
 const MINUTE = 60_000;
@@ -19,7 +20,7 @@ const MINUTE = 60_000;
 function emailOf(req: Request): string | null {
   const email = (req.body as { email?: unknown } | undefined)?.email;
   return typeof email === 'string' && email.length <= 254
-    ? email.trim().toLowerCase()
+    ? normalizeEmail(email)
     : null;
 }
 

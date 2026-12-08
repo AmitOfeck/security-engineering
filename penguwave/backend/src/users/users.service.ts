@@ -12,6 +12,7 @@ import type {
   UpdateQueryBuilder,
 } from 'typeorm';
 import { hashPassword } from '../common/password.js';
+import { normalizeEmail } from '../common/email.js';
 import { SecurityLogService } from '../common/security-log.service.js';
 import { isUniqueViolation } from '../database/unique-violation.js';
 import { RefreshTokenService } from '../sessions/refresh-token.service.js';
@@ -48,9 +49,9 @@ export class UsersService {
     return this.users.findOneBy({ id });
   }
 
-  /** Emails are stored lowercased (D-4). The result carries the hash: only login uses it. */
+  /** Emails are stored in normal form (D-4, D-139). The result carries the hash: only login uses it. */
   findByEmail(email: string): Promise<User | null> {
-    return this.users.findOneBy({ email: email.toLowerCase() });
+    return this.users.findOneBy({ email: normalizeEmail(email) });
   }
 
   /**
@@ -70,8 +71,8 @@ export class UsersService {
   }
 
   /**
-   * Creates an active user with a random id (D-20), a lowercased email
-   * (D-4) and an argon2id hash of the password (D-17). The unique
+   * Creates an active user with a random id (D-20), an email in normal form
+   * (D-4, D-139) and an argon2id hash of the password (D-17). The unique
    * constraint decides whether the email is taken, so two racing creates
    * give one user and one 409, never a 500 (D-100). The password never
    * leaves this method; the log carries only ids and the new role (D-97).
@@ -84,7 +85,7 @@ export class UsersService {
     const now = new Date().toISOString();
     const user: User = {
       id: randomUUID(),
-      email: input.email.toLowerCase(),
+      email: normalizeEmail(input.email),
       passwordHash: await hashPassword(input.password),
       role: input.role,
       status: 'active',

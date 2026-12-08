@@ -8,13 +8,17 @@ import { Reflector } from '@nestjs/core';
 import { JwtService, TokenExpiredError } from '@nestjs/jwt';
 import type { Request } from 'express';
 import { SecurityLogService } from '../../common/security-log.service.js';
-import { UsersService } from '../../users/users.service.js';
+import {
+  isPermission,
+  isRole,
+  type Permission,
+  type Role,
+} from '../../../../shared/types/index.js';
 import { ACCESS_TOKEN_TYPE } from '../auth.constants.js';
 import {
   type AuthenticatedRequest,
   IS_PUBLIC,
 } from '../decorators/auth.decorators.js';
-import { RefreshTokenService } from '../../sessions/refresh-token.service.js';
 
 /** Every failure gives the same answer, so a client cannot tell which check failed. */
 const unauthenticated = () =>
@@ -23,26 +27,27 @@ const unauthenticated = () =>
 interface AccessClaims {
   sub: string;
   sid: string;
+  email: string;
+  role: Role;
+  perms: Permission[];
 }
 
 /**
  * The global authentication guard (`APP_GUARD`): every route needs a valid
  * access token unless it is marked `@Public()` (deny by default).
  *
- * A token is accepted only if its signature, algorithm, type, issuer,
- * audience and expiry check out (D-3, D-68), its user exists and is active,
- * and its session has not ended (D-64). The user and their role's
- * permissions are loaded from the database on every request, so a disabled
- * account, a changed role or a changed permission takes effect at once
- * (D-82). Controllers receive a plain `AuthenticatedUser` (D-83).
+ * A token is accepted if its signature, algorithm, type, issuer, audience
+ * and expiry check out (D-3, D-68). Nothing is read from the database: the
+ * caller comes from the token's claims, set at login or refresh (D-150).
+ * Routes that need a fresh-check permission are checked against the
+ * database again by the permissions guard. Controllers receive a plain
+ * `AuthenticatedUser` (D-83).
  */
 @Injectable()
 export class AuthGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly jwt: JwtService,
-    private readonly users: UsersService,
-    private readonly refreshTokens: RefreshTokenService,
     private readonly securityLog: SecurityLogService,
   ) {}
 
@@ -56,23 +61,16 @@ export class AuthGuard implements CanActivate {
     }
     const request = context.switchToHttp().getRequest<Request>();
     const claims = await this.verify(request);
-    const user = await this.users.findById(claims.sub);
-    if (
-      !user ||
-      user.status !== 'active' ||
-      !(await this.refreshTokens.isSessionActive(claims.sid))
-    ) {
-      throw unauthenticated();
-    }
-    // A plain object with what access decisions need; never the entity,
-    // which carries the password hash (D-83).
-    (request as AuthenticatedRequest).user = {
-      id: user.id,
-      email: user.email,
-      role: user.role,
-      status: user.status,
-      permissions: await this.users.permissionsOf(user.role),
+    const authenticated = request as AuthenticatedRequest;
+    // Tokens are issued only to active users (login and refresh check it).
+    authenticated.user = {
+      id: claims.sub,
+      email: claims.email,
+      role: claims.role,
+      status: 'active',
+      permissions: claims.perms,
     };
+    authenticated.sessionId = claims.sid;
     return true;
   }
 
@@ -89,16 +87,25 @@ export class AuthGuard implements CanActivate {
         header: Record<string, unknown>;
         payload: Record<string, unknown>;
       }>(token, { complete: true });
+      const { sub, sid, email, role, perms } = payload;
       if (
         header.typ !== ACCESS_TOKEN_TYPE ||
-        typeof payload.sub !== 'string' ||
-        typeof payload.sid !== 'string' ||
+        typeof sub !== 'string' ||
+        typeof sid !== 'string' ||
+        typeof email !== 'string' ||
+        typeof role !== 'string' ||
+        !isRole(role) ||
+        !Array.isArray(perms) ||
         typeof payload.iat !== 'number' ||
         typeof payload.exp !== 'number'
       ) {
         throw new Error('Access token has the wrong type or claims');
       }
-      return { sub: payload.sub, sid: payload.sid };
+      // Unknown strings grant nothing, as in the table (D-82).
+      const permissions = perms.filter(
+        (p): p is Permission => typeof p === 'string' && isPermission(p),
+      );
+      return { sub, sid, email, role, perms: permissions };
     } catch (error) {
       // An expired token is routine; anything else may be forgery (D-70).
       if (!(error instanceof TokenExpiredError)) {

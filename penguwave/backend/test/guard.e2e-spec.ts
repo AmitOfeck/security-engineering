@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import { DiscoveryModule, DiscoveryService, Reflector } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
+import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
@@ -221,55 +222,103 @@ describe('Global authentication guard (e2e)', () => {
     await expectRejected(token, false);
   });
 
-  it('AC-38: a user disabled after login loses access at once', async () => {
-    const id = await addUser('guard-disable@penguwave.io');
-    const { token } = await session({
-      email: 'guard-disable@penguwave.io',
-      password: TEST_PW,
-    });
-    await me(app, token).expect(200);
+  // D-150: ordinary routes trust the token until it expires; routes that
+  // need `users:manage` check the database on every request.
+  function adminRoute(token: string, ip = nextIp()) {
+    return request(app.getHttpServer())
+      .get('/api/users')
+      .set('X-Forwarded-For', ip)
+      .set('Authorization', `Bearer ${token}`);
+  }
+
+  async function expectAdminRefused(token: string) {
+    const res = await adminRoute(token).expect(401);
+    expect(res.body).toEqual({ error: 'Authentication required' });
+  }
+
+  async function adminSession(email: string) {
+    const id = await addUser(email, 'admin');
+    const s = await session({ email, password: TEST_PW });
+    await adminRoute(s.token).expect(200);
+    return { id, ...s };
+  }
+
+  it('AC-38: a user disabled after login: admin routes refuse at once, reads until the token expires, refresh fails', async () => {
+    const { id, token, cookie } = await adminSession(
+      'guard-disable@penguwave.io',
+    );
     await db.getRepository(User).update({ id }, { status: 'disabled' });
-    await expectRejected(token, false);
+    await expectAdminRefused(token);
+    await me(app, token).expect(200);
+    await refresh(app, cookie).expect(401);
   });
 
-  it('AC-39: a user deleted after login loses access at once', async () => {
-    const id = await addUser('guard-delete@penguwave.io');
-    const { token } = await session({
-      email: 'guard-delete@penguwave.io',
-      password: TEST_PW,
-    });
+  it('AC-39: a user deleted after login: admin routes refuse at once, reads until the token expires, refresh fails', async () => {
+    const { id, token, cookie } = await adminSession(
+      'guard-delete@penguwave.io',
+    );
     await db.getRepository(User).delete({ id });
-    await expectRejected(token, false);
+    await expectAdminRefused(token);
+    await me(app, token).expect(200);
+    await refresh(app, cookie).expect(401);
   });
 
-  it('AC-40: a fresh token for a session past its absolute end is refused', async () => {
+  it('AC-40: a fresh token for a session past its absolute end is refused on admin routes', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
-    const { header, payload } = await validClaims();
+    const { header, payload } = await adminSession(
+      'guard-absolute@penguwave.io',
+    );
     vi.setSystemTime(Date.now() + 8 * 60 * MINUTE);
     const now = Math.floor(Date.now() / 1000);
-    await expectRejected(
+    await expectAdminRefused(
       forge(header, { ...payload, iat: now, exp: now + 900 }),
-      false,
     );
   });
 
-  it('AC-24: after refresh-token reuse, the session access token is dead', async () => {
-    const { token, cookie } = await session();
+  it('AC-24: after refresh-token reuse, admin routes refuse the session token at once', async () => {
+    const { token, cookie } = await adminSession('guard-reuse@penguwave.io');
     await refresh(app, cookie).expect(200);
     await refresh(app, cookie).expect(401); // reuse
+    await expectAdminRefused(token);
+  });
+
+  it('AC-28: after logout, admin routes refuse the session token at once; reads until it expires', async () => {
+    const { token, cookie } = await adminSession('guard-logout@penguwave.io');
+    await logout(app, cookie).expect(200);
+    await expectAdminRefused(token);
+    await me(app, token).expect(200);
+  });
+
+  it('AC-44: an ordinary route does not read the database: the token is enough until it expires', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const id = await addUser('guard-stateless@penguwave.io');
+    const { token } = await session({
+      email: 'guard-stateless@penguwave.io',
+      password: TEST_PW,
+    });
+    await db.getRepository(User).delete({ id });
+    await me(app, token).expect(200);
+    vi.setSystemTime(Date.now() + 16 * MINUTE);
     await expectRejected(token, false);
   });
 
-  it('AC-28: after logout, the session access token is dead', async () => {
-    const { token, cookie } = await session();
-    await logout(app, cookie).expect(200);
-    await expectRejected(token, false);
+  it('AC-45: the token claims are checked: an unknown role is rejected, unknown permissions grant nothing', async () => {
+    const { header, payload } = await validClaims();
+    await expectRejected(forge(header, { ...payload, role: 'root' }), true);
+    const token = forge(header, {
+      ...payload,
+      perms: ['events:read:own', 'everything'],
+    });
+    const body = (await me(app, token).expect(200)).body as {
+      permissions: string[];
+    };
+    expect(body.permissions).toEqual(['events:read:own']);
   });
 
   // Spec 5b AC-20 extended this check with `permissions` (D-104).
-  it('AC-43: /me returns exactly id, email, role, status and permissions, read from the database', async () => {
+  it('AC-43: /me returns exactly id, email, role, status and permissions, from the token; a role change shows after refresh', async () => {
     const id = await addUser('guard-me@penguwave.io');
-    const { token } = await session({
+    const { token, cookie } = await session({
       email: 'guard-me@penguwave.io',
       password: TEST_PW,
     });
@@ -281,7 +330,12 @@ describe('Global authentication guard (e2e)', () => {
       permissions: ['events:read:own'],
     });
     await db.getRepository(User).update({ id }, { role: 'admin' });
-    const after = (await me(app, token).expect(200)).body as {
+    expect((await me(app, token).expect(200)).body).toMatchObject({
+      role: 'analyst',
+    });
+    const fresh = (await refresh(app, cookie).expect(200)).body.token as string;
+    seen.push(fresh);
+    const after = (await me(app, fresh).expect(200)).body as {
       role: string;
       permissions: string[];
     };
@@ -337,7 +391,10 @@ describe('Global authentication guard (e2e)', () => {
 
   const TEST_PW = 'test-only-guard-user-pw';
   let added = 0;
-  async function addUser(email: string): Promise<string> {
+  async function addUser(
+    email: string,
+    role: 'admin' | 'analyst' = 'analyst',
+  ): Promise<string> {
     const { hashPassword } = await import('../src/common/password.js');
     const id = `usr-guard-${++added}`;
     const now = new Date().toISOString();
@@ -345,7 +402,7 @@ describe('Global authentication guard (e2e)', () => {
       id,
       email,
       passwordHash: await hashPassword(TEST_PW),
-      role: 'analyst',
+      role,
       status: 'active',
       createdAt: now,
       updatedAt: now,
