@@ -2,6 +2,7 @@
 import { buildContext, type Signal } from './context';
 import { attachmentsSignal } from './signals/attachments';
 import { authSignal } from './signals/auth';
+import { hiddenTextSignal } from './signals/hiddenText';
 import { impersonationSignal } from './signals/impersonation';
 import { linksSignal } from './signals/links';
 import { replyToSignal } from './signals/replyTo';
@@ -15,6 +16,7 @@ export const SIGNALS: Signal[] = [
   replyToSignal,
   linksSignal,
   attachmentsSignal,
+  hiddenTextSignal,
 ];
 
 export function analyze(input: MessageInput, signals: Signal[] = SIGNALS): Result {
