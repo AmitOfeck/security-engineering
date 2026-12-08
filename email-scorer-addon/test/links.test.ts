@@ -37,6 +37,11 @@ describe('links', () => {
     expect(out.findings.map((f) => f.rule)).toEqual(['links.ipHost', 'links.textMismatch']);
   });
 
+  it('compares only the visible link text, ignoring hidden text inside the link', () => {
+    const html = '<a href="https://attacker.example/x">paypal.com<span style="display:none"> ok go</span></a>';
+    expect(rules(linksSignal, input({ html }))).toEqual(['links.textMismatch']);
+  });
+
   it('does not unwrap look-alike redirector hosts (D-32)', () => {
     for (const host of ['google.evil.com', 'www.google.com.evil.ru', 'google.co.evil.test']) {
       const href = `https://${host}/url?q=https%3A%2F%2Fpaypal.com`;

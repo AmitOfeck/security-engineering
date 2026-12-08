@@ -133,13 +133,14 @@ export function parseHtml(html: string): ParsedHtml {
         const sameColor =
           frame.color !== null && frame.background !== null && frame.color !== 'transparent' && frame.color === frame.background;
         const hidden = frame.hidden || sameColor || frame.color === 'transparent';
-        if (currentLink) currentLink.text += text;
         if (hidden) {
           if (seenVisible) hiddenAfter += text;
           else hiddenBefore += text;
           return;
         }
         visible += text;
+        // Link text is what the reader sees: hidden text inside a link must not change it.
+        if (currentLink) currentLink.text += text;
         if (text.replace(INVISIBLE, '') !== '') seenVisible = true;
       },
       onclosetag(tag) {
