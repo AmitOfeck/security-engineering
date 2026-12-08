@@ -10,7 +10,7 @@ Applies to all code under `src/` and `test/`. Background: D-17, D-19, D-28, D-29
 - No abstraction without a second use. Later specs add a category or a screen; they do not need a plugin system now.
 
 ## Signals and findings
-- A signal is a function `(input) => Finding[]`. It never throws on odd input; it returns no finding instead.
+- A signal is a function `(ctx: Context) => { findings, info }` (`src/core/context.ts`). The message is parsed once into the context. A signal never throws on odd input; it returns no finding instead. `info` holds 0-point notes such as "Gmail verified".
 - A finding has: category, rule id, points, a reason template id, raw evidence, and a source label. Strong or weak is decided in one place in scoring, never in a signal.
 - Reason text is a fixed template. Email data appears only as evidence.
 

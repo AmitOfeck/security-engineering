@@ -1,23 +1,30 @@
-// Trigger entry points. Every exception is caught here and shown as an error card,
-// never as a score (D-6). The log line holds no message content (addon-code standard).
-import { renderError, renderHomepage, renderPlaceholder } from './card/render';
+// Trigger entry points. Every exception becomes the error card, never a score (D-6), and the
+// log line holds only the stage and the error class, never message content.
+import { renderError, renderHomepage, renderResult } from './card/render';
+import { analyze } from './core/analyze';
+import { guard } from './core/guard';
+import { toViewModel } from './core/view/viewModel';
+import { readMessage, type GmailEvent } from './gmail/adapter';
 
 type Card = GoogleAppsScript.Card_Service.Card;
 
-function guarded(stage: string, run: () => Card): Card {
-  try {
-    return run();
-  } catch (err) {
-    // Only the stage and the error class: the message text may quote email content.
-    console.error(JSON.stringify({ stage, error: err instanceof Error ? err.name : 'unknown' }));
-    return renderError();
-  }
-}
+const log = (line: string): void => console.error(line);
 
 export function onHomepage(): Card {
-  return guarded('homepage', renderHomepage);
+  return guard(() => renderHomepage(), renderError, log);
 }
 
-export function onGmailMessage(): Card {
-  return guarded('message', renderPlaceholder);
+export function onGmailMessage(event: GmailEvent): Card {
+  return guard(
+    (stage) => {
+      stage.current = 'read';
+      const input = readMessage(event);
+      stage.current = 'analyze';
+      const result = analyze(input);
+      stage.current = 'render';
+      return renderResult(toViewModel(result));
+    },
+    renderError,
+    log,
+  );
 }

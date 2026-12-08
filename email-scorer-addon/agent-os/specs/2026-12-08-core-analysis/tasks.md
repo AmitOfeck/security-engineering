@@ -18,10 +18,10 @@ The add-on stays deployable after every group. `npm run check` means lint, `tsc 
 - **Verify:** `npm run check`.
 
 ## Group 3: Scoring, view-model, card and adapter (deployable: a real card with no signals yet)
-- [ ] T10: `types.ts` and `scoring.ts`: caps, strong or weak, `NEVER_STRONG`, both overrides, thresholds (AC-30 to AC-35).
-- [ ] T11: `view/text.ts`: `displayText` (truncate, make visible, escape) and `defang` (AC-37, AC-38).
-- [ ] T12: `view/viewModel.ts`: sort, top 8, override line, info lines, next steps, not-checked line (AC-36).
-- [ ] T13: `card/render.ts`, `gmail/adapter.ts` (header cut, 1 MB HTML cap, names and types only), and `analyze.ts` wired into `main.ts`. A lint rule forbids `UrlFetchApp`, `getBytes`, `getDataAsString` and `copyBlob` (AC-22, AC-25).
+- [x] T10: `types.ts` and `scoring.ts`: caps, strong or weak, `NEVER_STRONG`, both overrides, thresholds (AC-30 to AC-35).
+- [x] T11: `view/text.ts`: `displayText` (truncate, make visible, escape) and `defang` (AC-37, AC-38).
+- [x] T12: `view/viewModel.ts`: sort, top 8, override line, info lines, next steps, not-checked line (AC-36).
+- [x] T13: `card/render.ts`, `gmail/adapter.ts` (header cut, 1 MB HTML cap, names and types only), and `analyze.ts` wired into `main.ts`. A lint rule forbids `UrlFetchApp`, `getBytes`, `getDataAsString` and `copyBlob` (AC-22, AC-25).
 - **Verify:** `npm run check`; a test that `analyze()` throwing yields the error card view (AC-39).
 
 ## Group 4: Signals (one commit each)
