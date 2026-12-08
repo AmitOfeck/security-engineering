@@ -36,5 +36,5 @@ The add-on stays deployable after every group. `npm run check` means lint, `tsc 
 ## Group 5: Verification and documents
 - [x] T20: Deploy, test in Gmail, measure a large message (AC-40 to AC-42).
 - [x] T21: Update `docs/how-detection-works.md` for D-12 and D-17 to D-31. Add a run-and-deploy section to the add-on README.
-- [ ] T22: `npm audit`, bundle size, `/code-review` and fixes, then `report.md` with every acceptance criterion and its evidence.
+- [x] T22: `npm audit`, bundle size, `/code-review` and fixes, then `report.md` with every acceptance criterion and its evidence.
 - **Verify:** `report.md` lists pass, fail or not verified for AC-1 to AC-43.
