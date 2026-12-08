@@ -27,7 +27,7 @@ Applies to every change in this project. When a rule is broken on purpose, recor
 ## Authorization
 Sources: OWASP Authorization and IDOR Prevention Cheat Sheets, OWASP ASVS 5.0 (V8), OWASP API Security Top 10 2023 (API1, API3, API5).
 - Every non-public route declares what it needs: `@RequirePermissions(...)` or `@Authenticated()`. One global guard checks it on every request; a route with neither marker is refused (D-77). Code checks permissions, never role names (D-6).
-- A request's permissions are read from the database on every request, never from the token or a cache, so a change takes effect on the next request (D-82). Unknown permission strings grant nothing.
+- A request's permissions come from the access token, set at login and refresh. Routes that need a permission in `FRESH_CHECK_PERMISSIONS` (`users:manage`) read user, session and permissions from the database on every request (D-150). A new permission that lets someone change users or roles goes in that list. Unknown permission strings grant nothing.
 - Object ownership is enforced inside the database query, through the one scope function for that kind of object (D-84). Never load first and filter afterwards.
 - Another user's object returns the same 404 and body as a missing one (D-5). A missing permission returns `403 { "error": "Forbidden" }`.
 - Every read path (list, count, by id, and anything loaded alongside, such as tags) starts from the scoped query, so nothing outside the caller's scope can be returned, counted or inferred.
@@ -38,7 +38,7 @@ Sources: OWASP Authorization and IDOR Prevention Cheat Sheets, OWASP ASVS 5.0 (V
 ## Tokens and cookies
 Sources: RFC 8725, OWASP JSON Web Token and Session Management Cheat Sheets, OWASP ASVS 5.0 (V3.3, V3.5, V7, V9).
 - Access tokens are JWTs signed with HS256 only. The algorithm is pinned on both sign and verify, so `alg: none` and algorithm switching are rejected. `exp`, `iat`, `iss`, `aud` and `typ` are set and checked.
-- A token carries identifiers only. Role, permissions and status are read from the database on every request.
+- A token carries the caller's id, session id, email, role and permissions, and lives 15 minutes. The guard accepts it without the database; only fresh-check routes read the database (D-150). Never put a secret or a password hash in a token.
 - The signing secret is at least 32 random bytes from the environment, validated at startup. Never a password, never reused for another purpose.
 - Refresh tokens are at least 256 random bits from `crypto.randomBytes`. Only a SHA-256 hash is stored, and tokens are looked up by that hash.
 - Cookies that hold credentials are `HttpOnly`, `Secure` and `SameSite=Strict`, with the narrowest `Path`, a `__Secure-` prefix and an explicit lifetime. Their values are never readable by scripts and never logged.

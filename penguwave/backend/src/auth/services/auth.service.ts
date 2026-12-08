@@ -2,6 +2,7 @@ import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { SecurityLogService } from '../../common/security-log.service.js';
 import type { User } from '../../users/user.entity.js';
+import type { AuthenticatedUser } from '../decorators/auth.decorators.js';
 import { UsersService } from '../../users/users.service.js';
 import { createDummyHash, verifyPassword } from '../../common/password.js';
 import {
@@ -120,15 +121,46 @@ export class AuthService implements OnModuleInit {
     });
   }
 
+  /**
+   * The caller as the database has them now, or null if the user is gone or
+   * disabled, or the session has ended. Used only for fresh-check routes
+   * (D-150); every other route trusts the access token.
+   */
+  async currentUser(
+    userId: string,
+    sessionId: string,
+  ): Promise<AuthenticatedUser | null> {
+    const user = await this.users.findById(userId);
+    if (
+      !user ||
+      user.status !== 'active' ||
+      !(await this.refreshTokens.isSessionActive(sessionId))
+    ) {
+      return null;
+    }
+    return {
+      id: user.id,
+      email: user.email,
+      role: user.role,
+      status: user.status,
+      permissions: await this.users.permissionsOf(user.role),
+    };
+  }
+
   private async tokensFor(
     user: User,
     refreshToken: IssuedRefreshToken,
   ): Promise<SessionTokens> {
-    // Identifiers only: role and status are read from the database on
-    // every request (D-3, D-68). `sid` ties the token to its session (D-64).
+    // The token carries what the guard needs, so it can accept a request
+    // without the database (D-150). Login and refresh already checked that
+    // the user is active; the permissions are those of the role right now.
+    // `sid` ties the token to its session for fresh-check routes (D-64).
     const accessToken = await this.jwt.signAsync({
       sub: user.id,
       sid: refreshToken.familyId,
+      email: user.email,
+      role: user.role,
+      perms: await this.users.permissionsOf(user.role),
     });
     return { accessToken, refreshToken, user };
   }
