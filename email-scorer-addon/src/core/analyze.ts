@@ -6,6 +6,7 @@ import { hiddenTextSignal } from './signals/hiddenText';
 import { impersonationSignal } from './signals/impersonation';
 import { linksSignal } from './signals/links';
 import { replyToSignal } from './signals/replyTo';
+import { textSignal } from './signals/text';
 import { score } from './scoring';
 import type { Finding, Info, MessageInput, Result } from './types';
 
@@ -17,6 +18,7 @@ export const SIGNALS: Signal[] = [
   linksSignal,
   attachmentsSignal,
   hiddenTextSignal,
+  textSignal,
 ];
 
 export function analyze(input: MessageInput, signals: Signal[] = SIGNALS): Result {

@@ -25,12 +25,12 @@ The add-on stays deployable after every group. `npm run check` means lint, `tsc 
 - **Verify:** `npm run check`; a test that `analyze()` throwing yields the error card view (AC-39).
 
 ## Group 4: Signals (one commit each)
-- [ ] T14: Sender authentication (AC-3 to AC-8).
-- [ ] T15: Brands, confusables, the lookalike function, impersonation, and Reply-To (AC-9 to AC-17, AC-14).
-- [ ] T16: Links, with the tracker list (AC-18 to AC-21).
-- [ ] T17: Attachments (AC-23, AC-24).
-- [ ] T18: Hidden text (AC-26, AC-27).
-- [ ] T19: Text rules (AC-28, AC-29).
+- [x] T14: Sender authentication (AC-3 to AC-8).
+- [x] T15: Brands, confusables, the lookalike function, impersonation, and Reply-To (AC-9 to AC-17, AC-14).
+- [x] T16: Links, with the tracker list (AC-18 to AC-21).
+- [x] T17: Attachments (AC-23, AC-24).
+- [x] T18: Hidden text (AC-26, AC-27).
+- [x] T19: Text rules (AC-28, AC-29).
 - **Verify:** `npm run check` after each task. After T19, deploy with clasp and open a crafted email and a normal email in Gmail (AC-40).
 
 ## Group 5: Verification and documents
