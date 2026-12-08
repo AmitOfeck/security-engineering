@@ -65,5 +65,10 @@
     "better-sqlite3@13.2.0": true,
     "fsevents": false,
     "argon2@0.45.2": true
+  },
+  "overrides": {
+    "@nestjs/cli": {
+      "minimatch": "11.0.10"
+    }
   }
 }

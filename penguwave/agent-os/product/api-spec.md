@@ -7,7 +7,7 @@ The API we implement. Based on the provided contract (`frontend/docs/api_contrac
 - JSON in and out. Every error body is `{ "error": "<human-readable message>" }` (C-3.3).
 - Unknown body fields are rejected with 400 (D-1).
 - Authentication: `Authorization: Bearer <access token>` on every endpoint except login, refresh and logout, which use the refresh cookie instead (D-3).
-- The refresh cookie is `__Secure-refresh_token`: `httpOnly`, `Secure`, `SameSite=Strict`, with path `/api/auth`, so it reaches refresh and logout and nothing else (D-3, D-66). A session ends after 1 hour without a refresh or 8 hours after login (D-61).
+- The refresh cookie is `__Secure-refresh_token`: `httpOnly`, `Secure`, `SameSite=Strict`, with path `/api/auth`, so the browser sends it only to `/api/auth/*`, and only refresh and logout read it (D-3, D-66). A session ends after 1 hour without a refresh or 8 hours after login (D-61).
 - Cross-site state-changing requests are rejected with 403 by an origin check (D-67).
 - Authorization is by permission, not role name (D-6). Every non-public endpoint requires a stated permission or any signed-in user (D-77).
 
@@ -46,7 +46,7 @@ The API we implement. Based on the provided contract (`frontend/docs/api_contrac
 - **200:** `{ "message": "Logged out" }`. Revokes the refresh token family identified by the cookie and clears the cookie. Idempotent: returns 200 even when there is no valid cookie, so logout always succeeds from the user's point of view (D-3). Not rate limited, so it is never refused with 429 (D-114).
 
 ### `GET /api/auth/me` — authenticated
-- **200:** `{ "id", "email", "role", "status", "permissions" }`. `permissions` is the sorted list of the caller's permissions right now, for example `["events:read:all", "users:manage"]` (**Δ** D-104). It tells the frontend what to show; every route still checks permissions itself.
+- **200:** `{ "id", "email", "role", "status", "permissions" }`. `permissions` is the sorted list of the caller's permissions from the access token, for example `["events:read:all", "users:manage"]` (**Δ** D-104). They were read at login or the last refresh, so they can be up to 15 minutes old, and `status` is always `"active"` (D-150). It tells the frontend what to show; every route still checks permissions itself.
 - **401:** `{ "error": "Authentication required" }`
 
 ## Events

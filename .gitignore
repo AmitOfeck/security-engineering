@@ -26,3 +26,7 @@ venv/
 .idea/
 .vscode/
 *.log
+
+# Local tools: the session launch config and generated Archify diagrams
+/.claude/
+.archify/
