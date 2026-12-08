@@ -1,5 +1,6 @@
 // MessageInput -> Result: parse once, run every signal, score.
 import { buildContext, type Signal } from './context';
+import { attachmentsSignal } from './signals/attachments';
 import { authSignal } from './signals/auth';
 import { impersonationSignal } from './signals/impersonation';
 import { linksSignal } from './signals/links';
@@ -13,6 +14,7 @@ export const SIGNALS: Signal[] = [
   impersonationSignal,
   replyToSignal,
   linksSignal,
+  attachmentsSignal,
 ];
 
 export function analyze(input: MessageInput, signals: Signal[] = SIGNALS): Result {
