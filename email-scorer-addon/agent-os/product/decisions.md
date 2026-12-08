@@ -13,20 +13,31 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
 - **Why:** Everything in an email is attacker-controlled (mission principle 1), so we prefer signals the attacker cannot set, or contradictions between fields. Each signal is explainable in one sentence (principle 2), needs only the current message (least privilege, principle 3), and fits the 30-second add-on execution limit. An independent research pass against industry and research sources (Microsoft Defender, CISA, NCSC, RFC 8601 and 7960, the PILFER phishing study) reached the same shortlist. Evidence, sources, and where each signal sits in the email: `research/signals.md`.
 - **Alternatives:** A longer list of signals; rejected by the assignment's "few signals well" guidance (G-2). Signals considered and dropped are recorded in D-3.
 - **Trade-off:** Static checks miss QR codes in images, links inside attachments, phishing pages on legitimate hosting (Google Docs, SharePoint), and mail sent from a real but compromised account. These go in the README's known limitations. Signals 3 and 6 are noisy on legitimate mail (newsletters, ticketing systems, real invoices), so their weights stay low; exact weights are decided with the scoring model (O2).
+- **Refinements (review, 2026-12-08):**
+  - **Signal 1 is a safety net, not the main signal.** Gmail enforces DMARC: a failure under `p=reject` is not delivered, and under `p=quarantine` it goes to Spam, where add-ons do not run (scope-test spike). Signal 1 still catches failures from domains with `p=none`. When authentication passes, the card shows it as information ("sender verified as X").
+  - **Signal 4 ignores click-tracking links.** Newsletters show `www.brand.com` but link through an email service (for example SendGrid, Mailchimp). A link whose domain is the sender's own domain, or a short list of known email-service tracking domains, is not flagged. This is the main expected false positive.
+  - **Signal 5 targets what Gmail lets through.** Gmail already blocks executable attachments, so the check focuses on HTML, SVG, macro files, disk images and double extensions.
+  - No signals are added. External reputation is a separate layer, decided in D-3 and O3.
 
 ## D-2: Trust only the authentication header that Gmail itself added
 - **Decision:** Read the raw message and use only the topmost `Authentication-Results` header stamped by `mx.google.com`. Ignore any other copy.
 - **Why:** An attacker can insert their own `Authentication-Results` header claiming "pass". RFC 8601 says to trust the header only when it was added by your own receiving server. Apps Script's `getHeader()` returns a single value, so we parse the raw content to see every copy. Sources: `research/signals.md`, signal 1.
 - **Alternatives:** `getHeader('Authentication-Results')`; rejected because it may return the forged copy.
-- **Trade-off:** We parse raw headers ourselves, which is more code. Two things are unconfirmed and must be tested before implementation: that reading the raw content works with only the current-message scope (the docs list the full-mailbox scope; a public add-on shows it working without it), and that Gmail's server id is always exactly `mx.google.com`.
+- **Trade-off:** We parse raw headers ourselves, which is more code.
+- **Verified (scope-test spike, 2026-12-08):** reading the raw content works with only the current-message scope, and Gmail's server id was exactly `mx.google.com` in every tested mail (personal, newsletter, attachment, company). Results: `spikes/scope-test/README.md`.
+- **Refinements (review, 2026-12-08):**
+  - The card labels the result as Gmail's, for example "Gmail verified: SPF pass, DKIM pass, DMARC pass", so the user knows its source.
+  - No header (for example internal mail): 0 points and "could not verify sender". No penalty.
+  - Known limitation: organizations that route mail through their own filtering gateway before Gmail can see authentication fail on legitimate mail. A personal Gmail account is not affected.
 
 ## D-3: Signals we deliberately do not implement
 - **Decision:** We do not build:
   - **Opening, following or scanning links** (sandboxes, redirect unshortening, URL scanners that visit the page). It breaks mission principle 3, can tell the attacker the mailbox is live, and can use up one-time password-reset links.
   - **Analysis of the mail's server hops and sender IP location.** Every hop below Google's own is attacker-writable, and the result is hard to explain.
   - **"First-time sender" checks.** Microsoft uses this signal, but it needs a search of the whole mailbox, which means a Restricted full-mailbox scope.
-  - **Domain age lookups.** A useful signal, but it costs an extra third-party call per domain and reveals the sender's domain. Listed as future work.
-  - **ML or LLM classification of the text.** Hard to explain, sends the whole email to a third party, and open to prompt injection written by the attacker.
+  - ~~**Domain age lookups.**~~ Moved into scope by D-9.
+  - **ML or LLM *classification* of the text** (a model that outputs a score or verdict). Hard to explain, and open to prompt injection written by the attacker. A bounded AI layer that only extracts quoted evidence is in scope instead (D-10).
+- **Revised (review, 2026-12-08):** domain age and a bounded AI layer moved into scope after the independent review and the user's decision. "First-time sender" stays out; a weak approximation ("not seen in your scan history") may come from scan history if that is built.
 - **Why:** Least privilege, never touching links, explainability, and the assignment's "avoid over-engineering" guidance (G-2). Choosing what not to build is part of the evaluation. Sources per item: `research/signals.md`, "What we dropped, and why".
 - **Alternatives:** Implementing any of the above; rejected for the reasons given per item.
 - **Trade-off:** We lose detection of new domains and of first-contact fraud. Each omission is listed in the README's known limitations.
@@ -39,20 +50,28 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
 - **Alternatives:**
   - Plain sum without overrides: simpler, but has both failure modes above.
   - The single highest-severity signal decides: simplest to explain, but ignores accumulation, so three medium signals count the same as one.
-  - A machine-learning model: rejected in D-3.
+  - A machine-learning model that outputs the score: rejected in D-3; the AI layer only extracts evidence (D-10).
 - **Trade-off:** Two extra rules to explain and test. The overrides can disagree with the number shown (for example 65 points with a "Likely malicious" verdict); the card states which rule applied.
+- **Refinement (review, 2026-12-08):** Every finding is classed in advance as strong or weak. Findings from external services or the AI layer (D-9, D-10) are never strong, so no one can trigger the "two strong findings" override by manipulating an outside service or the model.
 
 ## D-5: No negative points
 - **Decision:** Signals only add points. A check that passes (for example authentication passing) adds 0 and is shown to the user as information only.
 - **Why:** A lookalike domain the attacker registered passes SPF, DKIM and DMARC. If a pass subtracted points, the attacker could "buy down" the score with signals they control.
 - **Alternatives:** Small negative weights for passes, as SpamAssassin uses; fewer false alarms on legitimate mail, but rejected for the reason above.
 - **Trade-off:** Legitimate mail that trips one noisy signal gets no credit for passing authentication. Low weights on noisy signals (D-8) compensate.
+- **Refinement (review, 2026-12-08):** The impersonation check does not fire when DMARC passes for the brand's own official domain (for example a real PayPal newsletter sent through an email service but aligned to `paypal.com`). This is a condition inside the check, not a negative score. If a user allowlist is built (O5), it is honored only when DMARC passes for the allowlisted domain, so an attacker cannot spoof their way onto it.
 
 ## D-6: The card shows the score, the verdict, and the reasons
 - **Decision:** The card shows a number from 0 to 100, a verdict in words, and the list of contributing reasons sorted by points, each with the evidence that triggered it. If an override rule set the verdict, the card says so.
 - **Why:** The assignment asks for a score, a clear verdict, and an explanation of contributing signals (R-2, R-3, R-4).
 - **Alternatives:** Verdict and reasons without a number; avoids false precision, but the assignment asks for a score explicitly.
 - **Trade-off:** A number can look more precise than a heuristic is. The README states the weights are estimates.
+- **Refinements (review, 2026-12-08):**
+  1. **What to do next:** for Suspicious and Likely malicious, the card says: don't click links, check with the sender through a channel you already know, use Gmail's "Report phishing".
+  2. **What was not checked:** one short line, for example "Not checked: QR codes in images, attachment contents, links inside attachments", so "No strong indicators" is not read as "safe".
+  3. **Source of each reason:** each reason is labeled Gmail, built-in check, RDAP, or AI, so the reader sees what is fact and what is estimate.
+  4. **Card safety:** every value taken from the email (display name, link text, file name, quotes) is HTML-escaped and truncated, and nothing from the email is clickable. Card widgets render basic HTML, so unescaped text could plant a fake "safe" line or a link.
+  5. **Errors look like errors:** if analysis fails, the card says "Could not analyze this email", never a score of 0.
 
 ## D-7: Verdict wording does not promise safety
 - **Decision:** The three verdicts are "No strong indicators", "Suspicious" and "Likely malicious".
@@ -99,3 +118,88 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
 - **Why:** Weights follow D-1's ranking. Signals the attacker cannot set (a DMARC failure under a reject policy) or that expose a contradiction (a lookalike domain, a double extension, which has almost no legitimate use) weigh most. Noisy signals (Reply-To on free mail, urgency language) are kept low so they cannot reach "Suspicious" alone. The thresholds follow the research's example and are calibrated so that one strong finding alone is Suspicious and two are Likely malicious.
 - **Alternatives:** Equal weights for all signals; simpler, but ignores the large differences in forgeability and false-positive rate found in the research.
 - **Trade-off:** The numbers are an informed estimate, not fitted to data. Before submission they are checked against a small set of samples (real mail plus public phishing examples) and adjusted; the README states they are heuristic.
+
+## D-9: Domain age from RDAP as the first external signal
+- **Decision:** Look up the registration date of the sender's domain and of the distinct link domains through RDAP (the official, free successor to WHOIS). A domain registered recently gets points (weight set with the scoring update). Only registrable domain names are sent, never full URLs or email content. Lookups run in parallel with a time budget, results are cached, and a failed lookup shows "domain age unavailable", not 0 points silently.
+- **Why:** The assignment asks what can be learned from external sources. A newly registered domain is a classic phishing sign, and it catches exactly the case the in-email checks miss: an attacker who registered their own domain and passes SPF, DKIM and DMARC. RDAP needs no API key and reveals only a domain name.
+- **Alternatives:** No external data (the earlier D-3 position); rejected as a grading risk and a real detection gap. Reputation lists (URLhaus and others) are decided separately with the open question O3.
+- **Trade-off:** One more permission (`script.external_request`) and a third-party call per domain, which reveals which domains the user received mail from. Some registries do not return a registration date.
+
+## D-10: A bounded AI layer that extracts evidence; code decides the score
+- **Decision:** An optional AI analysis (Claude, through the Anthropic Messages API) reads the email text and returns only structured findings from a closed list (for example "asks to enter a password", "asks to change bank details", "deadline pressure"), each with a verbatim quote. The model never outputs a score, a verdict or explanation text. Safeguards:
+  1. Off by default; the user turns it on, and the card says the text was sent to the AI provider.
+  2. Fixed instructions; the email is sent as delimited data, never as instructions.
+  3. Output forced to a JSON schema with closed lists and quote fields only.
+  4. Every quote must appear verbatim in the (normalized) email; unverified findings are dropped.
+  5. All AI findings sit in one category with a cap of 25 points, are always weak, and never count toward the "two strong findings" override. The AI alone can never push a verdict above "Suspicious".
+  6. The keyword rules for text cues always run; AI findings add on top and never replace them. So a manipulated model that reports nothing leaves the result equal to the no-AI result.
+  7. Invisible text is removed before sending (see D-11); Unicode is normalized; direction-control characters are stripped from quotes shown on the card.
+  8. Before sending: links reduced to their host, one-time codes and long numbers masked, email addresses masked; no headers or attachments are sent.
+  9. Explanations on the card are fixed templates plus the verified quote, escaped; nothing from the email is clickable.
+  10. API key in Script Properties, outbound calls limited by the manifest's allowlist, results cached per message, a response size limit, a ~10 s timeout, and nothing about the request is logged. Any failure shows "AI analysis unavailable".
+- **Why:** Keyword lists miss reworded requests, and listing every phrasing is endless. The assignment allows AI tools and grades reasoning and security awareness. The design follows the industry pattern (Microsoft uses LLMs to detect intent as one layer among many signals) and the OWASP guidance for LLM apps: separate instructions from data, treat model output as untrusted, clean data before sending. A red-team review (2026-12-08) broke the first draft in two places (AI could replace the rules, and a finding outside the cap could trigger the override); both are fixed above.
+- **Alternatives:**
+  - Keyword rules only: no data leaves Google, but misses reworded requests.
+  - The model returns the score and reasons: simplest, but the attacker writes the input, so the number and the "evidence" can be steered.
+  - A model-reported "this email talks to an AI" flag and a model-reported "claimed sender" cross-check: cut, because the attacker controls the first and the second could flag legitimate mail ("Paid via PayPal") as impersonation.
+- **Trade-off:** When turned on, cleaned email text leaves Google. Prompt injection cannot be fully prevented; the design limits its effect instead. One API key to protect and a per-call cost. A vendor study (Abnormal) found a single LLM alone caught only about half of attacks, which is why it is one capped layer, not the judge.
+
+## D-11: Detect hidden text
+- **Decision:** A deterministic check flags text the reader cannot see: `display:none`, zero or tiny font size, text colored like its background, and zero-width characters. Hidden text is removed before the AI layer and before quote checks, and its presence adds points.
+- **Why:** Hidden text is used to fool filters and AI readers while the human sees a clean email; a published proof of concept hijacked Gemini's Gmail summaries this way. It has almost no legitimate use in the body text, so the check is precise.
+- **Alternatives:** Ignore it; rejected because the AI layer (D-10) would otherwise read text the user never sees.
+- **Trade-off:** Some marketing templates hide preheader text; the check must ignore a short hidden preheader at the top to avoid false alarms.
+
+## D-12: Updated weights after adding D-9, D-10 and D-11 (pre-calibration)
+- **Decision:** D-8's table is updated as follows; everything not listed stays as in D-8. Thresholds stay 0-29 / 30-69 / 70-100.
+  ```
+  1. Sender authentication                         max 40
+     dmarc=fail, policy none / no DMARC,
+       and SPF + DKIM both not pass                  25  strong   (was 20)
+  6. Requests and pressure in the text             max 25  always weak   (was 15)
+     keyword rules: password or payment request 10, urgency 5
+     AI findings (D-10), quote-verified, added on top up to the cap
+  7. Domain age (D-9)                              max 20  always weak
+     sender or link domain registered < 30 days ago  20
+  8. Hidden text (D-11)                            max 30
+     hidden text block (not a short preheader)       15  weak
+     hidden text that addresses a scanner or AI      30  strong
+  ```
+  Strong/weak labels for D-8's other findings: 25 points or more is strong, as D-4 defines, except categories 6 and 7, which are always weak.
+- **Why:** Gmail blocks or spam-folders DMARC failures under reject/quarantine, so a failure under `p=none` is the realistic spoofing case that reaches the inbox; it moves up to strong. Category 6 grows to hold the AI layer but stays weak (red-team requirement). Domain age is external and has legitimate exceptions, so it stays weak. Hidden instructions to a scanner have no legitimate use and the check is deterministic, so it is strong.
+- **Alternatives:** A lookalike domain alone (40) forced to "Likely malicious"; not adopted before calibration, because similarity checks can misfire on legitimate brand-related domains.
+- **Trade-off:** Still an informed estimate. Before submission the weights are run against about 20 samples (half legitimate, half public phishing such as the `phishing_pot` collection) plus crafted prompt-injection emails, adjusted, and the results table goes in the README.
+
+## D-13: URLhaus reputation lookup for link domains
+- **Decision:** Check the distinct link domains (and the sender domain) against URLhaus (abuse.ch's public list of malware-distribution sites) using its free Auth-Key. Only domain names are sent. Same plumbing as D-9: parallel requests, time budget, cache, "unavailable" on failure. A listed domain is a **strong** finding worth 35 points. This is the one declared exception to "external findings are never strong" (D-4), because each URLhaus entry is a confirmed malicious site, not an estimate.
+- **Why:** The assignment names external reputation data. URLhaus is free, allows domain-only lookups, and its entries are verified.
+- **Alternatives:**
+  - VirusTotal public API: non-commercial use only, 4 requests per minute.
+  - Google Safe Browsing: non-commercial only; the commercial Web Risk Lookup API sends the full URL, and its private hash-prefix mode is too much work for this scope.
+  - Spamhaus DBL: needs DNS queries, which Apps Script cannot make.
+- **Trade-off:** URLhaus covers malware distribution better than credential phishing, so a clean result means little. One more key to protect (Script Properties) and one more third party that learns which domains appear in the user's mail.
+
+## D-14: Apps Script only, no backend
+- **Decision:** All logic runs in Apps Script. No backend service.
+- **Why:** A backend would add hosting, authentication between the add-on and the backend, and more secrets, for little gain at this scope (assignment: avoid over-engineering).
+- **Alternatives:** A backend proxy; it would hide the API keys from script editors, share a cache across users and centralize rate limits.
+- **Trade-off:** API keys live in Script Properties, readable by anyone with edit access to the script. The README states that production would move the AI and reputation calls behind a backend or a secret manager.
+
+## D-15: Personal blocklist, allowlist and scan history
+- **Decision:** Build all three, stored per user in `UserProperties`.
+  - **Blocklist** (address or domain): forces "Likely malicious" with the reason "You blocked this sender".
+  - **Allowlist** (address or domain): skips the content checks only when DMARC passes for that domain (D-5), so a spoofed allowlisted sender is still scored.
+  - **Scan history:** the last 20 scans, storing only time, sender domain, score and verdict; no subject, body or addresses. It also powers a weak "not seen before in your scan history" note.
+- **Why:** All three are listed in the assignment and are small to build. The DMARC condition on the allowlist is a security detail an attacker would otherwise exploit.
+- **Alternatives:** Skip them (fewer features), or store history with subjects for context (more useful, but stores message content).
+- **Trade-off:** More card screens and settings. History is per user and per device-independent but small; it is not a full audit log.
+
+## D-16: OAuth scopes and outbound allowlist
+- **Decision:** The manifest requests exactly:
+  - `gmail.addons.execute` and `gmail.addons.current.message.readonly` (read only the open message; confirmed sufficient by the scope-test spike, including raw headers),
+  - `script.external_request` (RDAP, URLhaus, Anthropic),
+  - `script.storage` (lists and history).
+  No full-mailbox scope. `urlFetchWhitelist` limits outbound calls to the RDAP, URLhaus and Anthropic endpoints.
+- **Why:** Least privilege: each scope maps to a feature, and the consent screen stays short.
+- **Alternatives:** Full-mailbox read (`gmail.readonly`) for first-time-sender checks; rejected in D-3.
+- **Trade-off:** To verify during implementation: RDAP bootstrap servers redirect to each registry's own host, which the URL allowlist may block; if so, call known registry endpoints directly for common TLDs and show "unavailable" for the rest.
