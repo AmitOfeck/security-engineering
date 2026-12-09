@@ -11,6 +11,7 @@ import { analyze } from '../src/core/analyze';
 import { buildContext } from '../src/core/context';
 import type { AiResult, Result } from '../src/core/types';
 import { emlToInput } from '../test/eml';
+import { readGeminiKey } from './key';
 
 const DIR = 'eval/emails';
 const OUT = 'eval/results';
@@ -24,13 +25,6 @@ const PRICES: Record<AiModel, { input: number; output: number }> = {
 const RETRY_WAIT_MS = 20_000;
 const MAX_TRIES = 4;
 const sleep = (ms: number) => new Promise((res) => setTimeout(res, ms));
-
-function readKey(): string {
-  const line = readFileSync('.env.local', 'utf8').split('\n').find((l) => l.startsWith('GEMINI_API_KEY='));
-  const key = line?.slice('GEMINI_API_KEY='.length).trim();
-  if (!key) throw new Error('GEMINI_API_KEY missing in .env.local');
-  return key;
-}
 
 const verdictShort = (r: Result): string => ({ none: 'none', suspicious: 'susp.', malicious: 'malic.' })[r.verdict];
 
@@ -96,7 +90,12 @@ async function runOne(file: string, model: AiModel, key: string) {
   };
 }
 
-const key = readKey();
+const read = readGeminiKey();
+if ('error' in read) {
+  console.error(read.error);
+  process.exit(1);
+}
+const { key } = read;
 const models = (process.argv.slice(2).length ? process.argv.slice(2) : [AI_MODEL]) as AiModel[];
 for (const m of models) if (!(m in AI_MODEL_OPTIONS)) throw new Error(`unknown model ${m}`);
 const files = readdirSync(DIR).filter((f) => f.endsWith('.eml')).sort();
