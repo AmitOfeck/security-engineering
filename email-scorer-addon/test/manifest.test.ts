@@ -19,7 +19,7 @@ describe('manifest (AC-41, spec 2 AC-15, spec 3 AC-20, spec 4 AC-12)', () => {
     ]);
   });
 
-  it('allows outbound calls only to the RDAP servers in the map, URLhaus and the Anthropic Messages API (D-42, D-55)', () => {
+  it('allows outbound calls only to the RDAP servers in the map, URLhaus and the Anthropic Messages API (D-42, D-56)', () => {
     const expected = new Set([...Object.values(RDAP_SERVERS), URLHAUS_HOST_ENDPOINT, ANTHROPIC_PREFIX]);
     expect(ANTHROPIC_MESSAGES_URL.startsWith(ANTHROPIC_PREFIX)).toBe(true);
     expect(new Set(manifest.urlFetchWhitelist)).toEqual(expected);

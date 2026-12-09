@@ -12,7 +12,7 @@ export const KEYS = { block: 'blocklist', allow: 'allowlist', history: 'history'
 /** Raw strings as the storage adapter read them; null when the key is absent. */
 export type StoredRaw = { blocklist: string | null; allowlist: string | null; history: string | null; ai: string | null };
 
-/** The stored values of the AI switch (spec 4, D-56). */
+/** The stored values of the AI switch (spec 4, D-57). */
 export const AI_ON = 'on';
 export const AI_OFF = 'off';
 
@@ -20,7 +20,7 @@ export type UserData = {
   blocklist: string[];
   allowlist: string[];
   history: Scan[];
-  /** The user turned AI analysis on. Off unless the stored value is exactly "on" (D-10, D-56). */
+  /** The user turned AI analysis on. Off unless the stored value is exactly "on" (D-10, D-57). */
   aiEnabled: boolean;
   /** Some stored value could not be read; the card says the lists were not applied (D-40). */
   unavailable: boolean;

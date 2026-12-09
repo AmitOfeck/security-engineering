@@ -34,7 +34,7 @@ export type SettingsView = {
   allow: string;
   history: string;
   intro: string;
-  /** The AI switch (spec 4, D-56): its state and the fixed text that says what is sent, and where. */
+  /** The AI switch (spec 4, D-57): its state and the fixed text that says what is sent, and where. */
   aiOn: boolean;
   aiLabel: string;
   aiHelp: string;

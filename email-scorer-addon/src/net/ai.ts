@@ -1,4 +1,4 @@
-// The only code that sends the AI request (D-19, D-55). Like adapter.ts, it hands the real network,
+// The only code that sends the AI request (D-19, D-56). Like adapter.ts, it hands the real network,
 // the per-user cache and a fresh nonce to the pure runAi and decides nothing itself. It logs nothing:
 // no text, response or key ever reaches a log line. The key comes from src/storage/.
 import type { FetchRequest } from '../core/lookup/requests';

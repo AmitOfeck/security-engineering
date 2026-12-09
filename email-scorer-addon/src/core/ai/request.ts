@@ -7,7 +7,7 @@ export const ANTHROPIC_MESSAGES_URL = 'https://api.anthropic.com/v1/messages';
 /** The API version header the current API reference uses. */
 export const ANTHROPIC_VERSION = '2026-10-21';
 /**
- * The two models compared on the eval set (D-54). Opus 5.5 always thinks, so the lowest effort is
+ * The two models compared on the eval set (D-55). Opus 5.5 always thinks, so the lowest effort is
  * the only way to bound its latency; Haiku 5.5 can run without thinking.
  */
 export const AI_MODEL_OPTIONS = {
@@ -15,19 +15,19 @@ export const AI_MODEL_OPTIONS = {
   'claude-haiku-5-5': { output_config: {}, thinking: { type: 'disabled' } },
 } as const;
 export type AiModel = keyof typeof AI_MODEL_OPTIONS;
-/** Chosen in D-54 from the latencies measured on the eval set. */
+/** Chosen in D-55 from the latencies measured on the eval set. */
 export const AI_MODEL: AiModel = 'claude-opus-5-5';
-/** The output is a few short quotes; this bounds the cost and the size of a hostile answer (D-55). */
+/** The output is a few short quotes; this bounds the cost and the size of a hostile answer (D-56). */
 export const AI_MAX_TOKENS = 1024;
-/** Fits beside spec 2's 5 s lookups inside the 30 s add-on limit (D-44, D-55). */
+/** Fits beside spec 2's 5 s lookups inside the 30 s add-on limit (D-44, D-56). */
 export const AI_TIMEOUT_SECONDS = 10;
 /** Part of the cache key: a new prompt or schema never reuses an answer to the old one. */
 export const AI_PROMPT_VERSION = 'v1';
 
 /**
- * The output schema (D-50). Closed enums and a quote string only: there is no field for a score,
+ * The output schema (D-51). Closed enums and a quote string only: there is no field for a score,
  * a verdict or free text, so the model cannot hand back an explanation or exfiltrate anything that
- * is not already in the email (quotes are verified, D-52). Length limits are not supported by
+ * is not already in the email (quotes are verified, D-53). Length limits are not supported by
  * structured outputs, so they are enforced in code (response.ts).
  */
 export const AI_SCHEMA = {

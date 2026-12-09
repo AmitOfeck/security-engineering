@@ -3,7 +3,7 @@
 The add-on stays deployable after every group. `npm run check` means lint, `tsc --noEmit`, tests and build.
 
 ## Group 1: Pure AI core (no network yet)
-- [x] T1: `ai/prepare.ts` (D-51), `ai/request.ts` (D-50, D-55), `ai/response.ts` (D-52), `ai/run.ts` (D-55, D-56), with tests on a crafted fixture and recorded-shape responses (AC-1, AC-2, AC-4, AC-7, AC-10, AC-11, AC-13).
+- [x] T1: `ai/prepare.ts` (D-52), `ai/request.ts` (D-51, D-56), `ai/response.ts` (D-53), `ai/run.ts` (D-56, D-57), with tests on a crafted fixture and recorded-shape responses (AC-1, AC-2, AC-4, AC-7, AC-10, AC-11, AC-13).
 - **Verify:** `npm run check`.
 
 ## Group 2: Signal, scoring and card
@@ -15,7 +15,7 @@ The add-on stays deployable after every group. `npm run check` means lint, `tsc 
 - **Verify:** `npm run check`; `dist/appsscript.json` has the new prefix.
 
 ## Group 4: Evaluation
-- [ ] T4: Crafted eval emails and a runner that scores each with AI off and on against the real API; measure latency for Opus 5.5 and Haiku 5.5; record D-54 (AC-8, AC-9).
+- [ ] T4: Crafted eval emails and a runner that scores each with AI off and on against the real API; measure latency for Opus 5.5 and Haiku 5.5; record D-55 (AC-8, AC-9).
 - **Verify:** the results table in `report.md`.
 
 ## Group 5: Documents

@@ -729,13 +729,13 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
   - Keep only the strong findings (disguised name, scanner instructions): smaller change, but an HTML or macro file from a hacked account would still pass silently.
 - **Trade-off:** A trusted sender who really does send HTML or macro files (for example an internal finance team sending `.xlsm` reports) gets a warning every time. The user can see why on the card. There is no per-category opt-out; that would be more settings for a rare case.
 
-## D-50: The AI output shape
+## D-51: The AI output shape
 - **Decision:**
   - The model fills one JSON schema through the Messages API's structured outputs (`output_config.format`, `json_schema`). Every object has `additionalProperties: false`. The schema is D-10's starting shape, unchanged:
     - `requests[]`: `{type, quote}`, where `type` is one of `credential_entry`, `payment_or_bank_change`, `gift_card`, `personal_data`, `open_attachment`, `call_or_message_offchannel`, `install_software`;
     - `pressure[]`: `{type, quote}`, where `type` is one of `deadline`, `threat_of_loss`, `secrecy`, `authority`.
   - There is no field for a score, a verdict, an intent, a confidence or an explanation.
-  - Structured outputs cannot express string or array length limits (a 400 if used), so the limits live in code (D-52). The code also checks the shape again on every answer, because a refusal or a cut-off answer can break the schema.
+  - Structured outputs cannot express string or array length limits (a 400 if used), so the limits live in code (D-53). The code also checks the shape again on every answer, because a refusal or a cut-off answer can break the schema.
 - **Why:** D-10 safeguard 3. A closed enum plus a quote that must already be in the email leaves the attacker no channel to put new text on the card or to steer a number (OWASP LLM05: treat the model's output like any untrusted user input).
 - **Alternatives:**
   - **A model-reported overall intent** (`intent: phishing | scam | legitimate | unclear`, backed by one verified quote, inside the capped weak category, never subtracting). It changes D-10 ("the model never outputs a verdict"), so it went to the user. **Rejected by the user on 2026-12-09** ("Approve all" on the recommendation). Reasons: the attacker writes the input, so a one-word judgment is the easiest field to steer. The only value it could add is already covered by the quote-backed request and pressure findings in the same capped category. A "legitimate" value would invite a negative-points path later (D-5).
@@ -746,7 +746,7 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
   - Free-text "reason" per finding: rejected, it is an exfiltration and card-injection channel.
 - **Trade-off:** The model cannot express "this looks like phishing" in general terms; it can only point at sentences. A phishing mail with no request and no pressure in the text gets nothing from the AI.
 
-## D-51: What text is sent, and how it is cleaned
+## D-52: What text is sent, and how it is cleaned
 - **Decision:**
   - Only the **visible body** is sent: the HTML's visible text from spec 1's parser (hidden text already removed, D-11), or the plain body when there is no HTML. **The subject is not sent.** D-10 says no headers are sent, and the subject is a header. The keyword rules still read it.
   - Cleaning: NFKC, zero-width and bidi control characters removed, C0 and C1 controls removed, spaces and blank lines collapsed.
@@ -772,7 +772,7 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
   - A request hidden in the middle of a very long mail is not seen by the AI. The keyword rules still read all of it.
   - Text in images is never read (unchanged from D-1).
 
-## D-52: How quotes are verified
+## D-53: How quotes are verified
 - **Decision:**
   - A quote is accepted only if its **match form** appears in the match form of the exact text that was sent. Match form: NFKC, zero-width and bidi characters removed, lowercase, every run of whitespace turned into one space.
   - Length limits: at least 8 characters in match form, at most 200 characters (the prompt asks for 150).
@@ -789,7 +789,7 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
   - Verifying against the raw HTML: the model never saw it, and hidden text would then verify.
 - **Trade-off:** A correct finding whose quote the model shortened or retyped ("verify ur account" for "verify your account") is lost. A quote that stitches two sentences together is lost.
 
-## D-53: How AI findings are scored
+## D-54: How AI findings are scored
 - **Decision:**
   - At most two findings, both in category `text` (D-12), with source label "AI reading (Claude), quote checked":
     - `ai.request`, **10 points**, when at least one request is verified;
@@ -805,10 +805,10 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
   - AI findings only when the keyword rules found nothing: avoids counting one sentence twice, but leaves the cap of 25 unreachable, against D-12. The cap already bounds the double count.
 - **Trade-off:** A sentence found by both the keywords and the AI counts twice, up to the cap of 25.
 
-## D-54: Model and thinking
+## D-55: Model and thinking
 - **Decision:** _Filled in after the latency measurement on the eval set (see the spec 4 report)._
 
-## D-55: How the call is made, and how it fails
+## D-56: How the call is made, and how it fails
 - **Decision:**
   - **Endpoint and headers:** one `POST https://api.anthropic.com/v1/messages` from `src/net/ai.ts` with `UrlFetchApp.fetch`. Headers: `x-api-key`, `anthropic-version: 2026-10-21`. Apps Script has no official SDK, so this is raw HTTPS.
   - **Timeout and limits:** `timeoutSeconds: 10` (documented in the `UrlFetchApp` reference), `followRedirects: false`, `muteHttpExceptions: true`, `max_tokens: 1024`, and a parse cap of 64 KB on the response.
@@ -834,12 +834,12 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
   - A mail opened during an outage shows "unavailable" until it is reopened after the outage.
   - Anyone who can edit the script can read the key (D-14). The README gives the production alternative.
 
-## D-56: The switch, and who is never sent
+## D-57: The switch, and who is never sent
 - **Decision:**
   - The Settings screen has an "AI analysis" switch, **off by default**. It is stored per user as the key `ai` in `UserProperties`. Only the exact value `"on"` turns it on; absent, `"off"` or anything else is off.
   - The switch's callback reads only its own form field. The action has no parameters (D-41). It writes through the same lock as the lists (D-40).
   - **Not sent:**
-    - mail from a trusted sender that Gmail verified, because the allowlist drops category `text` anyway (D-36);
+    - mail from a trusted sender that Gmail verified, because the allowlist drops category `text` anyway (D-36, still true after D-50);
     - mail with no readable text.
   - Blocked senders are sent: their result is already "Likely malicious", but the reasons stay complete.
 - **Why:**

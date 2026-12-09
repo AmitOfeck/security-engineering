@@ -180,7 +180,7 @@ export function onTrustSender(e: ActionEvent): ActionResponse {
   return guard(() => addSender(e, 'allow'), failed, log);
 }
 
-/** The Settings screen's AI switch (D-56). Only the switch's own field is read: "on" or absent. */
+/** The Settings screen's AI switch (D-57). Only the switch's own field is read: "on" or absent. */
 export function onSetAi(e: ActionEvent): ActionResponse {
   return guard(
     () => {

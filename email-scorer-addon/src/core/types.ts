@@ -25,7 +25,7 @@ export type MessageInput = {
   ai?: AiResult;
 };
 
-/** What the AI may report (D-10, D-50): closed lists, each item with a quote checked against the email. */
+/** What the AI may report (D-10, D-51): closed lists, each item with a quote checked against the email. */
 export const AI_REQUEST_TYPES = [
   'credential_entry',
   'payment_or_bank_change',
@@ -42,14 +42,14 @@ export type AiPressureType = (typeof AI_PRESSURE_TYPES)[number];
 export type AiVerified = {
   requests: { type: AiRequestType; quote: string }[];
   pressure: { type: AiPressureType; quote: string }[];
-  /** Items the model returned that failed quote verification or the limits (D-52). */
+  /** Items the model returned that failed quote verification or the limits (D-53). */
   dropped: number;
 };
 /**
  * - `ok`: the call (or the cache) gave a valid answer; `sentChars` is how much cleaned text was sent.
  * - `unavailable`: any failure after the request was built; the result equals the no-AI result.
  * - `notConfigured`: no API key, nothing sent.
- * - `skippedTrusted`: a verified trusted sender, whose content checks are skipped anyway; nothing sent.
+ * - `skippedTrusted`: a verified trusted sender, whose wording checks are skipped anyway (D-50); nothing sent.
  */
 export type AiResult =
   | ({ status: 'ok'; sentChars: number } & AiVerified)

@@ -115,7 +115,7 @@ The URLhaus terms allow free use for not-for-profit purposes, within fair use. C
 
 ## The AI layer (optional)
 
-Keyword rules miss reworded requests ("could you pick up four Apple Store cards… keep this between us"). The AI layer reads the text for them. It is built so that the attacker who wrote the email cannot use it against you (decision D-10, D-50 to D-56).
+Keyword rules miss reworded requests ("could you pick up four Apple Store cards… keep this between us"). The AI layer reads the text for them. It is built so that the attacker who wrote the email cannot use it against you (decision D-10, D-51 to D-57).
 
 **What the model may say.** Claude returns only a fixed JSON shape: a list of *requests* (sign in, pay or change bank details, gift cards, personal data, open an attachment, call or write elsewhere, install software) and a list of *pressure* (deadline, threat of a loss, secrecy, authority). Each item must carry a quote. There is no field for a score, a verdict or an explanation.
 
@@ -133,7 +133,7 @@ Keyword rules miss reworded requests ("could you pick up four Apple Store cards�
 - at most 6,000 characters: the start and the end of long mail;
 - never the subject or any other header, addresses or attachments.
 
-The card says how many characters were sent. A trusted sender that Gmail verified is never sent (its content checks are skipped anyway). Anthropic deletes API inputs and outputs within 30 days and does not train on them ([Privacy Center](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data), [Commercial Terms](https://www.anthropic.com/legal/commercial-terms)).
+The card says how many characters were sent. A trusted sender that Gmail verified is never sent (its wording checks are skipped anyway, decision D-50). Anthropic deletes API inputs and outputs within 30 days and does not train on them ([Privacy Center](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data), [Commercial Terms](https://www.anthropic.com/legal/commercial-terms)).
 
 **Cost and speed.** COST_AND_SPEED_PLACEHOLDER Each message is analyzed once: the answer is cached per user for 6 hours, so reopening a mail makes no new call. The call has a 10-second timeout; any failure shows "AI analysis unavailable" and the result of the built-in checks.
 
@@ -214,6 +214,6 @@ To update after a code change, run `npm run push` again and refresh Gmail. Run t
 - **Only 8 domains per email** are looked up; the card says how many were skipped.
 - **Third parties see domain names:** the registries and abuse.ch learn which domains appear in the mail you open (see "What leaves Google").
 - **Lookups need time and quota:** with a slow registry the card waits up to about 5 seconds. A consumer Google account has 20,000 outbound calls a day, about 1,250 opened emails before the cache helps.
-- **The AI layer is bounded, not immune:** an email can still talk the model into hiding a finding or adding up to 15 weak points of its own; it cannot lower the score, set the verdict, or put text on the card that is not in the email (decisions D-10, D-52, D-53).
-- **The AI does not see everything:** not the subject (a header, decision D-51), not images or attachments, and not the middle of a mail longer than 6,000 characters. Codes, numbers and link paths are masked before sending, so a request that depends on them can be missed.
+- **The AI layer is bounded, not immune:** an email can still talk the model into hiding a finding or adding up to 15 weak points of its own; it cannot lower the score, set the verdict, or put text on the card that is not in the email (decisions D-10, D-53, D-54).
+- **The AI does not see everything:** not the subject (a header, decision D-52), not images or attachments, and not the middle of a mail longer than 6,000 characters. Codes, numbers and link paths are masked before sending, so a request that depends on them can be missed.
 - **AI cost and key:** each new email opened with AI analysis on is one paid API call. The key sits in Script Properties, readable by anyone who can edit the script (decision D-14).

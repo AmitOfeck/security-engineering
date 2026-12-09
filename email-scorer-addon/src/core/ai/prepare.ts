@@ -1,10 +1,10 @@
-// What the AI layer may send (D-10 safeguards 7 and 8, D-51). Pure: the text is built from the
+// What the AI layer may send (D-10 safeguards 7 and 8, D-52). Pure: the text is built from the
 // already-parsed context, so hidden text is gone before this runs (D-11), and every rule here is
 // tested on the exact string that leaves Google.
 import type { Context } from '../context';
 import { ZERO_WIDTH } from '../normalize';
 
-/** At most this many characters are sent. Longer mail keeps its start and its end (D-51). */
+/** At most this many characters are sent. Longer mail keeps its start and its end (D-52). */
 export const AI_MAX_CHARS = 6000;
 export const AI_HEAD_CHARS = 4000;
 export const AI_CUT_MARKER = '\n[\u2026]\n';
@@ -50,7 +50,7 @@ function linkHost(url: string): string {
 }
 
 /**
- * Masks what the provider does not need to judge intent (D-51): addresses, the path and query of
+ * Masks what the provider does not need to judge intent (D-52): addresses, the path and query of
  * every link, with or without a scheme (they can carry tokens), codes and long numbers. Order matters: links before addresses
  * (so a `user:pw@host` link loses its password with its path), codes before digit runs (so
  * `AB123456` is one mask).
@@ -64,7 +64,7 @@ export function maskText(text: string): string {
     .replace(DIGIT_RUN, MASKS.number);
 }
 
-/** Keeps the start and the end of long mail, cut on code points (D-51). */
+/** Keeps the start and the end of long mail, cut on code points (D-52). */
 export function applyBudget(text: string): string {
   const points = Array.from(text);
   if (points.length <= AI_MAX_CHARS) return text;

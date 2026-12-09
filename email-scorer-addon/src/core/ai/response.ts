@@ -1,4 +1,4 @@
-// Reads the model's answer (D-10 safeguards 3, 4 and 10; D-52, D-55). The answer is untrusted:
+// Reads the model's answer (D-10 safeguards 3, 4 and 10; D-53, D-56). The answer is untrusted:
 // it is shaped by an email the attacker wrote. Anything that is not exactly the expected shape makes
 // the whole answer "unavailable"; an item whose quote is not in the sent text is dropped.
 import { ZERO_WIDTH } from '../normalize';
@@ -6,13 +6,13 @@ import type { RawResponse } from '../lookup/responses';
 import { AI_PRESSURE_TYPES, AI_REQUEST_TYPES, type AiPressureType, type AiRequestType, type AiVerified } from '../types';
 import { BIDI_CONTROLS } from './prepare';
 
-/** A parse cap: a normal answer is under 5 KB (D-55). */
+/** A parse cap: a normal answer is under 5 KB (D-56). */
 export const MAX_AI_RESPONSE_CHARS = 64 * 1024;
-/** Longer quotes are dropped. The prompt asks for 150; the extra room absorbs counting differences (D-52). */
+/** Longer quotes are dropped. The prompt asks for 150; the extra room absorbs counting differences (D-53). */
 export const MAX_QUOTE_CHARS = 200;
-/** Shorter quotes ("pay", "now") match almost any email, so they prove nothing (D-52). */
+/** Shorter quotes ("pay", "now") match almost any email, so they prove nothing (D-53). */
 export const MIN_QUOTE_CHARS = 8;
-/** Items kept per list; the rest are dropped (D-52). */
+/** Items kept per list; the rest are dropped (D-53). */
 export const MAX_ITEMS = 5;
 
 /** The model's output after the shape check, before quote verification. */
@@ -70,7 +70,7 @@ export function parseAiResponse(response: RawResponse): AiOutput | null {
   }
 }
 
-/** The form both sides are compared in: NFKC, no invisible characters, lowercase, single spaces (D-52). */
+/** The form both sides are compared in: NFKC, no invisible characters, lowercase, single spaces (D-53). */
 export function matchForm(text: string): string {
   return text.normalize('NFKC').replace(ZERO_WIDTH, '').replace(BIDI_CONTROLS, '').toLowerCase().replace(/\s+/g, ' ').trim();
 }
@@ -84,7 +84,7 @@ function shownQuote(quote: string): string {
 /**
  * Keeps an item only if its quote, in match form, is between the length limits and appears in the
  * sent text in match form. Duplicates are merged; at most MAX_ITEMS per list; everything else
- * counts as dropped (D-52). The sent text has no hidden text in it, so a quote taken from hidden
+ * counts as dropped (D-53). The sent text has no hidden text in it, so a quote taken from hidden
  * content can never verify.
  */
 export function verifyOutput(output: AiOutput, sentText: string): AiVerified {

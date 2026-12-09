@@ -27,7 +27,7 @@ It also covers an evaluation set run against the real API, and the docs.
 ## What it must not cover
 - Any change to how the score is computed, beyond adding AI findings to category `text`.
 - Other AI providers, a backend, or weight calibration (spec 5).
-- A model-reported overall intent. It changes D-10, so it was put to the user, who rejected it on 2026-12-09 (D-50).
+- A model-reported overall intent. It changes D-10, so it was put to the user, who rejected it on 2026-12-09 (D-51).
 - Images, attachments and headers. They are never sent.
 
 ## Decisions served
@@ -44,12 +44,12 @@ It also covers an evaluation set run against the real API, and the docs.
 | R-6, X-1 | Content analysis that catches reworded requests. |
 | X-4 | The AI switch is a user setting. |
 | T-3 | A threat table with a test for each threat; prompt injection is bounded by design, not by prompt wording. |
-| G-1, G-5 | D-50 to D-56, the eval table in the report. |
+| G-1, G-5 | D-51 to D-57, the eval table in the report. |
 
 ## Research (primary sources, checked 2026-12-09)
 - **OWASP Top 10 for LLM Applications 2025:**
   - LLM01 Prompt Injection (https://genai.owasp.org/llmrisk/llm01-prompt-injection/): constrain model behavior, define and validate output formats, segregate and identify external content, least privilege, adversarial testing. *Used:* closed schema, code validation, delimited untrusted content, no tools, the eval's injection set.
-  - LLM02 Sensitive Information Disclosure (https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/): sanitize and redact before data reaches the model, and be transparent with users. *Used:* masking (D-51) and the "sent" line on the card.
+  - LLM02 Sensitive Information Disclosure (https://genai.owasp.org/llmrisk/llm022025-sensitive-information-disclosure/): sanitize and redact before data reaches the model, and be transparent with users. *Used:* masking (D-52) and the "sent" line on the card.
   - LLM05 Improper Output Handling (https://genai.owasp.org/llmrisk/llm052025-improper-output-handling/): zero-trust output validation, context-aware encoding. *Used:* strict shape check, quote verification, `displayText`.
 - **Anthropic, mitigating jailbreaks and prompt injection** (https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks):
   - It treats an inbound email as indirect injection.
@@ -73,7 +73,7 @@ It also covers an evaluation set run against the real API, and the docs.
   - A hosted model that returns only typed values with probabilities, and no text or quotes.
   - Plain HTTPS, so Apps Script could call it.
   - Early access since September 2026; no SOC 2 page found.
-  - Compared and rejected in D-50.
+  - Compared and rejected in D-51.
 
 ## Threats specific to this spec
 The table with mitigations, enforcement points and tests is in `spec.md`, section Security.
@@ -96,17 +96,17 @@ The user authorized the agent to take its own recommendation on each choice and 
 
 | D | Choice |
 |---|---|
-| D-50 | The output shape: D-10's starting schema unchanged; overall intent (rejected by the user) and Jev rejected |
-| D-51 | Visible body only, no subject; masks for links, addresses, codes, digit runs; 6,000-character budget |
-| D-52 | Quote verification: normalized substring of the sent text, 8 to 200 characters, 5 per list |
-| D-53 | Scoring: `ai.request` 10 and `ai.pressure` 5 in category `text`, never strong |
-| D-54 | Model and thinking, from measured latency |
-| D-55 | The call: raw HTTPS, 10 s, 64 KB cap, per-message cache, failure lines, no fallback |
-| D-56 | The switch: per user, off unless exactly "on"; verified trusted senders are not sent |
+| D-51 | The output shape: D-10's starting schema unchanged; overall intent (rejected by the user) and Jev rejected |
+| D-52 | Visible body only, no subject; masks for links, addresses, codes, digit runs; 6,000-character budget |
+| D-53 | Quote verification: normalized substring of the sent text, 8 to 200 characters, 5 per list |
+| D-54 | Scoring: `ai.request` 10 and `ai.pressure` 5 in category `text`, never strong |
+| D-55 | Model and thinking, from measured latency |
+| D-56 | The call: raw HTTPS, 10 s, 64 KB cap, per-message cache, failure lines, no fallback |
+| D-57 | The switch: per user, off unless exactly "on"; verified trusted senders are not sent |
 
 ## Documentation gaps found
-1. D-10 says "no headers are sent" but D-1 signal 6 reads the subject. Strictly, the subject is a header, so it is not sent (D-51). The user may want to allow it.
+1. D-10 says "no headers are sent" but D-1 signal 6 reads the subject. Strictly, the subject is a header, so it is not sent (D-52). The user may want to allow it.
 2. D-10 names the provider's retention only implicitly. The README now states it.
-3. D-12 says AI findings are "added on top up to the cap" but not how many points each one adds. D-53 settles it.
+3. D-12 says AI findings are "added on top up to the cap" but not how many points each one adds. D-54 settles it.
 4. D-16 names "the Anthropic endpoint" for the allowlist. Allowlist entries are prefixes ending in `/`, so the entry is `https://api.anthropic.com/v1/`.
 5. Anthropic's two retention pages describe the API default differently (Privacy Center: deleted within 30 days; API data-retention docs: "not retained by default" outside covered models). The README cites the Privacy Center, the more conservative of the two.

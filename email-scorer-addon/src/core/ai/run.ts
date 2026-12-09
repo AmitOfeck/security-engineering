@@ -1,4 +1,4 @@
-// Runs the AI step for one email (D-55, D-56). Pure: the network call, the cache, the key and the
+// Runs the AI step for one email (D-56, D-57). Pure: the network call, the cache, the key and the
 // nonce are passed in by src/net/ai.ts, so every failure path is tested in Node without mocking
 // Apps Script. It never throws, and it logs nothing.
 import type { Context } from '../context';
@@ -9,7 +9,7 @@ import { aiText } from './prepare';
 import { AI_MODEL, AI_PROMPT_VERSION, buildAiRequest } from './request';
 import { parseAiResponse, validateOutput, verifyOutput } from './response';
 
-/** Cached answers are kept 6 hours, the Apps Script cache maximum (D-55). */
+/** Cached answers are kept 6 hours, the Apps Script cache maximum (D-56). */
 export const AI_CACHE_SECONDS = 6 * 60 * 60;
 
 export type AiDeps = {
@@ -22,7 +22,7 @@ export type AiDeps = {
   nonce: string;
 };
 
-/** What to do for this email, decided before any key is read or request built (D-56). */
+/** What to do for this email, decided before any key is read or request built (D-57). */
 export type AiPlan = { kind: 'off' } | { kind: 'skippedTrusted' } | { kind: 'send'; text: string; messageId: string | null };
 
 /** Gmail message ids are hex strings; anything else is not used in a cache key. */
@@ -30,7 +30,7 @@ const MESSAGE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 /**
  * - Off (the default): nothing is built, read or sent.
- * - A trusted sender that Gmail verified: its content checks are skipped (D-36), so its text is not sent.
+ * - A trusted sender that Gmail verified: its wording checks are skipped (D-36, D-50), so its text is not sent.
  * - Otherwise: send the cleaned, masked text.
  */
 export function planAi(ctx: Context, enabled: boolean, trustedAndVerified: boolean, messageId: string | undefined): AiPlan {

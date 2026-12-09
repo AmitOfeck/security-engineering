@@ -371,7 +371,7 @@ Keyword lists (section 6) miss a request that is phrased differently: "could you
 The visible text of the mail. Only when you turn on "AI analysis" in Settings, and an admin has put an Anthropic API key in Script Properties under the name `ANTHROPIC_API_KEY`.
 
 ### How we check it
-1. We take the visible text only. Hidden text, the subject, headers and attachments are never sent (decision D-51).
+1. We take the visible text only. Hidden text, the subject, headers and attachments are never sent (decision D-52).
 2. We clean and mask it before it leaves Google:
    ```
    https://evil.example/login?id=77   ->  [link: evil.example]
@@ -387,7 +387,7 @@ The visible text of the mail. Only when you turn on "AI analysis" in Settings, a
    a request with a checked quote   10
    pressure with a checked quote     5
    ```
-   Both are in the language category, so together with the keywords they stop at 25 and they are **never strong** (decisions D-10, D-53).
+   Both are in the language category, so together with the keywords they stop at 25 and they are **never strong** (decisions D-10, D-54).
 
 ### What the AI can and cannot do
 - It can add at most 25 points, together with the keywords. Alone, it can never make the verdict "Likely malicious".

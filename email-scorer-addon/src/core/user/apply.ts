@@ -38,7 +38,7 @@ function listMatch(ctx: Context, user: UserData): { blocked: string | null; allo
 
 /**
  * True when the allowlist applies to this message: a trusted, not blocked sender that Gmail
- * verified (D-36). The AI layer sends nothing in that case, because its findings would be dropped (D-56).
+ * verified (D-36). The AI layer sends nothing in that case, because its findings are in the wording category, which is skipped (D-50, D-57).
  */
 export function trustedAndVerified(ctx: Context, user: UserData): boolean {
   return listMatch(ctx, user).allowed !== null && notVerifiedReason(ctx) === null;

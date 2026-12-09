@@ -9,7 +9,7 @@
 - Platform limits to respect:
   - 30 seconds per add-on execution;
   - 100 widgets per card;
-  - `UrlFetchApp`: 20,000 calls a day on a consumer account; one `fetchAll` per email, 5 s timeout (D-44); plus at most one Anthropic call per email when AI analysis is on, 10 s timeout, `max_tokens` 1024 (D-55);
+  - `UrlFetchApp`: 20,000 calls a day on a consumer account; one `fetchAll` per email, 5 s timeout (D-44); plus at most one Anthropic call per email when AI analysis is on, 10 s timeout, `max_tokens` 1024 (D-56);
   - `CacheService`: values up to 100 KB, at most 6 hours (D-45);
   - `PropertiesService` size limits (from spec 3).
 

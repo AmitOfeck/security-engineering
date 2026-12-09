@@ -1,4 +1,4 @@
-// Spec 4, the AI layer (D-10, D-50 to D-56): what is sent, what is accepted back, and how it scores.
+// Spec 4, the AI layer (D-10, D-51 to D-57): what is sent, what is accepted back, and how it scores.
 // The network, cache and key are fakes passed to the pure runAi; Apps Script is never mocked.
 import { describe, expect, it } from 'vitest';
 import { AI_CUT_MARKER, AI_HEAD_CHARS, AI_MAX_CHARS, aiText, applyBudget, cleanText, maskText } from '../src/core/ai/prepare';
@@ -70,7 +70,7 @@ const GOOD: AiOutput = {
 /** Analysis with the given AI outcome (or none), as main.ts does it. */
 const scored = (msg: MessageInput, ai?: AiResult) => analyze({ ...msg, ...(ai ? { ai } : {}) });
 
-describe('what is sent (D-10 safeguards 7 and 8, D-51; AC-2)', () => {
+describe('what is sent (D-10 safeguards 7 and 8, D-52; AC-2)', () => {
   it('sends the visible body only: no headers, addresses, full URLs, codes, long numbers or hidden text', async () => {
     const msg = await loadEml('ai-masking.eml');
     const plan = sendPlan(msg);
@@ -133,7 +133,7 @@ describe('what is sent (D-10 safeguards 7 and 8, D-51; AC-2)', () => {
   });
 });
 
-describe('the request (D-10 safeguards 2, 3 and 10; D-50, D-55)', () => {
+describe('the request (D-10 safeguards 2, 3 and 10; D-51, D-56)', () => {
   const request = buildAiRequest('Body text.', NONCE, KEY);
   const body = JSON.parse(request.payload as string);
 
@@ -172,7 +172,7 @@ describe('the request (D-10 safeguards 2, 3 and 10; D-50, D-55)', () => {
   });
 });
 
-describe('opt-in and what is never sent (D-10 safeguard 1, D-56; AC-1)', () => {
+describe('opt-in and what is never sent (D-10 safeguard 1, D-57; AC-1)', () => {
   it('with the switch off, no request is built and nothing is fetched or read', () => {
     const deps = fakeDeps(() => apiResponse(GOOD));
     const plan = planAi(buildContext(phish()), false, false, 'msg123');
@@ -202,7 +202,7 @@ describe('opt-in and what is never sent (D-10 safeguard 1, D-56; AC-1)', () => {
   });
 });
 
-describe('quote verification (D-10 safeguard 4, D-52; AC-4)', () => {
+describe('quote verification (D-10 safeguard 4, D-53; AC-4)', () => {
   const text = 'Dear user,\nPlease  CONFIRM your password today.\nThanks.';
 
   it('accepts a quote that differs only in case, spacing, NFKC form or invisible characters', () => {
@@ -251,7 +251,7 @@ describe('quote verification (D-10 safeguard 4, D-52; AC-4)', () => {
   });
 });
 
-describe('failures give the no-AI result plus a line (D-10 safeguards 6 and 10, D-55; AC-7)', () => {
+describe('failures give the no-AI result plus a line (D-10 safeguards 6 and 10, D-56; AC-7)', () => {
   const noAi = scored(phish());
   const cases: [string, () => RawResponse | never][] = [
     ['timeout', () => { throw new Error('Timeout: https://api.anthropic.com/v1/messages'); }],
@@ -300,7 +300,7 @@ describe('failures give the no-AI result plus a line (D-10 safeguards 6 and 10, 
   });
 });
 
-describe('scoring of AI findings (D-10 safeguard 5, D-12, D-53; AC-3, AC-5, AC-6)', () => {
+describe('scoring of AI findings (D-10 safeguard 5, D-12, D-54; AC-3, AC-5, AC-6)', () => {
   const ai = runAi(sendPlan(phish()), fakeDeps(() => apiResponse(GOOD)));
 
   it('a verified finding adds weak points in category text, with its quote as evidence', () => {
@@ -354,7 +354,7 @@ describe('scoring of AI findings (D-10 safeguard 5, D-12, D-53; AC-3, AC-5, AC-6
   });
 });
 
-describe('cache (D-55; AC-10)', () => {
+describe('cache (D-56; AC-10)', () => {
   it('the same message opened twice makes one API call', () => {
     const deps = fakeDeps(() => apiResponse(GOOD));
     const first = runAi(sendPlan(phish(), 'abc123'), deps);

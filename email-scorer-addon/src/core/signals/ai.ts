@@ -1,10 +1,10 @@
-// The AI layer's findings (D-10, D-53). It only reads the outcome that main.ts fetched; it decides
+// The AI layer's findings (D-10, D-54). It only reads the outcome that main.ts fetched; it decides
 // the points itself, in code. Both findings sit in category `text`, which is capped at 25 and never
 // strong (D-12), so the AI can never set a verdict on its own or count toward "two strong findings".
 import type { Context, SignalOutput } from '../context';
 import type { AiPressureType, AiRequestType, Evidence, Finding, Info } from '../types';
 
-/** One finding per group, whatever the number of quotes, like the keyword rules (D-53). */
+/** One finding per group, whatever the number of quotes, like the keyword rules (D-54). */
 export const AI_REQUEST_POINTS = 10;
 export const AI_PRESSURE_POINTS = 5;
 

@@ -57,7 +57,7 @@ export function readUrlhausKey(): string | null {
   return value && value.trim() ? value.trim() : null;
 }
 
-/** Script Properties key for the Anthropic API key (D-55). Set by hand in the Apps Script editor. */
+/** Script Properties key for the Anthropic API key (D-56). Set by hand in the Apps Script editor. */
 export const ANTHROPIC_KEY_PROPERTY = 'ANTHROPIC_API_KEY';
 
 /**

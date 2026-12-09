@@ -115,7 +115,7 @@ describe('settings screens show stored values as text (AC-9)', () => {
   });
 });
 
-// Spec 4: the AI switch (D-10 safeguard 1, D-56).
+// Spec 4: the AI switch (D-10 safeguard 1, D-57).
 describe('AI switch (spec 4 AC-1)', () => {
   it('is off unless the stored value is exactly "on"', () => {
     const raw = { blocklist: null, allowlist: null, history: null };

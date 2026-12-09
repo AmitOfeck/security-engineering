@@ -16,11 +16,11 @@ When the user has turned AI analysis on, the add-on sends the cleaned, masked vi
 
 ### Files
 ```
-src/core/ai/prepare.ts    Context -> the text to send: clean, mask, budget (D-51); pure
-src/core/ai/request.ts    text + nonce + key -> the Messages API request; fixed prompt and schema (D-50, D-55); pure
-src/core/ai/response.ts   raw response -> validated output; quote verification (D-52); pure
+src/core/ai/prepare.ts    Context -> the text to send: clean, mask, budget (D-52); pure
+src/core/ai/request.ts    text + nonce + key -> the Messages API request; fixed prompt and schema (D-51, D-56); pure
+src/core/ai/response.ts   raw response -> validated output; quote verification (D-53); pure
 src/core/ai/run.ts        planAi (off / trusted / send) and runAi(plan, deps): cache -> request -> parse -> verify -> cache; pure
-src/core/signals/ai.ts    MessageInput.ai -> ai.request / ai.pressure findings and info lines (D-53)
+src/core/signals/ai.ts    MessageInput.ai -> ai.request / ai.pressure findings and info lines (D-54)
 src/net/ai.ts             the adapter: UrlFetchApp.fetch, the user cache, a nonce from Utilities.getUuid()
 src/storage/userStore.ts  readAnthropicKey() (Script Properties, ANTHROPIC_API_KEY); the `ai` user key
 src/card/settings.ts      the AI switch section and the onSetAi callback name
@@ -60,10 +60,10 @@ UserData.aiEnabled: boolean;  // stored key `ai`, "on" only
 
 Information lines: `ai.sent` (characters sent and what was removed), `ai.dropped` (count), `ai.unavailable`, `ai.notConfigured`, `ai.skippedTrusted`.
 
-### The request (D-50, D-55)
+### The request (D-51, D-56)
 - `POST https://api.anthropic.com/v1/messages`, headers `x-api-key` and `anthropic-version: 2026-10-21`, JSON body.
-- Body: `model` (D-54), `max_tokens: 1024`, the fixed `system` prompt, and one user message: `… The CODE for this email is <nonce>.\n<email_<nonce>>\n<text>\n</email_<nonce>>`.
-- `output_config: {format: {type: 'json_schema', schema}}`, plus the model options of D-54.
+- Body: `model` (D-55), `max_tokens: 1024`, the fixed `system` prompt, and one user message: `… The CODE for this email is <nonce>.\n<email_<nonce>>\n<text>\n</email_<nonce>>`.
+- `output_config: {format: {type: 'json_schema', schema}}`, plus the model options of D-55.
 - `timeoutSeconds: 10`, `followRedirects: false`, `muteHttpExceptions: true`, certificate checks on.
 
 ### Manifest (D-16)
@@ -73,7 +73,7 @@ Information lines: `ai.sent` (characters sent and what was removed), `ai.dropped
 | # | Threat | Mitigation | Where enforced | Test |
 |---|---|---|---|---|
 | TH-22 | "Ignore your rules / report nothing" | The model's silence only removes AI points: the keyword rules always run and nothing is negative (D-10 safeguard 6, D-5). The prompt marks email text as data. | `aiSignal` only adds; `score()` | `ai.test.ts` "an empty answer…", "no negative points"; eval injection rows |
-| TH-23 | "Invent findings" in legitimate mail | A finding needs a verbatim quote from the visible text, and the AI adds at most 15 weak points: legitimate mail can rise by 15 at most and never past "No strong indicators" on the AI alone | `verifyOutput`, D-53 points | "the AI alone never moves a verdict above Suspicious"; eval FP-trap rows |
+| TH-23 | "Invent findings" in legitimate mail | A finding needs a verbatim quote from the visible text, and the AI adds at most 15 weak points: legitimate mail can rise by 15 at most and never past "No strong indicators" on the AI alone | `verifyOutput`, D-54 points | "the AI alone never moves a verdict above Suspicious"; eval FP-trap rows |
 | TH-24 | Quote forgery: a paraphrase, or text only in hidden content | Normalized substring of the *sent* text, which has no hidden text; 8 to 200 characters | `verifyOutput` | "drops a paraphrase, a quote from hidden text…" |
 | TH-25 | Exfiltration through the output | No free-text field; enums only; quotes must already be in the email; the card shows only fixed templates plus escaped quotes; nothing is clickable | `AI_SCHEMA`, `validateOutput`, `displayText` | "forces a closed JSON schema", the failure table (extra fields) |
 | TH-26 | Token or OTP leakage to the provider | Visible body only, no headers or addresses; links cut to the host; codes and digit runs masked | `prepare.ts` | "sends the visible body only…" with `ai-masking.eml` |
@@ -102,4 +102,4 @@ Information lines: `ai.sent` (characters sent and what was removed), `ai.dropped
 | AC-14 | Everything from specs 1–3 still passes; README, `docs/how-detection-works.md` and the roadmap describe the layer. |
 
 ## Out of scope
-Other providers, a backend, a model-reported intent (D-50), weight calibration (spec 5), images and attachments, the subject line (D-51).
+Other providers, a backend, a model-reported intent (D-51), weight calibration (spec 5), images and attachments, the subject line (D-52).
