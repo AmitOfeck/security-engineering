@@ -703,6 +703,7 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
   - Skip the lookups for trusted or blocked senders: fewer requests, but the same gap, and the card would differ by list state.
 - **Trade-off:** A trusted sender whose own domain is new still shows "+20 · RDAP". The user sees why, and it stays weak.
 
+<<<<<<< HEAD
 ## D-50: The allowlist skips only links and wording; attachments and hidden text always count
 - **Decision:**
   - When the allowlist applies (the D-36 conditions are unchanged: not blocked, an entry matches, Gmail says `dmarc=pass` for the From domain), only two content categories are dropped:
@@ -727,3 +728,125 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
   - Also keep links: a malicious URL on a trusted mail would count, but the link checks are the main false-positive source on newsletters and invoices, which would make the allowlist nearly useless. Known-bad URLs are already kept through URLhaus (D-49), and Safe Browsing is planned in a later round.
   - Keep only the strong findings (disguised name, scanner instructions): smaller change, but an HTML or macro file from a hacked account would still pass silently.
 - **Trade-off:** A trusted sender who really does send HTML or macro files (for example an internal finance team sending `.xlsm` reports) gets a warning every time. The user can see why on the card. There is no per-category opt-out; that would be more settings for a rare case.
+
+## D-50: The AI output shape
+- **Decision:**
+  - The model fills one JSON schema through the Messages API's structured outputs (`output_config.format`, `json_schema`). Every object has `additionalProperties: false`. The schema is D-10's starting shape, unchanged:
+    - `requests[]`: `{type, quote}`, where `type` is one of `credential_entry`, `payment_or_bank_change`, `gift_card`, `personal_data`, `open_attachment`, `call_or_message_offchannel`, `install_software`;
+    - `pressure[]`: `{type, quote}`, where `type` is one of `deadline`, `threat_of_loss`, `secrecy`, `authority`.
+  - There is no field for a score, a verdict, an intent, a confidence or an explanation.
+  - Structured outputs cannot express string or array length limits (a 400 if used), so the limits live in code (D-52). The code also checks the shape again on every answer, because a refusal or a cut-off answer can break the schema.
+- **Why:** D-10 safeguard 3. A closed enum plus a quote that must already be in the email leaves the attacker no channel to put new text on the card or to steer a number (OWASP LLM05: treat the model's output like any untrusted user input).
+- **Alternatives:**
+  - **A model-reported overall intent** (`intent: phishing | scam | legitimate | unclear`, backed by one verified quote, inside the capped weak category, never subtracting). It changes D-10 ("the model never outputs a verdict"), so it went to the user. Recommendation, and the default until the user decides: **rejected**. The attacker writes the input, so a one-word judgment is the easiest field to steer. The only value it could add is already covered by the quote-backed request and pressure findings in the same capped category. A "legitimate" value would invite a negative-points path later (D-5).
+  - **A typed "decision model" such as Jev (TypeSafe AI, https://docs.typesafe.ai/introduction):** a hosted model that answers only typed values (a choice, a score, a true/false) with probabilities, and generates no text. It is reachable over plain HTTPS, so Apps Script could call it. Rejected for three reasons:
+    - **No evidence:** it returns no quote, so its answer cannot be verified against the email or shown as a reason (D-6, mission principle 2). A typed "phishing: 0.93" is exactly the model-made verdict D-3 rules out.
+    - **Maturity and privacy:** it has been in early access since September 2026. Its privacy policy promises no training, but data is kept "as long as reasonably necessary" and there is no subprocessor list. Zero data retention comes only with a custom plan. We found no SOC 2 or security page.
+    - **One more vendor** to allowlist and one more key to protect, for less than D-10 already gives.
+  - Free-text "reason" per finding: rejected, it is an exfiltration and card-injection channel.
+- **Trade-off:** The model cannot express "this looks like phishing" in general terms; it can only point at sentences. A phishing mail with no request and no pressure in the text gets nothing from the AI.
+
+## D-51: What text is sent, and how it is cleaned
+- **Decision:**
+  - Only the **visible body** is sent: the HTML's visible text from spec 1's parser (hidden text already removed, D-11), or the plain body when there is no HTML. **The subject is not sent.** D-10 says no headers are sent, and the subject is a header. The keyword rules still read it.
+  - Cleaning: NFKC, zero-width and bidi control characters removed, C0 and C1 controls removed, spaces and blank lines collapsed.
+  - Masking, in this order:
+    1. every link, with or without a scheme (`https://…`, `www.…`), becomes `[link: host]`, so the path, query, fragment and any `user:password@` are dropped;
+    2. email addresses become `[email]`;
+    3. words of 6 or more letters and digits with at least 2 digits become `[code]` (one-time codes such as `7A9B2C`, IBANs, reference ids);
+    4. runs of 4 or more digits, allowing single spaces, dots, dashes or slashes between groups, become `[number]` (codes, card and account numbers, phone numbers, full dates).
+  - **Budget: 6,000 characters.** Longer text keeps its first 4,000 characters and its last 1,995, joined by a `[…]` marker.
+  - The card states the number of characters sent and what was removed.
+- **Why:**
+  - D-10 safeguards 7 and 8.
+  - OWASP LLM02 (sensitive information disclosure) recommends sanitizing and redacting data before it reaches the model.
+  - Link paths and query strings often carry session tokens and password-reset links.
+  - The model needs the wording, not the numbers. "Your code is [number]" still reads as a code request.
+  - 6,000 characters is about 1,500 tokens: enough for any normal mail, and it keeps cost and latency flat. The request usually sits at the start and the sign-off pressure at the end, so both ends are kept.
+- **Alternatives:**
+  - Send the subject: it adds signal ("Urgent: verify your account"), but it contradicts D-10's "no headers". This is listed as a documentation gap for the user to decide.
+  - Mask by named-entity recognition, or keep the first 6,000 characters only: more code, or a lost sign-off.
+  - Mask all digits: too much lost ("within 24 hours").
+- **Trade-off:**
+  - Four-digit years and short prices are masked too ("[number]").
+  - A request hidden in the middle of a very long mail is not seen by the AI. The keyword rules still read all of it.
+  - Text in images is never read (unchanged from D-1).
+
+## D-52: How quotes are verified
+- **Decision:**
+  - A quote is accepted only if its **match form** appears in the match form of the exact text that was sent. Match form: NFKC, zero-width and bidi characters removed, lowercase, every run of whitespace turned into one space.
+  - Length limits: at least 8 characters in match form, at most 200 characters (the prompt asks for 150).
+  - At most 5 items per list; exact duplicates (same type and quote) are merged.
+  - Everything else is **dropped**. The card says how many were dropped, and the eval report counts them.
+  - The quote shown on the card is the model's quote with invisible and control characters removed, then passed through `displayText` (D-28).
+- **Why:**
+  - D-10 safeguard 4: a finding must point at text the user can see. Hidden text is removed before sending, so a quote taken from hidden content can never verify.
+  - Verifying against what was *sent* (masked) rather than the raw mail keeps the check exact: the model only ever saw the masked text.
+  - The 8-character minimum blocks quotes such as "pay" or "now", which match almost any mail and prove nothing.
+  - The caps bound how much one answer can put on the card.
+- **Alternatives:**
+  - Fuzzy matching (edit distance): it would accept paraphrases, the very thing an injected model would produce.
+  - Verifying against the raw HTML: the model never saw it, and hidden text would then verify.
+- **Trade-off:** A correct finding whose quote the model shortened or retyped ("verify ur account" for "verify your account") is lost. A quote that stitches two sentences together is lost.
+
+## D-53: How AI findings are scored
+- **Decision:**
+  - At most two findings, both in category `text` (D-12), with source label "AI reading (Claude), quote checked":
+    - `ai.request`, **10 points**, when at least one request is verified;
+    - `ai.pressure`, **5 points**, when at least one pressure item is verified.
+  - Each finding lists its verified quotes as evidence ("asks for gift cards: “…”").
+  - The points add to the keyword rules within the category's cap of 25 (D-26). The category is never strong, so AI findings never count toward "two strong findings" (D-4). No negative points (D-5).
+- **Why:**
+  - It mirrors the keyword rules (request 10, urgency 5), so one sentence weighs the same whoever found it.
+  - One finding per group, not one per quote: the number of quotes is under the attacker's control.
+  - D-10 safeguard 5: the AI alone gives at most 15, below "Suspicious" (30). With the keyword rules it gives at most 25. Next to a strong finding it can add up to 10 points to the sum; it never sets the verdict through an override.
+- **Alternatives:**
+  - Points per type (gift card 10, credential 10, and so on): more points from more types, which the attacker controls.
+  - AI findings only when the keyword rules found nothing: avoids counting one sentence twice, but leaves the cap of 25 unreachable, against D-12. The cap already bounds the double count.
+- **Trade-off:** A sentence found by both the keywords and the AI counts twice, up to the cap of 25.
+
+## D-54: Model and thinking
+- **Decision:** _Filled in after the latency measurement on the eval set (see the spec 4 report)._
+
+## D-55: How the call is made, and how it fails
+- **Decision:**
+  - **Endpoint and headers:** one `POST https://api.anthropic.com/v1/messages` from `src/net/ai.ts` with `UrlFetchApp.fetch`. Headers: `x-api-key`, `anthropic-version: 2026-10-21`. Apps Script has no official SDK, so this is raw HTTPS.
+  - **Timeout and limits:** `timeoutSeconds: 10` (documented in the `UrlFetchApp` reference), `followRedirects: false`, `muteHttpExceptions: true`, `max_tokens: 1024`, and a parse cap of 64 KB on the response.
+  - **Allowlist:** the manifest allows the prefix `https://api.anthropic.com/v1/`. Prefixes end in a slash, so it cannot name the one path.
+  - **The key:** read from Script Properties under the fixed name `ANTHROPIC_API_KEY` by `src/storage/userStore.ts`, sent only in its header, never logged, never on the card.
+  - **When it runs:** after spec 2's lookups, before `analyze()`. The add-on run then takes at most about 5 s (lookups) + 10 s (AI) + 2 s (reading and analysis), inside the 30 s add-on limit.
+  - **Cache:** answers are cached per user (`CacheService.getUserCache()`) for 6 hours under `ai:v1:<Gmail message id>`. The value holds only the verified findings and the dropped count. On read, it is validated and verified again. Failures are not cached. The `v1` changes with the prompt or schema.
+  - **Failure outcomes:**
+    - a refusal, a cut-off answer (`max_tokens`), a non-200 status, a body over 64 KB, invalid JSON, anything but exactly one text block, or any deviation from the schema → **"AI analysis unavailable"**, and the result equals the no-AI result;
+    - no key → **"AI analysis is on but not configured"**, and nothing is sent.
+  - **Logging:** nothing about the request or the response. A thrown error logs only `{stage: 'ai', error: <class name>}`.
+  - **No server-side refusal fallback** (the `fallbacks` beta parameter).
+- **Why:**
+  - D-10 safeguard 10. OWASP LLM05: the response is untrusted input.
+  - 10 s matches D-44's plan for the time budget.
+  - A cache keyed by the message id means reopening a mail costs nothing (cost abuse) and gives the same answer. The user cache keeps one user's mail out of another's (D-45).
+  - The fallback was rejected because a refusal is rare on this task, and a fallback would send the same email to a second model inside the same 10 s. The no-AI result is the safe answer.
+- **Alternatives:**
+  - Put the AI call in spec 2's `fetchAll` batch: saves up to 5 s, but couples two independent failures and needs a second time budget.
+  - Cache the raw response: larger, and it keeps unverified model text.
+  - Retry once on 429 or 529: doubles the worst-case time.
+- **Trade-off:**
+  - A mail opened during an outage shows "unavailable" until it is reopened after the outage.
+  - Anyone who can edit the script can read the key (D-14). The README gives the production alternative.
+
+## D-56: The switch, and who is never sent
+- **Decision:**
+  - The Settings screen has an "AI analysis" switch, **off by default**. It is stored per user as the key `ai` in `UserProperties`. Only the exact value `"on"` turns it on; absent, `"off"` or anything else is off.
+  - The switch's callback reads only its own form field. The action has no parameters (D-41). It writes through the same lock as the lists (D-40).
+  - **Not sent:**
+    - mail from a trusted sender that Gmail verified, because the allowlist drops category `text` anyway (D-36);
+    - mail with no readable text.
+  - Blocked senders are sent: their result is already "Likely malicious", but the reasons stay complete.
+- **Why:**
+  - D-10 safeguard 1: sending email text to a third party needs the user's choice.
+  - "Off unless exactly on" fails safe on corrupt storage.
+  - Sending a message whose findings would be thrown away only leaks data and costs money.
+- **Alternatives:**
+  - A script-wide switch for the admin: simpler, but the choice to share one's own mail belongs to the user.
+  - Also skip blocked senders: saves a call, but adds a second rule for little gain.
+- **Trade-off:** Turning the switch on applies from the next opened email. The current card is not re-analyzed.
