@@ -25,8 +25,9 @@ src/core/lookup/
                    with the fetch, cache and clock passed in
 src/core/signals/domainAge.ts    Lookups -> domainAge finding + info lines
 src/core/signals/reputation.ts   Lookups -> reputation finding + info lines
-src/net/adapter.ts               the only code that calls UrlFetchApp, CacheService and PropertiesService
-src/main.ts                      read -> plan -> lookups -> analyze -> render
+src/net/adapter.ts               the only code that calls UrlFetchApp and CacheService
+src/storage/userStore.ts         readUrlhausKey(): spec 3's storage adapter is the only PropertiesService user (D-40)
+src/actions.ts                   resultCard(): plan -> lookups -> analyze -> render, for the trigger and the list buttons
 ```
 
 ### Data flow
@@ -69,7 +70,7 @@ New categories, sources and rules:
 - Every request: `timeoutSeconds: 5`, `followRedirects: false`, `muteHttpExceptions: true`, `validateHttpsCertificates: true`.
 
 ### Manifest (D-16)
-- `oauthScopes` adds `script.external_request`. `script.storage` is added only if reading Script Properties needs it (measured in Gmail; spec 3 adds it in any case).
+- `oauthScopes` adds `script.external_request`. `script.storage` came with spec 3 and is not added twice.
 - `urlFetchWhitelist` lists exactly the RDAP base URLs from `rdapServers.ts` and `https://urlhaus-api.abuse.ch/v1/host/`.
 
 ## Security
@@ -86,7 +87,7 @@ New categories, sources and rules:
 | TH-20 shared platforms listed | Skip list (D-43) | `lookup/plan.ts` |
 | TH-21 domains in logs | The adapter logs nothing about domains or responses; `guard` logs the stage and error class only | `net/adapter.ts`, `main.ts` |
 | External finding triggers an override by manipulation | Domain age is in `NEVER_STRONG`; URLhaus is the one declared exception (D-13) | `scoring.ts` |
-| Network code spreads | Lint allows `UrlFetchApp`, `CacheService` and `PropertiesService` only in `src/net/` | `eslint.config.js`, `lint-guards.test.ts` |
+| Network code spreads | Lint allows `UrlFetchApp` and `CacheService` only in `src/net/`, and `PropertiesService` only in `src/storage/` | `eslint.config.js`, `lint-guards.test.ts` |
 
 ## Acceptance criteria
 Each criterion is covered by a test (`T`), a manual check in Gmail (`M`), or both.
@@ -119,7 +120,8 @@ Each criterion is covered by a test (`T`), a manual check in Gmail (`M`), or bot
 **Manifest, lint and card**
 
 15. (T, M) The manifest lists exactly the D-16 scopes for this stage and an allowlist equal to the RDAP map's base URLs plus URLhaus. The consent screen shows the new permission.
-16. (T) `UrlFetchApp`, `CacheService` and `PropertiesService` appear only in `src/net/` (lint rule and source test).
+16. (T) `UrlFetchApp` and `CacheService` appear only in `src/net/`, and `PropertiesService` only in `src/storage/` (lint rule and source test).
+21. (T) For a trusted sender with DMARC pass (spec 3), a URLhaus listing and domain age still count (D-49).
 17. (T) Response values and domains on the card are escaped and defanged; a registry answer cannot add markup or a link.
 18. (T) The key never appears in a log line, the view-model or an error; the log line for a failed lookup holds the stage and error class only.
 19. (M) In Gmail: one mail with a very new domain, one normal mail, and one with the key removed, each shows the expected lines. Screenshots stay out of git if they show inbox content.

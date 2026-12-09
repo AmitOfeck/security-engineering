@@ -57,7 +57,7 @@ Decisions served: D-9 (domain age), D-12 category 7 (20 points, cap 20, always w
 Mitigations are in `spec.md`, section Security.
 
 ## Decisions made
-The user authorized taking my own recommendation and stopping only if a choice contradicts or weakens D-1 onward. None does. Each choice is recorded with its alternatives in `decisions.md`. They are numbered D-42 onward for now, because spec 3 runs in parallel and uses D-36 to D-41; they are renumbered at rebase to follow `main`.
+The user authorized taking my own recommendation and stopping only if a choice contradicts or weakens D-1 onward. None does. Each choice is recorded with its alternatives in `decisions.md`. They are numbered D-42 onward because spec 3 (merged first) uses D-36 to D-41.
 
 | D | Choice |
 |---|---|
@@ -68,6 +68,7 @@ The user authorized taking my own recommendation and stopping only if a choice c
 | D-46 | API responses are untrusted: size cap, strict JSON shape, validated dates |
 | D-47 | URLhaus: what "listed" means, and the key in Script Properties under `URLHAUS_AUTH_KEY` |
 | D-48 | How lookups appear on the card: one finding per source, and a line naming the domains that were sent |
+| D-49 | Domain age and URLhaus still count when spec 3's allowlist applies (added at the rebase onto spec 3) |
 
 ## Documentation gaps found (for the user to fix or confirm)
 1. The README's status line says URLhaus is spec 3. The roadmap and this spec's brief put it in spec 2. Fixed in the README.

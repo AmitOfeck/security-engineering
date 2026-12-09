@@ -5,8 +5,9 @@ import { analyze } from '../src/core/analyze';
 import { guard } from '../src/core/guard';
 import { NEVER_STRONG } from '../src/core/scoring';
 import type { DomainLookup, Lookups, MessageInput } from '../src/core/types';
+import { EMPTY_USER_DATA } from '../src/core/user/stored';
 import { toViewModel } from '../src/core/view/viewModel';
-import { input } from './input';
+import { GMAIL_PASS, input } from './input';
 
 const CHECKED_AT = '2026-12-09T12:00:00.000Z';
 const daysAgo = (days: number): string => new Date(Date.parse(CHECKED_AT) - days * 24 * 60 * 60 * 1000).toISOString();
@@ -148,5 +149,19 @@ describe('card safety for lookup values (AC-17, AC-18)', () => {
       (l) => lines.push(l),
     );
     expect(lines).toEqual(['{"stage":"lookup","error":"TypeError"}']);
+  });
+});
+
+describe('with spec 3 lists (D-49, AC-21)', () => {
+  it('a trusted, DMARC-verified sender still gets domain age and URLhaus findings; content checks are skipped', () => {
+    const msg = withLookups(
+      [{ domain: 'example.net', age: { status: 'ok', registered: daysAgo(2) }, urlhaus: { status: 'listed', firstSeen: null } }],
+      {},
+      { headerBlock: GMAIL_PASS('example.net'), html: '<a href="http://203.0.113.5/x">here</a>' },
+    );
+    const result = analyze({ ...msg, user: { ...EMPTY_USER_DATA, allowlist: ['example.net'], now: Date.parse(CHECKED_AT) } });
+    expect(result.info.map((i) => i.rule)).toContain('user.allowed');
+    expect(result.findings.map((f) => f.rule).sort()).toEqual(['domainAge.new', 'reputation.urlhaus']);
+    expect(result.score).toBe(55);
   });
 });

@@ -658,7 +658,7 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
 - **Decision:**
   - A domain is listed when URLhaus answers `query_status: "ok"` for it: URLhaus holds at least one reported malware URL on that exact host. It is a strong finding worth 35 points (D-13), in a new category `reputation` with cap 35. `reputation` is not in `NEVER_STRONG`.
   - `no_results` adds nothing. It is never shown as "clean" or "safe".
-  - The key is read from Script Properties under the fixed name `URLHAUS_AUTH_KEY`. It is sent only in the `Auth-Key` header to `urlhaus-api.abuse.ch`. It is never logged, put on the card, or stored in git. If it is missing, the card says "URLhaus not configured" and no URLhaus request is made.
+  - The key is read from Script Properties under the fixed name `URLHAUS_AUTH_KEY`, by `src/storage/userStore.ts`, which D-40 makes the only file that touches `PropertiesService`; the network adapter receives it as a value. It is sent only in the `Auth-Key` header to `urlhaus-api.abuse.ch`. It is never logged, put on the card, or stored in git. If it is missing, the card says "URLhaus not configured" and no URLhaus request is made.
 - **Why:**
   - D-13 calls each entry a confirmed malicious site. URLhaus entries are reviewed malware-distribution URLs.
   - D-14 puts keys in Script Properties. A fixed name keeps setup to one copy-paste step.
@@ -684,3 +684,16 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
   - Silence after a failure would read as "nothing found" (TH-18).
 - **Alternatives:** One reason per domain (repeats the category's points), or no "sent" line (less noise, but hides what was shared).
 - **Trade-off:** The card is longer when lookups fail. Evidence shows at most three domains, then "and N more".
+
+## D-49: Domain age and URLhaus still count for a trusted sender
+- **Decision:**
+  - When the allowlist applies (D-36: the sender is trusted and Gmail says DMARC passed), the content categories are dropped as before, but `domainAge` and `reputation` findings are kept.
+  - The lookups run the same way for every sender, trusted or blocked.
+- **Why:**
+  - D-36 names a hacked trusted account as its main gap: the mail passes DMARC and the link checks are skipped. A URLhaus listing is a confirmed malware site, the one external fact strong enough to count (D-13), so it is exactly the evidence that should survive the allowlist.
+  - Domain age is weak and capped at 20, so keeping it cannot push a trusted sender's mail above "Suspicious" on its own.
+  - One rule for every sender is simpler to explain and test.
+- **Alternatives:**
+  - Treat both as content and drop them: a trusted, hacked account could send a known malware link with no warning.
+  - Skip the lookups for trusted or blocked senders: fewer requests, but the same gap, and the card would differ by list state.
+- **Trade-off:** A trusted sender whose own domain is new still shows "+20 · RDAP". The user sees why, and it stays weak.
