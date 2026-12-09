@@ -14,11 +14,11 @@
 - **Verify:** before-and-after numbers in each decision.
 
 ## Group 3: End-to-end check
-- [ ] T6: Create "Email Scorer (final check, spec 5)", push, install the test deployment; the user approves consent and adds `GEMINI_API_KEY`; run the Gmail flow; take card screenshots of crafted mail (AC-7, AC-8).
+- [x] T6: Create "Email Scorer (final check, spec 5)", push, install the test deployment; the user approves consent and adds `GEMINI_API_KEY`; run the Gmail flow; take card screenshots of crafted mail (AC-7, AC-8).
 
 ## Group 4: Documents
 - [x] T7: README rewrite (AC-9); `docs/independent-review.md` (AC-10); D-60 in `docs/how-detection-works.md`.
-- [ ] T8: Stale "open" items, consistent tone, `npm audit` (AC-11).
+- [x] T8: Stale "open" items, consistent tone, `npm audit` (AC-11).
 
 ## Group 5: Verification
-- [ ] T9: QA run, `/code-review` and fixes, `report.md` (AC-12).
+- [x] T9: QA run, `/code-review` and fixes, `report.md` (AC-12).
