@@ -106,14 +106,19 @@ export function removeAt(entries: string[], index: number, size: number): string
 
 export type Sender = { address: string; host: string };
 
-/** The From address in the same canonical form as entries, or null for an IP or unparsable sender. */
+/**
+ * The From address with its domain in the same canonical form as entries, or null for an IP or
+ * unparsable domain. Only the domain is validated: the local part is attacker-chosen, and rejecting
+ * an unusual one (quoted, very long) would let that sender slip past a blocked domain.
+ */
 export function senderOf(from: string): Sender | null {
   const parsed = parseAddress(from);
   if (!parsed) return null;
-  const normalized = normalizeEntry(parsed.address);
-  if (!normalized.ok || !normalized.entry.includes('@')) return null;
-  const address = normalized.entry;
-  return { address, host: address.slice(address.lastIndexOf('@') + 1) };
+  const at = parsed.address.lastIndexOf('@');
+  const domain = normalizeEntry(parsed.address.slice(at + 1));
+  if (!domain.ok || domain.entry.includes('@')) return null;
+  const local = parsed.address.slice(0, at).trim().toLowerCase();
+  return { address: `${local}@${domain.entry}`, host: domain.entry };
 }
 
 /** The first entry that matches: an exact address, or the host or a parent domain of it (D-38). */
@@ -134,5 +139,7 @@ export function senderEntry(from: string): string | null {
   if (!sender) return null;
   const domain = hostInfo(sender.host)?.domain ?? null;
   if (!domain) return null;
-  return FREEMAIL.has(domain) ? sender.address : domain;
+  if (!FREEMAIL.has(domain)) return domain;
+  const address = normalizeEntry(sender.address);
+  return address.ok ? address.entry : null;
 }

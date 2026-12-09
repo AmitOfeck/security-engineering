@@ -109,6 +109,14 @@ describe('matching (D-38, AC-5)', () => {
     }
   });
 
+  it('matches a blocked domain whatever the local part looks like (code review)', () => {
+    for (const from of ['"a b"@evil.example.com', `${'a'.repeat(70)}@evil.example.com`, '<a..b@Evil.Example.com>']) {
+      expect(matchEntry(['evil.example.com'], sender(from))).toBe('evil.example.com');
+    }
+    expect(senderEntry(`${'a'.repeat(70)}@gmail.com`)).toBeNull();
+    expect(senderEntry(`${'a'.repeat(70)}@evil.example.com`)).toBe('example.com');
+  });
+
   it('gives no sender for an IP or unparsable From', () => {
     expect(senderOf('a@[203.0.113.5]')).toBeNull();
     expect(senderOf('a@203.0.113.5')).toBeNull();
