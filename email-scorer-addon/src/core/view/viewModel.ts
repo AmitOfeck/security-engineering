@@ -22,7 +22,7 @@ export type ViewModel = {
   footer: string;
 };
 
-const VERDICTS: Record<Verdict, string> = {
+export const VERDICTS: Record<Verdict, string> = {
   none: 'No strong indicators',
   suspicious: 'Suspicious',
   malicious: 'Likely malicious',
