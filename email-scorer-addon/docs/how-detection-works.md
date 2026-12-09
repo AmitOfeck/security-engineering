@@ -2,7 +2,7 @@
 
 A plain-language guide to each check the add-on runs: what it looks at, where that data sits in an email, how the check works physically, and how you can see it yourself in Gmail.
 
-No security background is assumed. For *why* we chose these checks and the sources behind them, see `../agent-os/product/research/signals.md`. For the decisions and exact weights, see `../agent-os/product/decisions.md` (D-1 to D-48).
+No security background is assumed. For *why* we chose these checks and the sources behind them, see `../agent-os/product/research/signals.md`. For the decisions and exact weights, see `../agent-os/product/decisions.md` (D-1 to D-62).
 
 The code snippets below illustrate the idea. The real code is in `../src/core/signals/`, one file per check.
 
@@ -439,7 +439,7 @@ Stored data is checked like any other input. If it is broken, the card says "You
 
 ## How the checks become a verdict
 
-In short (full detail in decisions D-4 to D-8, D-12, D-26 and D-27):
+In short (full detail in decisions D-4 to D-8, D-12, D-26, D-27 and D-60):
 - Each check adds points. Each category has a cap, so ten bad links do not count ten times. Checks that pass add nothing; we never subtract.
   ```
   sender authentication  40     attachments   35
@@ -456,6 +456,7 @@ In short (full detail in decisions D-4 to D-8, D-12, D-26 and D-27):
   70 - 100  Likely malicious
   ```
 - Two strong findings (25 points or more each) from different categories make the verdict "Likely malicious" regardless of the total. Domain age is never strong. A URLhaus listing is the one outside fact that is.
+- One strong finding on its own makes the verdict at least "Suspicious", even when the total is only 25. Otherwise a lone strong finding (a DMARC failure, a link to a raw IP address) would sit next to the words "No strong indicators" (decision D-60, found during calibration).
 - With no strong finding at all, the verdict stops at "Suspicious", however high the total. The card says so when this rule applies (decision D-27). Language findings are never strong.
 - The card shows the score, the verdict, and every reason, sorted by points.
 - Your blocklist adds 70 points, and a trusted, Gmail-verified sender has its content findings removed (see "Your lists and history" above).
