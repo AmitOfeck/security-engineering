@@ -112,10 +112,12 @@ Every request passes two guards:
 2. **May you?** [`permissions.guard.ts`](backend/src/auth/guards/permissions.guard.ts) checks the permission the route needs. A route that does not declare one is refused (deny by default). On admin routes (`users:manage`) it also checks the database: the user is still active, the session is still alive, and the role still has the permission.
 
 Then:
+- **Events come from the database.** At startup the seed copies the 50 events from [`backend/data/mock_events.json`](backend/data/mock_events.json) into the database, and the API reads them from there, not from the file. This lets the access rule, filters and paging run inside one SQL query. The seed only adds events whose id is new; it never changes an existing one.
 - **You see only your own events.** One function turns your permissions into "all" or "only mine", and it becomes part of the SQL query: the list, the count and the lookup by id ([`event-scope.ts`](backend/src/events/event-scope.ts)). Someone else's event returns `404`, like a missing one.
 - **Only admins manage users.** Each route accepts only its own fields; anything else, such as `"role": "admin"` in the wrong place, gets `400`. Responses never include a password or hash ([`user.response.ts`](backend/src/users/user.response.ts)).
 - **There is always an admin.** An admin cannot demote, disable or delete themselves, and the last active admin cannot be removed, even by two admins at the same moment ([`users.service.ts`](backend/src/users/users.service.ts)).
-- **Input is checked.** Unknown fields get `400`, queries use bound parameters, bodies are at most 10 kB, and each user gets 120 requests a minute on events and users.
+- **Input is checked.** Unknown fields get `400`, queries use bound parameters, and bodies are at most 10 kB.
+- **Each user gets 120 requests a minute** on events and users, so a stolen token cannot copy all the data in seconds ([`user-throttler.guard.ts`](backend/src/common/user-throttler.guard.ts)).
 - **Security events are logged** as JSON lines (sign-ins, refusals, admin changes), never with passwords, tokens or emails ([`security-log.service.ts`](backend/src/common/security-log.service.ts)).
 - **Event text is shown as plain text**, never as HTML, so an event cannot run a script in the browser.
 
@@ -125,9 +127,10 @@ Then:
 
 | Area | What to do |
 |---|---|
-| Database | Set `DB_TYPE=postgres` and the `DB_*` variables; no code change. A database user with no superuser rights. Daily backups. |
+| Database | Use PostgreSQL: set `DB_TYPE=postgres` and the `DB_*` variables, with no code change (CI runs the API tests on SQLite and PostgreSQL). A database user with no superuser rights. Daily backups. |
 | Secrets | `JWT_SECRET` and `DB_PASSWORD` from a secret store, never in the image. Use the `SEED_*` passwords for the first start only, then replace the demo users. |
-| HTTPS | A reverse proxy ends TLS, redirects HTTP and sets HSTS. Set `TRUST_PROXY` to the number of proxies (never `true`), and pass the original `Host` header. |
+| HTTPS | A reverse proxy ends TLS, redirects HTTP and sets HSTS, and passes the original `Host` header. |
+| Client IP | Set `TRUST_PROXY` to the number of proxies in front of the app, for example `1`. The app then takes the client's address from `X-Forwarded-For`, counting back that many hops, so a client cannot fake it to dodge the per-IP login limits. Do not use `loopback` in production: `npm run setup` sets it for local development, where the Vite proxy is the only hop. |
 | One domain | Serve the app and `/api` from the same domain, so no CORS is needed and the cookie keeps working. |
 | Headers | The API already sends `helmet` headers and `no-store`. The proxy adds the frontend CSP, tested by `npm run preview` in `frontend/` ([`vite.config.ts`](frontend/vite.config.ts)). |
 | Instances | Run one instance. Before running more, move the rate limits to Redis and lock admin rows in PostgreSQL. |
@@ -136,20 +139,12 @@ Then:
 
 ---
 
-## 5. Beyond the brief
+## 5. Known limitations
 
-These go past what the assignment asks. Each one is small and deliberate:
+These are deliberate trade-offs, not oversights.
 
-- **Admin routes check the database on every request.** A disabled or demoted admin is stopped at once, not after 15 minutes ([D-150](agent-os/product/decisions.md#d-150-the-access-token-is-checked-without-the-database-except-on-admin-routes)).
-- **A per-user rate limit on events and users** (120 requests a minute), so a stolen token cannot copy all the data in seconds ([`user-throttler.guard.ts`](backend/src/common/user-throttler.guard.ts)).
-- **PostgreSQL by configuration.** SQLite runs with no install; `DB_TYPE=postgres` switches the database with no code change, and CI runs the API tests on both.
-- **The last admin is safe even when two admins act at the same moment**, so the system can never be left without an admin ([`users.service.ts`](backend/src/users/users.service.ts)).
-
----
-
-## 6. Known limitations
-
-- **Up to 15 minutes to cut off ordinary routes.** After logout, disabling, deleting a user or a role change, events and `/api/auth/me` accept the old access token until it expires. Admin routes and refresh stop at once ([D-150](agent-os/product/decisions.md#d-150-the-access-token-is-checked-without-the-database-except-on-admin-routes)).
+- **An access token works for up to 15 minutes after logout, disabling, deleting or a role change.** Events and `/api/auth/me` check only the token's signature and expiry, not the database. So a demoted admin can still read every event, and a stolen token still works after its owner logs out, until the token expires. Admin routes and refresh check the database and stop at once. We chose this to keep a database read off every request; a shorter token or a check on every route would close the window ([D-150](agent-os/product/decisions.md#d-150-the-access-token-is-checked-without-the-database-except-on-admin-routes)).
+- **Anyone can block one account's sign-in for up to an hour.** After 100 sign-in attempts for one email in an hour, counted across all IPs, that email gets `429` until the hour ends, even with the right password. This limit stops slow password guessing spread across many IPs; the cost is that it can be used to lock out a known user. Each block is logged ([`auth-throttler.guard.ts`](backend/src/auth/guards/auth-throttler.guard.ts)).
 - **One instance only:** rate limits and the last-admin lock live in memory.
 - **No MFA, password reset or self-service password change.** Admins set a user's first password.
 - **Look-alike emails from other alphabets** (such as a Cyrillic `а`) are not merged; only fullwidth look-alikes are.

@@ -41,7 +41,6 @@ The architectural choices that shape the system most. Start here; each links to 
 | [D-144](#d-144-nodejs-26-declared-and-enforced-in-both-apps) | The Node.js version is declared and enforced with `engine-strict` in both apps, so the wrong version fails at install with a clear message (22.23.4 since D-155) |
 | [D-145](#d-145-the-frontend-csp-is-documented-and-enforced-by-vite-preview) | A strict CSP with no inline code, enforced by `vite preview` so the build is tested against the policy the README gives for production |
 | [D-153](#d-153-the-readme-labels-the-process-folders-as-optional-reading) | The README says the process folders (`agent-os/`, `CLAUDE.md`, `.claude/commands/`) are optional reading, so a grader knows what to skip |
-| [D-154](#d-154-a-beyond-the-brief-section-in-the-readme) | The README names the four features that go past the assignment and why, so they read as deliberate, not as sprawl |
 
 ## D-1: Backend stack — NestJS, TypeScript, TypeORM, SQLite
 - **Decision:** NestJS (TypeScript) with TypeORM over SQLite. Tests with Jest and supertest. *(Amended by D-36: NestJS 12, Vitest instead of Jest.)*
@@ -1154,6 +1153,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** An independent review (2026-12-09, `docs/assignment-mapping.md`) said a grader could read these features as over-engineering against "keep it clear and focused" (A-0.1). Naming them as deliberate, with the reason, answers that without removing tested security code.
 - **Alternatives:** Remove the features (loses working, tested defenses close to submission; the per-user limit was the only real candidate); say nothing (the grader decides alone whether they are sprawl).
 - **Trade-off:** The README grows by about ten lines.
+- **Superseded (2026-12-09):** a second review found §5 repeated §2 and §3. Its points moved into §3 (per-user limit) and §4 (PostgreSQL); the other two were already in §2 and §3. Known limitations became §5 and now states the two main trade-offs (the 15-minute token window and the per-email lockout) plainly.
 
 ## D-155: Node.js 22.23.4, the same version as the Gmail add-on
 - **Decision:** `.nvmrc` in `penguwave/`, `backend/` and `frontend/` is `22.23.4`, and `engines.node` is `^22.22.3 || ^24.15.0 || >=26`. `engine-strict=true` stays (D-144). Supersedes D-35.
