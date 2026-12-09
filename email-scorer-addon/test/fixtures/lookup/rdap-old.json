@@ -1,0 +1,8 @@
+{
+  "objectClassName": "domain",
+  "ldhName": "EXAMPLE.ORG",
+  "events": [
+    { "eventAction": "expiration", "eventDate": "2028-09-14T04:00:00Z" },
+    { "eventAction": "registration", "eventDate": "1997-09-15T04:00:00Z" }
+  ]
+}

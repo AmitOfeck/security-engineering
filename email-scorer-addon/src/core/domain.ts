@@ -59,3 +59,8 @@ export function hostInfo(input: string): HostInfo | null {
 export function registrableDomain(input: string): string | null {
   return hostInfo(input)?.domain ?? null;
 }
+
+/** True when the registrable domain sits on a private suffix such as `github.io` (D-43). */
+export function onPrivateSuffix(domain: string): boolean {
+  return Boolean(parse(domain, OPTIONS).isPrivate);
+}

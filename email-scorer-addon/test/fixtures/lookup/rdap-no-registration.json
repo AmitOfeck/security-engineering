@@ -1,0 +1,8 @@
+{
+  "objectClassName": "domain",
+  "ldhName": "example.com.au",
+  "events": [
+    { "eventAction": "last changed", "eventDate": "2025-03-01T00:00:00Z" },
+    { "eventAction": "last update of RDAP database", "eventDate": "2026-12-09T11:59:00Z" }
+  ]
+}

@@ -19,6 +19,26 @@ export type MessageInput = {
   attachments: { name: string; contentType: string }[];
   /** The user's lists and history, read from storage by main.ts (D-15, D-40). Absent in spec 1 tests. */
   user?: UserData & { now: number };
+  /** Domain age and URLhaus results, fetched before analysis (spec 2). Absent when nothing was looked up. */
+  lookups?: Lookups;
+};
+
+/** RDAP registration date (D-9, D-46). `registered` is an ISO date-time that passed validation. */
+export type AgeResult = { status: 'ok'; registered: string } | { status: 'unavailable' };
+/** URLhaus host answer (D-13, D-47). */
+export type UrlhausResult =
+  | { status: 'listed'; firstSeen: string | null }
+  | { status: 'notListed' }
+  | { status: 'unavailable' };
+/** One looked-up registrable domain. `null` means that source was not asked (D-43, D-47). */
+export type DomainLookup = { domain: string; age: AgeResult | null; urlhaus: UrlhausResult | null };
+export type Lookups = {
+  /** When the lookups ran (ISO). Domain age is measured from this moment (D-48). */
+  checkedAt: string;
+  domains: DomainLookup[];
+  /** Candidate domains beyond the cap that were not looked up (D-43). */
+  skipped: number;
+  urlhausConfigured: boolean;
 };
 
 /** Spec 1 categories. Later specs add their own (see NEVER_STRONG in scoring.ts). */

@@ -1,0 +1,4 @@
+{
+  "objectClassName": "domain",
+  "events": [{ "eventAction": "registration", "eventDate": "2031-01-01T00:00:00Z" }]
+}
