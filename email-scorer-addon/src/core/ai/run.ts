@@ -6,7 +6,7 @@ import type { FetchRequest } from '../lookup/requests';
 import type { RawResponse } from '../lookup/responses';
 import type { AiResult, AiVerified } from '../types';
 import { aiText } from './prepare';
-import { AI_PROMPT_VERSION, buildAiRequest } from './request';
+import { AI_MODEL, AI_PROMPT_VERSION, buildAiRequest } from './request';
 import { parseAiResponse, validateOutput, verifyOutput } from './response';
 
 /** Cached answers are kept 6 hours, the Apps Script cache maximum (D-55). */
@@ -39,7 +39,8 @@ export function planAi(ctx: Context, enabled: boolean, trustedAndVerified: boole
   return { kind: 'send', text: aiText(ctx), messageId: messageId && MESSAGE_ID.test(messageId) ? messageId : null };
 }
 
-export const aiCacheKey = (messageId: string): string => `ai:${AI_PROMPT_VERSION}:${messageId}`;
+/** The prompt version and the model are in the key, so a change to either never serves an old answer. */
+export const aiCacheKey = (messageId: string): string => `ai:${AI_PROMPT_VERSION}:${AI_MODEL}:${messageId}`;
 
 /** A cached value: the verified answer; it is validated and verified again on read (cache is untrusted). */
 function readCached(value: string | null, text: string): AiVerified | null {
