@@ -32,7 +32,8 @@
     "https://rdap.verisign.com/net/v1/",
     "https://rdap.zdnsgtld.com/top/",
     "https://tld-rdap.verisign.com/cc/v1/",
-    "https://urlhaus-api.abuse.ch/v1/host/"
+    "https://urlhaus-api.abuse.ch/v1/host/",
+    "https://api.anthropic.com/v1/"
   ],
   "addOns": {
     "common": {

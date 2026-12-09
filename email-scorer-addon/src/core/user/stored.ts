@@ -7,20 +7,26 @@ import type { Verdict } from '../types';
 /** Apps Script allows 9 KB per stored value; anything larger did not come from this add-on. */
 export const MAX_STORED_CHARS = 9 * 1024;
 
-export const KEYS = { block: 'blocklist', allow: 'allowlist', history: 'history' } as const;
+export const KEYS = { block: 'blocklist', allow: 'allowlist', history: 'history', ai: 'ai' } as const;
 
 /** Raw strings as the storage adapter read them; null when the key is absent. */
-export type StoredRaw = { blocklist: string | null; allowlist: string | null; history: string | null };
+export type StoredRaw = { blocklist: string | null; allowlist: string | null; history: string | null; ai: string | null };
+
+/** The stored values of the AI switch (spec 4, D-56). */
+export const AI_ON = 'on';
+export const AI_OFF = 'off';
 
 export type UserData = {
   blocklist: string[];
   allowlist: string[];
   history: Scan[];
+  /** The user turned AI analysis on. Off unless the stored value is exactly "on" (D-10, D-56). */
+  aiEnabled: boolean;
   /** Some stored value could not be read; the card says the lists were not applied (D-40). */
   unavailable: boolean;
 };
 
-export const EMPTY_USER_DATA: UserData = { blocklist: [], allowlist: [], history: [], unavailable: false };
+export const EMPTY_USER_DATA: UserData = { blocklist: [], allowlist: [], history: [], aiEnabled: false, unavailable: false };
 
 type Parsed<T> = { value: T[]; ok: boolean };
 
@@ -79,6 +85,8 @@ export function parseUserData(raw: StoredRaw | null): UserData {
     blocklist: blocklist.value,
     allowlist: allowlist.value,
     history: history.value,
+    // Anything but exactly "on" (absent, "off", garbage) is off: the safe default never sends data.
+    aiEnabled: raw.ai === AI_ON,
     unavailable: !(blocklist.ok && allowlist.ok && history.ok),
   };
 }

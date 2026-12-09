@@ -16,7 +16,11 @@ export const CALLBACKS = {
   clearHistory: 'onClearHistory',
   blockSender: 'onBlockSender',
   trustSender: 'onTrustSender',
+  setAi: 'onSetAi',
 } as const;
+
+/** The AI switch's form field; its value is "on" only while the switch is selected (D-56). */
+export const AI_FIELD = 'ai';
 
 export const ENTRY_FIELD = 'entry';
 
@@ -58,8 +62,23 @@ export function renderSettings(v: SettingsView): Card {
       .addButton(button(v.allow, CALLBACKS.openList, { list: 'allow' }))
       .addButton(button(v.history, CALLBACKS.openHistory)),
   );
-  // Spec 4 adds the AI switch here as one more section.
-  return card('Settings').addSection(section).build();
+  // Spec 4: the AI switch (D-10 safeguard 1, D-56). Its action carries no parameters.
+  const ai = CardService.newCardSection()
+    .setHeader('AI analysis')
+    .addWidget(
+      CardService.newDecoratedText()
+        .setText(v.aiLabel)
+        .setWrapText(true)
+        .setSwitchControl(
+          CardService.newSwitch()
+            .setFieldName(AI_FIELD)
+            .setValue('on')
+            .setSelected(v.aiOn)
+            .setOnChangeAction(action(CALLBACKS.setAi)),
+        ),
+    )
+    .addWidget(paragraph(v.aiHelp));
+  return card('Settings').addSection(section).addSection(ai).build();
 }
 
 export function renderList(v: ListView): Card {

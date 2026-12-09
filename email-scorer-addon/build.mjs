@@ -4,7 +4,7 @@
 import { build } from 'esbuild';
 import { copyFile, mkdir, rm } from 'node:fs/promises';
 
-// Trigger functions, plus the card callbacks of spec 3 (src/card/settings.ts CALLBACKS).
+// Trigger functions, plus the card callbacks of specs 3 and 4 (src/card/settings.ts CALLBACKS).
 const triggers = [
   'onGmailMessage',
   'onHomepage',
@@ -17,6 +17,7 @@ const triggers = [
   'onClearHistory',
   'onBlockSender',
   'onTrustSender',
+  'onSetAi',
 ];
 const stubs = triggers.map((name) => `function ${name}(e) { return App.${name}(e); }`).join('\n');
 

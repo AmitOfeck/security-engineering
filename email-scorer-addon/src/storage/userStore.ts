@@ -5,11 +5,16 @@ import { KEYS, type StoredRaw } from '../core/user/stored';
 
 const LOCK_WAIT_MS = 3000;
 
-/** Reads all three keys in one call; null when the store itself cannot be read. */
+/** Reads all four keys in one call; null when the store itself cannot be read. */
 export function readStored(): StoredRaw | null {
   try {
     const all = PropertiesService.getUserProperties().getProperties();
-    return { blocklist: all[KEYS.block] ?? null, allowlist: all[KEYS.allow] ?? null, history: all[KEYS.history] ?? null };
+    return {
+      blocklist: all[KEYS.block] ?? null,
+      allowlist: all[KEYS.allow] ?? null,
+      history: all[KEYS.history] ?? null,
+      ai: all[KEYS.ai] ?? null,
+    };
   } catch {
     return null;
   }
@@ -21,6 +26,7 @@ export function writeStored(values: Partial<StoredRaw>): void {
   if (values.blocklist !== undefined && values.blocklist !== null) props[KEYS.block] = values.blocklist;
   if (values.allowlist !== undefined && values.allowlist !== null) props[KEYS.allow] = values.allowlist;
   if (values.history !== undefined && values.history !== null) props[KEYS.history] = values.history;
+  if (values.ai !== undefined && values.ai !== null) props[KEYS.ai] = values.ai;
   PropertiesService.getUserProperties().setProperties(props, false);
 }
 
@@ -48,5 +54,17 @@ export const URLHAUS_KEY_PROPERTY = 'URLHAUS_AUTH_KEY';
  */
 export function readUrlhausKey(): string | null {
   const value = PropertiesService.getScriptProperties().getProperty(URLHAUS_KEY_PROPERTY);
+  return value && value.trim() ? value.trim() : null;
+}
+
+/** Script Properties key for the Anthropic API key (D-55). Set by hand in the Apps Script editor. */
+export const ANTHROPIC_KEY_PROPERTY = 'ANTHROPIC_API_KEY';
+
+/**
+ * The Anthropic API key, or null when it is not set (spec 4). Like readUrlhausKey, a failure throws,
+ * so the caller shows "unavailable" rather than "not configured". Never logged or shown.
+ */
+export function readAnthropicKey(): string | null {
+  const value = PropertiesService.getScriptProperties().getProperty(ANTHROPIC_KEY_PROPERTY);
   return value && value.trim() ? value.trim() : null;
 }

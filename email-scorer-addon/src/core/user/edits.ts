@@ -3,12 +3,13 @@
 // fixed notification. Nothing here trusts a parameter because our own card produced it.
 import { NOTICES } from '../view/settingsView';
 import { ENTRY_ERRORS, addEntry, removeAt, type ListName } from './lists';
-import type { StoredRaw, UserData } from './stored';
+import { AI_OFF, AI_ON, type StoredRaw, type UserData } from './stored';
 
 export type Edit =
   | { kind: 'add'; list: ListName; text: string }
   | { kind: 'remove'; list: ListName; index: number; version: string }
-  | { kind: 'clearHistory' };
+  | { kind: 'clearHistory' }
+  | { kind: 'setAi'; on: boolean };
 
 /** `refresh`: the list screen must be drawn again (it changed, or the card was stale). */
 export type EditOutcome = { write: Partial<StoredRaw> | null; notice: string; refresh: boolean };
@@ -32,6 +33,7 @@ const otherOf = (list: ListName): ListName => (list === 'block' ? 'allow' : 'blo
 const entriesOf = (user: UserData, list: ListName) => (list === 'block' ? user.blocklist : user.allowlist);
 
 export function applyEdit(user: UserData, edit: Edit): EditOutcome {
+  if (edit.kind === 'setAi') return { write: { ai: edit.on ? AI_ON : AI_OFF }, notice: edit.on ? NOTICES.aiOn : NOTICES.aiOff, refresh: true };
   if (edit.kind === 'clearHistory') return { write: { history: '[]' }, notice: NOTICES.historyCleared, refresh: true };
 
   if (edit.kind === 'remove') {

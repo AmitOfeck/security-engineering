@@ -24,6 +24,7 @@ export {
   onOpenList,
   onOpenSettings,
   onRemoveEntry,
+  onSetAi,
   onTrustSender,
 } from './actions';
 
@@ -40,7 +41,7 @@ export function onGmailMessage(event: GmailEvent): Card {
       const user = loadUser(); // never throws; unreadable storage gives empty lists and a note (D-40)
       const now = Date.now();
       stage.current = 'analyze';
-      const { card, result } = resultCard(input, user, now);
+      const { card, result } = resultCard(input, user, now, event.gmail?.messageId);
       stage.current = 'history';
       recordHistory(scanFor(input.from, result, now));
       return card;

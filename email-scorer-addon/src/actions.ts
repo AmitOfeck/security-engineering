@@ -1,13 +1,16 @@
 // Callback entry points for the user controls (D-40, D-41), plus the result card that both the
 // contextual trigger and the Block and Trust buttons build. Every callback runs behind guard(), so
 // an exception becomes a fixed notification, and the log line holds only the stage and error class.
-import { listButtons, renderHistory, renderList, renderSettings, respond, ENTRY_FIELD } from './card/settings';
+import { AI_FIELD, listButtons, renderHistory, renderList, renderSettings, respond, ENTRY_FIELD } from './card/settings';
 import { renderResult } from './card/render';
+import { planAi } from './core/ai/run';
 import { analyze } from './core/analyze';
+import { buildContext } from './core/context';
 import { guard } from './core/guard';
 import { planLookups } from './core/lookup/plan';
 import { failedLookups } from './core/lookup/run';
-import type { Lookups, MessageInput, Result } from './core/types';
+import type { AiResult, Lookups, MessageInput, Result } from './core/types';
+import { trustedAndVerified } from './core/user/apply';
 import { applyEdit, parseIndex, parseListName, parseVersion, type Edit } from './core/user/edits';
 import { senderEntry, type ListName } from './core/user/lists';
 import { parseUserData, type UserData } from './core/user/stored';
@@ -15,7 +18,8 @@ import { NOTICES, toHistoryView, toListView, toSettingsView } from './core/view/
 import { toViewModel } from './core/view/viewModel';
 import { readMessage, type GmailEvent } from './gmail/adapter';
 import { lookUp } from './net/adapter';
-import { readStored, readUrlhausKey, withUserLock, writeStored } from './storage/userStore';
+import { askAi } from './net/ai';
+import { readAnthropicKey, readStored, readUrlhausKey, withUserLock, writeStored } from './storage/userStore';
 
 type Card = GoogleAppsScript.Card_Service.Card;
 type ActionResponse = GoogleAppsScript.Card_Service.ActionResponse;
@@ -53,10 +57,29 @@ function lookUpSafely(input: MessageInput): Lookups | undefined {
   }
 }
 
-/** Look up domains, analyze with the user's lists, and build the result card with the list buttons. */
-export function resultCard(input: MessageInput, user: UserData, now: number): { card: Card; result: Result } {
+/**
+ * The AI layer (spec 4), run after the lookups. Off by default: then nothing is built or sent (D-10).
+ * Any failure, a missing permission included, gives "AI analysis unavailable" and the no-AI result.
+ */
+function askAiSafely(input: MessageInput, ctx: ReturnType<typeof buildContext>, user: UserData, messageId: string | undefined): AiResult | undefined {
+  const plan = planAi(ctx, user.aiEnabled, trustedAndVerified(ctx, user), messageId);
+  if (plan.kind !== 'send') return plan.kind === 'skippedTrusted' ? { status: 'skippedTrusted' } : undefined;
+  try {
+    return askAi(plan, readAnthropicKey());
+  } catch (err) {
+    log(JSON.stringify({ stage: 'ai', error: err instanceof Error ? err.name : typeof err }));
+    return { status: 'unavailable', sentChars: Array.from(plan.text).length };
+  }
+}
+
+/** Look up domains, ask the AI if it is on, analyze with the user's lists, and build the result card. */
+export function resultCard(input: MessageInput, user: UserData, now: number, messageId?: string): { card: Card; result: Result } {
   const lookups = lookUpSafely(input);
-  const result = analyze({ ...input, ...(lookups ? { lookups } : {}), user: { ...user, now } });
+  // Parsed once: the AI step and the analysis read the same context (the HTML can be 1 MB, D-30).
+  const ctx = buildContext({ ...input, user: { ...user, now } });
+  const ai = askAiSafely(input, ctx, user, messageId);
+  const full: MessageInput = { ...input, ...(lookups ? { lookups } : {}), ...(ai ? { ai } : {}), user: { ...user, now } };
+  const result = analyze(full, undefined, ctx);
   return { card: renderResult(toViewModel(result), listButtons(senderEntry(input.from) !== null)), result };
 }
 
@@ -146,7 +169,7 @@ function addSender(e: ActionEvent, list: ListName): ActionResponse {
   if (!entry) return respond(null, 'update', NOTICES.noSender);
   const { notice } = edit({ kind: 'add', list, text: entry });
   // Re-analysis after a list change is not recorded in the history (D-39).
-  return respond(resultCard(input, loadUser(), Date.now()).card, 'update', notice);
+  return respond(resultCard(input, loadUser(), Date.now(), e.gmail?.messageId).card, 'update', notice);
 }
 
 export function onBlockSender(e: ActionEvent): ActionResponse {
@@ -155,4 +178,16 @@ export function onBlockSender(e: ActionEvent): ActionResponse {
 
 export function onTrustSender(e: ActionEvent): ActionResponse {
   return guard(() => addSender(e, 'allow'), failed, log);
+}
+
+/** The Settings screen's AI switch (D-56). Only the switch's own field is read: "on" or absent. */
+export function onSetAi(e: ActionEvent): ActionResponse {
+  return guard(
+    () => {
+      const { notice } = edit({ kind: 'setAi', on: field(e, AI_FIELD) === 'on' });
+      return respond(renderSettings(toSettingsView(loadUser())), 'update', notice);
+    },
+    failed,
+    log,
+  );
 }
