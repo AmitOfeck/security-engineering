@@ -22,7 +22,11 @@ They show the process. The best evidence of the reasoning is the threat model an
 
 ## 1. Run it
 
-You need **Node.js 26** (`node -v`; with nvm: `nvm install 26`) and free ports **3001** and **5173**. No database server or Docker: the data is one SQLite file.
+You need:
+- **Node.js 22.23.4**, the same version as the Gmail add-on (`.nvmrc`). Any 22.x from 22.22.3, 24.x from 24.15, or 26 also works. Check with `node -v`. To install it: with nvm, `nvm install` in this folder; without nvm, download Node.js 22 LTS from https://nodejs.org/en/download. An older Node.js stops `npm run setup` with `EBADENGINE` and the version it needs.
+- Free ports **3001** and **5173**.
+
+No database server or Docker: the data is one SQLite file.
 
 1. Install and create the settings file:
    ```bash

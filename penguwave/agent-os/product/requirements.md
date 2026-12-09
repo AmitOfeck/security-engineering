@@ -17,7 +17,7 @@ Not treated as requirements: closed pull requests in the upstream starter reposi
 
 ## Context
 - **A-C1** A web application used by a company's analysts. The frontend has a login modal, a user management page, and an events/alerts page, and is not connected to any backend.
-- **R-C2** Node.js 18+ (raised to Node.js 26 LTS, D-35). Frontend runs on `http://localhost:5173`; the contract's backend base URL is `http://localhost:3001`.
+- **R-C2** Node.js 18+ (raised to Node.js 26 LTS by D-35, then set to 22.23.4 by D-155). Frontend runs on `http://localhost:5173`; the contract's backend base URL is `http://localhost:3001`.
 
 ## General (assignment guidelines)
 - **A-0.1** Implement the backend and make the system functional. Any language, framework, or database.

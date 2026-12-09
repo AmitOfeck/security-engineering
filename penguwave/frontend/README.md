@@ -11,7 +11,7 @@ To run the whole project (backend and frontend together), follow [`../README.md`
 
 To run only the frontend, the backend must already run on port 3001:
 
-1. Install Node.js 26 (`nvm use` reads `.nvmrc`). On an older version, `npm ci` stops with `EBADENGINE`.
+1. Install Node.js 22.23.4 (`nvm use` reads `.nvmrc`). On an older version, `npm ci` stops with `EBADENGINE`.
 2. Install the dependencies from the lock file:
    ```bash
    npm ci

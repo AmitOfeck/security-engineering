@@ -38,7 +38,7 @@ The architectural choices that shape the system most. Start here; each links to 
 | [D-141](#d-141-an-out-of-range-page-in-the-url-is-replaced-with-the-last-page) | A page number past the end in the URL is replaced with the last page, so no one sees "Page 2 of 1" |
 | [D-142](#d-142-one-command-to-run-locally-a-root-npm-script-with-concurrently) | `npm run setup` and `npm run dev` from `penguwave/` start both apps on any OS; secrets in `.env` stay a deliberate manual step |
 | [D-143](#d-143-dependency-updates-inside-the-current-ranges-an-install-script-allowlist-and-a-blocking-frontend-audit) | Frontend dependencies updated inside their ranges, install scripts allowlisted as in the backend, and the production audit now blocks frontend CI |
-| [D-144](#d-144-nodejs-26-declared-and-enforced-in-both-apps) | Node.js 26 declared and enforced with `engine-strict` in both apps, so the wrong version fails at install with a clear message |
+| [D-144](#d-144-nodejs-26-declared-and-enforced-in-both-apps) | The Node.js version is declared and enforced with `engine-strict` in both apps, so the wrong version fails at install with a clear message (22.23.4 since D-155) |
 | [D-145](#d-145-the-frontend-csp-is-documented-and-enforced-by-vite-preview) | A strict CSP with no inline code, enforced by `vite preview` so the build is tested against the policy the README gives for production |
 | [D-153](#d-153-the-readme-labels-the-process-folders-as-optional-reading) | The README says the process folders (`agent-os/`, `CLAUDE.md`, `.claude/commands/`) are optional reading, so a grader knows what to skip |
 | [D-154](#d-154-a-beyond-the-brief-section-in-the-readme) | The README names the four features that go past the assignment and why, so they read as deliberate, not as sprawl |
@@ -302,6 +302,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** In December 2026, Node.js 26 is the Active LTS line; Node.js 22 is in maintenance. The NestJS 12 CLI needs Node.js 22.22 or later, and its installation fails with npm 10, which Node.js 22 ships; Node.js 26 ships npm 11.
 - **Alternatives:** Node.js 24 (maintenance LTS, also ships npm 11); Node.js 22 with a manual npm upgrade (an extra step for the reviewer on an older line).
 - **Trade-off:** Native modules (`better-sqlite3`, `argon2`) must support Node.js 26; checked when they are added (T8, T10). A reviewer on an older Node.js must upgrade.
+- **Superseded by D-155:** the project now runs on Node.js 22.23.4.
 
 ## D-36: NestJS 12, ESM, Vitest and oxlint
 - **Decision:** The backend uses NestJS 12, the current major version, with the toolchain its CLI generates: an ES module project, Vitest with supertest for tests, and oxlint (type-aware) for linting, plus Prettier. Amends D-1 (Jest) and D-24 (NestJS 11).
@@ -1153,3 +1154,9 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** An independent review (2026-12-09, `docs/assignment-mapping.md`) said a grader could read these features as over-engineering against "keep it clear and focused" (A-0.1). Naming them as deliberate, with the reason, answers that without removing tested security code.
 - **Alternatives:** Remove the features (loses working, tested defenses close to submission; the per-user limit was the only real candidate); say nothing (the grader decides alone whether they are sprawl).
 - **Trade-off:** The README grows by about ten lines.
+
+## D-155: Node.js 22.23.4, the same version as the Gmail add-on
+- **Decision:** `.nvmrc` in `penguwave/`, `backend/` and `frontend/` is `22.23.4`, and `engines.node` is `^22.22.3 || ^24.15.0 || >=26`. `engine-strict=true` stays (D-144). Supersedes D-35.
+- **Why:** The repository has two projects, and the Gmail add-on pins Node.js 22.23.4 with `engine-strict`. With PenguWave on Node.js 26, a reviewer with one Node.js install could not run both. The range is the strictest one among our dependencies (`@angular-devkit/*`, used by the NestJS CLI). On 22.23.4 the full setup, lint, build and every test pass, with npm 10.9; the `ERR_REQUIRE_ESM` failure behind D-144 was on 22.11, before Node.js 22.12 loaded ES modules from `require`.
+- **Alternatives:** Keep Node.js 26 (two Node.js versions for one repository); drop `engine-strict` (a wrong version gives a confusing error instead of a clear one).
+- **Trade-off:** Node.js 22 is in maintenance LTS, not active LTS. It still gets security fixes until April 2027, past the life of this assignment.

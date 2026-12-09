@@ -7,7 +7,7 @@
     "dev": "concurrently --kill-others --names api,web --prefix-colors blue,magenta \"npm run start:dev --prefix backend\" \"npm run dev --prefix frontend\""
   },
   "engines": {
-    "node": ">=26"
+    "node": "^22.22.3 || ^24.15.0 || >=26"
   },
   "devDependencies": {
     "concurrently": "10.0.7"
