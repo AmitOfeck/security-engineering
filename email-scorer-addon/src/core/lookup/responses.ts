@@ -2,6 +2,7 @@
 // exactly the expected shape is "unavailable", never a guess and never a silent "not found".
 import type { AgeResult, UrlhausResult } from '../types';
 
+/** A parse cap, not a download cap: the body is already in memory when this is checked (D-46). */
 export const MAX_RESPONSE_CHARS = 256 * 1024;
 
 /** The first .com registrations date from 1985; anything earlier is a broken answer. */

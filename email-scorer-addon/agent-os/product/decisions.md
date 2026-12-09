@@ -643,7 +643,7 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
 
 ## D-46: API responses are untrusted
 - **Decision:**
-  - A response is read only if its HTTP status is 200 and its body is at most 256 KB. Anything else is "unavailable".
+  - A response is read only if its HTTP status is 200 and its body is at most 256 KB. Anything else is "unavailable". This is a parse cap: Apps Script has already downloaded the body (its own limit is 50 MB), so it keeps `JSON.parse` small but does not limit the download.
   - RDAP: the body must be a JSON object whose `events` is an array. Only the event with `eventAction` exactly `registration` is used. Its `eventDate` must parse as an RFC 3339 date-time, be after 1985-01-01 (the first `.com` registrations), and be no more than one day in the future. Otherwise "unavailable".
   - URLhaus: the body must be a JSON object whose `query_status` is a string. `ok` means listed, `no_results` means not listed, anything else is "unavailable". `firstseen` is used only if it parses as a date.
   - Only the parsed date and status reach the card, through the evidence path (`displayText`, D-28). Raw response text never does.
