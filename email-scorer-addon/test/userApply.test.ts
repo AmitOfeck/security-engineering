@@ -45,13 +45,15 @@ describe('blocklist (D-37)', () => {
 });
 
 describe('allowlist (D-36)', () => {
-  it('skips the content checks when Gmail says DMARC passed, and says so (AC-3)', async () => {
+  it('skips the link and wording checks when Gmail says DMARC passed, and says so (AC-3, D-50)', async () => {
     const msg = await loadEml('deceptive-links.eml'); // From news@example.org, dmarc=pass, deceptive links
     expect(categories(analyze(msg))).toContain('links');
     const result = analyze(withUser(msg, { allowlist: ['example.org'] }));
-    expect(categories(result).filter((c) => ['links', 'attachments', 'hidden', 'text'].includes(c))).toEqual([]);
+    expect(categories(result).filter((c) => ['links', 'text'].includes(c))).toEqual([]);
     expect(infoRules(result)).toContain('user.allowed');
-    expect(toViewModel(result).info.join(' ')).toContain('content checks (links, attachments, hidden text, wording) were skipped');
+    const line = toViewModel(result).info.join(' ');
+    expect(line).toContain('the link and wording checks were skipped');
+    expect(line).toContain('Sender, attachment and hidden-text checks still ran');
   });
 
   it('keeps the sender checks: a trusted lookalike is still impersonation', async () => {
@@ -97,6 +99,76 @@ describe('allowlist (D-36)', () => {
     const result = analyze(withUser(msg, { allowlist: ['example.com'] }));
     expect(categories(result)).toContain('links');
     expect(infoRules(result).filter((r) => r.startsWith('user.allow'))).toEqual([]);
+  });
+});
+
+describe('allowlist keeps the payload checks of a hijacked trusted account (D-50)', () => {
+  const trusted = (overrides: Partial<MessageInput>): MessageInput =>
+    withUser(input({ from: 'billing@example.com', headerBlock: GMAIL_PASS('example.com'), ...overrides }), { allowlist: ['example.com'] });
+  const ruleIds = (r: Result) => r.findings.map((f) => f.rule);
+
+  it('keeps an HTML attachment finding from a trusted sender with DMARC pass', () => {
+    const result = analyze(trusted({ attachments: [{ name: 'invoice.html', contentType: 'text/html' }] }));
+    expect(infoRules(result)).toContain('user.allowed');
+    expect(ruleIds(result)).toContain('attachments.htmlOrSvg');
+    expect(result.score).toBeGreaterThanOrEqual(30);
+  });
+
+  it('keeps a right-to-left override in an attachment name (D-24)', () => {
+    const result = analyze(trusted({ attachments: [{ name: 'invoice\u202elmth.pdf', contentType: 'application/pdf' }] }));
+    expect(infoRules(result)).toContain('user.allowed');
+    expect(result.findings.find((f) => f.rule === 'attachments.disguisedName')).toMatchObject({ points: 35, strong: true });
+  });
+
+  it('keeps double extensions and macro files', () => {
+    const result = analyze(
+      trusted({
+        attachments: [
+          { name: 'statement.pdf.exe', contentType: 'application/octet-stream' },
+          { name: 'budget.xlsm', contentType: 'application/vnd.ms-excel.sheet.macroEnabled.12' },
+        ],
+      }),
+    );
+    expect(ruleIds(result)).toEqual(expect.arrayContaining(['attachments.disguisedName', 'attachments.macroOrDiskImage']));
+  });
+
+  it('keeps hidden instructions to a scanner (D-25)', async () => {
+    const msg = await loadEml('hidden-scanner.eml'); // From team@example.net, dmarc=pass
+    const result = analyze(withUser(msg, { allowlist: ['example.net'] }));
+    expect(infoRules(result)).toContain('user.allowed');
+    expect(result.findings.find((f) => f.rule === 'hidden.addressesScanner')).toMatchObject({ points: 30, strong: true });
+  });
+
+  it('keeps a hidden text block and zero-width word splits (D-25)', () => {
+    const block = analyze(trusted({ html: '<p>Hi</p><div style="display:none">' + 'lorem ipsum dolor sit amet '.repeat(3) + '</div>' }));
+    expect(infoRules(block)).toContain('user.allowed');
+    expect(ruleIds(block)).toContain('hidden.block');
+    const zw = analyze(trusted({ html: '<p>Hello team, see the notes from today.</p><p>ac\u200bco\u200bu\u200bnt</p>' }));
+    expect(ruleIds(zw)).toContain('hidden.zeroWidthWords');
+  });
+
+  it('still drops the link and wording findings in the same mail', () => {
+    const body: Partial<MessageInput> = {
+      html: '<p><a href="http://203.0.113.5/a">Click here</a></p><p>Please verify your password immediately.</p>',
+      attachments: [{ name: 'invoice.html', contentType: 'text/html' }],
+    };
+    const plain = analyze(input({ from: 'billing@example.com', headerBlock: GMAIL_PASS('example.com'), ...body }));
+    const msg = trusted(body);
+    expect(categories(plain)).toEqual(expect.arrayContaining(['links', 'text', 'attachments']));
+    const result = analyze(msg);
+    expect(categories(result)).not.toContain('links');
+    expect(categories(result)).not.toContain('text');
+    expect(categories(result)).toContain('attachments');
+  });
+
+  it('scores a spoofed allowlisted sender fully, attachments included', async () => {
+    const spoof = await loadEml('spoof-dmarc-none.eml'); // dmarc=fail for paypal.com
+    const withFile: MessageInput = { ...spoof, attachments: [{ name: 'invoice.html', contentType: 'text/html' }] };
+    const plain = analyze(withFile);
+    const trustedSpoof = analyze(withUser(withFile, { allowlist: ['paypal.com'] }));
+    expect(infoRules(trustedSpoof)).toContain('user.allowNotApplied');
+    expect(trustedSpoof.score).toBe(plain.score);
+    expect(trustedSpoof.findings.map((f) => f.rule)).toEqual(plain.findings.map((f) => f.rule));
   });
 });
 

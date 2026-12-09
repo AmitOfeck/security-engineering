@@ -45,6 +45,7 @@ dmarc= pass / fail + p=REJECT / QUARANTINE / NONE
 
 **Evidence:**
 - An attacker can add their own `Authentication-Results` header saying "pass". The standard says to trust the header only when your own server added it. This is why D-2 exists. [RFC 8601](https://www.rfc-editor.org/rfc/rfc8601.html)
+- DMARC is defined by DMARCbis, published in May 2026, which obsoletes RFC 7489 (the earlier, Informational version). [RFC 9989](https://www.rfc-editor.org/info/rfc9989) is the core protocol (policy, alignment, policy discovery); [RFC 9990](https://www.rfc-editor.org/info/rfc9990) covers aggregate reports and [RFC 9991](https://www.rfc-editor.org/info/rfc9991) failure reports. RFC 9989 says `p=none` "offers no expression of preference" (section 4.7) and that receivers make the final call on failing mail (sections 1, 5.4). We read only Gmail's result, so the new policy-discovery method does not change our checks (D-12).
 - Forwarded mail and mailing lists routinely fail SPF and DKIM even when legitimate. [RFC 7960](https://www.rfc-editor.org/rfc/rfc7960.html)
 - Microsoft states that an authentication failure alone does not block a message; it is weighed with other evidence. [Microsoft: anti-phishing policies](https://learn.microsoft.com/defender-office-365/anti-phishing-policies-about)
 

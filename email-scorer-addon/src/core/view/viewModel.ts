@@ -73,7 +73,7 @@ const INFO: Record<InfoId, string> = {
   'replyTo.otherDomain': 'Replies go to another domain:',
   'body.partial': 'The email body is very large; only its first part was checked.',
   'user.allowed':
-    'You trust this sender and Gmail verified it (DMARC pass), so the content checks (links, attachments, hidden text, wording) were skipped. Sender checks still ran. Trusted entry:',
+    'You trust this sender and Gmail verified it (DMARC pass), so the link and wording checks were skipped. Sender, attachment and hidden-text checks still ran. Trusted entry:',
   'user.allowNotApplied': 'This sender is on your trusted list, but Gmail did not verify it, so every check ran. Reason:',
   'user.newDomain': 'This sender domain is not in your scan history (last 20 scans).',
   'user.unavailable': 'Your lists or scan history could not be read, so they were not applied.',

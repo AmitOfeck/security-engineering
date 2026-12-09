@@ -38,7 +38,7 @@ export function toSettingsView(user: UserData): SettingsView {
     allow: `Trusted senders (${user.allowlist.length})`,
     history: `Scan history (${user.history.length})`,
     intro:
-      'Blocked senders are always shown as Likely malicious. Trusted senders skip the content checks, but only when Gmail verifies them (DMARC pass).',
+      'Blocked senders are always shown as Likely malicious. Trusted senders skip the link and wording checks, but only when Gmail verifies them (DMARC pass).',
     unavailable: user.unavailable ? UNAVAILABLE : null,
   };
 }
@@ -64,7 +64,7 @@ const LISTS: Record<ListName, { title: string; help: string }> = {
   },
   allow: {
     title: 'Trusted senders',
-    help: 'Mail from these addresses or domains skips the content checks when Gmail verifies the sender (DMARC pass). Sender checks always run.',
+    help: 'Mail from these addresses or domains skips the link and wording checks when Gmail verifies the sender (DMARC pass). Sender, attachment and hidden-text checks always run.',
   },
 };
 
