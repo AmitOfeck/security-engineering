@@ -66,7 +66,7 @@ The Gmail check found one more: after editing a list and going back, Settings sh
 
 ## Decisions added
 
-- **D-36:** the allowlist skips the content checks (links, attachments, hidden text, wording) only with Gmail's DMARC pass for the From domain; sender checks always run; no free-mail domains; the blocklist wins.
+- **D-36:** the allowlist skips the content checks (links, attachments, hidden text, wording) only with Gmail's DMARC pass for the From domain; sender checks always run; no free-mail domains; the blocklist wins. *Changed later by D-50:* attachments and hidden text are no longer skipped.
 - **D-37:** the blocklist is a 70-point strong finding in its own `user` category, with no DMARC condition.
 - **D-38:** entries: address or domain, lowercase ASCII, Public Suffix List checks, 128 characters, 50 per list, validated again on read.
 - **D-39:** history: four fields, repeat opens collapsed within 10 minutes, the "not seen before" note is information only.

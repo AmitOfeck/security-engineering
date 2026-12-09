@@ -28,7 +28,7 @@ Your own settings (decisions D-36 to D-41, explained in [docs/how-detection-work
 | Control | What it does |
 |---|---|
 | Blocklist | A blocked address or domain adds 70 points: "You blocked this sender", so the verdict is "Likely malicious". |
-| Trusted senders | Skips the content checks (links, attachments, hidden text, wording) only when Gmail verified the sender with DMARC. Sender checks always run. The card says when the list was not applied, and why. |
+| Trusted senders | Skips the link and wording checks only when Gmail verified the sender with DMARC. Sender, attachment and hidden-text checks always run. The card says when the list was not applied, and why. |
 | Scan history | Your last 20 scans: time, sender domain, score and verdict only. The card notes when a sender domain is not in it (0 points). |
 
 The total is capped at 100. 0 to 29 is "No strong indicators", 30 to 69 is "Suspicious", 70 and above is "Likely malicious". Two strong findings in different categories make it "Likely malicious". With no strong finding, the verdict stops at "Suspicious".
@@ -163,7 +163,7 @@ To update after a code change, run `npm run push` again and refresh Gmail. Run t
 - **Hidden text through CSS classes:** only inline styles are read. Text hidden by a `<style>` block or an external stylesheet is not seen.
 - **Very large messages:** only the first 1,000,000 characters of the HTML body are read (decision D-30).
 - **Phishing on trusted hosts:** a link to a fake page on Google Docs or another legitimate service is not flagged by itself.
-- **Trusted senders and hacked accounts:** a trusted sender whose real account was hacked passes DMARC, so its links and attachments are not checked. The card says when content checks were skipped.
+- **Trusted senders and hacked accounts:** a trusted sender whose real account was hacked passes DMARC, so its links and wording are not checked (attachments and hidden text still are). The card says which checks were skipped.
 - **Blocking a spoofed sender:** "Block sender" on a spoofed mail blocks the real domain that was faked. Remove the entry in Settings if that was not intended.
 - **Lists are per user and per add-on:** they are not shared with colleagues, and there is no import or export.
 - **"Not seen before" is a small window:** it only covers your last 20 scans, so it is a hint, not a first-time-sender check.

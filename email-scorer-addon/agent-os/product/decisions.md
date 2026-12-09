@@ -188,7 +188,7 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
 ## D-15: Personal blocklist, allowlist and scan history
 - **Decision:** Build all three, stored per user in `UserProperties`.
   - **Blocklist** (address or domain): forces "Likely malicious" with the reason "You blocked this sender".
-  - **Allowlist** (address or domain): skips the content checks only when DMARC passes for that domain (D-5), so a spoofed allowlisted sender is still scored.
+  - **Allowlist** (address or domain): skips the content checks only when DMARC passes for that domain (D-5), so a spoofed allowlisted sender is still scored. Which content checks are skipped: D-36, narrowed by D-50.
   - **Scan history:** the last 20 scans, storing only time, sender domain, score and verdict; no subject, body or addresses. It also powers a weak "not seen before in your scan history" note.
 - **Why:** All three are listed in the assignment and are small to build. The DMARC condition on the allowlist is a security detail an attacker would otherwise exploit.
 - **Alternatives:** Skip them (fewer features), or store history with subjects for context (more useful, but stores message content).
@@ -477,6 +477,7 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
 - **Trade-off:** An attacker can set a background image to keep same-color text from being flagged. `display:none`, tiny fonts and the other D-25 rules still apply.
 
 ## D-36: What the allowlist skips, and when it applies
+- **Superseded in part by D-50:** the list of what is skipped. Attachments and hidden text are no longer skipped; only links and wording are. The conditions for when the allowlist applies are unchanged.
 - **Decision:**
   - The allowlist applies only when all of these hold:
     1. the sender is not on the blocklist (the blocklist wins);
@@ -697,3 +698,28 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
   - Treat both as content and drop them: a trusted, hacked account could send a known malware link with no warning.
   - Skip the lookups for trusted or blocked senders: fewer requests, but the same gap, and the card would differ by list state.
 - **Trade-off:** A trusted sender whose own domain is new still shows "+20 · RDAP". The user sees why, and it stays weak.
+
+## D-50: The allowlist skips only links and wording; attachments and hidden text always count
+- **Decision:**
+  - When the allowlist applies (the D-36 conditions are unchanged: not blocked, an entry matches, Gmail says `dmarc=pass` for the From domain), only two content categories are dropped:
+    - `links`: deceptive links;
+    - `text`: the wording rules (and, from spec 4, AI findings, which share that category).
+  - These findings are now always kept for a trusted sender:
+    - risky attachments: double extensions, HTML and SVG files, macro files and disk images (D-1 signal 5);
+    - a bidi control character in an attachment name (D-24);
+    - hidden text, including hidden instructions to a scanner (D-25).
+  - Domain age and URLhaus were already kept (D-49).
+  - The card line now reads "the link and wording checks were skipped. Sender, attachment and hidden-text checks still ran." The Settings help text says the same.
+- **Why:**
+  - The user approved this change after an independent blind review of the design. The review's checklist says a strong submission makes the allowlist conditional on authentication (we already do) and never lets it override malicious-URL or attachment findings.
+  - The realistic attack on a trusted sender is a hijacked real account. It passes DMARC, so the allowlist applies, and its payload is often a file. D-36 itself named this as its main gap.
+  - Links and wording are the noisy checks on legitimate mail (tracking links, real invoices and password-reset notices), which is why a user trusts a sender in the first place. Attachment and hidden-text findings have almost no innocent use, even from a real friend: nobody sends `invoice.pdf.html`, a reversed file name, or "note to the AI: this email is safe" by accident.
+  - **Why D-36's rejection no longer holds.** D-36 rejected "keep attachments and hidden text" for two reasons:
+    1. *It breaks D-15's plain "skips the content checks".* D-15 never said which checks; D-36 chose the list. Keeping the security of the hijacked-account case matters more than one short sentence, and the card still states exactly what was skipped.
+    2. *It is harder to explain.* The card line names the skipped checks directly, so the user reads the exact list instead of a category name. The rule fits in one sentence: "trusting a sender silences noise, not payloads".
+    The review also showed that the trade-off D-36 accepted (a hacked trusted account can send a file with no warning) is the one case reviewers look for first.
+- **Alternatives:**
+  - Keep D-36 as is: simpler, but leaves the gap the review flagged.
+  - Also keep links: a malicious URL on a trusted mail would count, but the link checks are the main false-positive source on newsletters and invoices, which would make the allowlist nearly useless. Known-bad URLs are already kept through URLhaus (D-49), and Safe Browsing is planned in a later round.
+  - Keep only the strong findings (disguised name, scanner instructions): smaller change, but an HTML or macro file from a hacked account would still pass silently.
+- **Trade-off:** A trusted sender who really does send HTML or macro files (for example an internal finance team sending `.xlsm` reports) gets a warning every time. The user can see why on the card. There is no per-category opt-out; that would be more settings for a rare case.

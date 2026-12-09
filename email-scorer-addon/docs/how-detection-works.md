@@ -372,16 +372,17 @@ Three personal settings change the result. They are stored in your own Google ac
 - **Why it needs no proof:** blocking can only raise the score. If someone fakes a blocked sender, the worst case is a warning on mail you already did not want (decision D-37).
 
 ### Trusted senders (allowlist)
-- **What it does:** for a trusted sender, the add-on skips the **content checks**: links, attachments, hidden text and wording. The **sender checks** (authentication, impersonation, Reply-To) still run.
+- **What it does:** for a trusted sender, the add-on skips the two noisy content checks: **links** and **wording**. Everything else still runs: the **sender checks** (authentication, impersonation, Reply-To), **attachments**, **hidden text**, and the domain age and URLhaus lookups (decisions D-49 and D-50).
+- **Why attachments and hidden text stay on:** the realistic attack on a trusted sender is a hacked real account that sends a malicious file. A disguised file name, an HTML file or hidden instructions to a scanner have almost no innocent use, even from a friend, so they are never skipped.
 - **The catch, on purpose:** anyone can write a trusted address in the From line. So the list counts only when Gmail proved the sender: Gmail's result must say `dmarc=pass`, for the same domain as the From address. Otherwise every check runs, and the card says the list was not applied and why, for example "DMARC result: fail".
   ```
   From: boss@example.com      (you trust example.com)
-  Gmail: dmarc=pass header.from=example.com   -> trusted: content checks skipped
+  Gmail: dmarc=pass header.from=example.com   -> trusted: link and wording checks skipped
   Gmail: dmarc=fail header.from=example.com   -> not trusted: every check runs
   From: boss@examp1e.com                      -> not on the list at all (a lookalike)
   ```
 - **Lookalikes never match:** entries are compared letter for letter, after converting international letters to their ASCII form (`xn--...`). `examp1e.com` or `example.com.evil.net` is not `example.com`. Trusting a lookalike by mistake still leaves the impersonation check on.
-- **What it cannot protect against:** if a trusted sender's real account is hacked, the mail passes DMARC, and the link and attachment checks are skipped. The card always says when content checks were skipped (decision D-36).
+- **What it cannot protect against:** if a trusted sender's real account is hacked, the mail passes DMARC, and a phishing link or a credential request in the text is not flagged, unless the link's domain is on URLhaus or newly registered. Attachments and hidden text are still checked. The card always says which checks were skipped (decisions D-36 and D-50).
 
 ### Scan history
 - **What is stored:** for each of your last 20 scans, only the time, the sender's domain, the score and the verdict. Never the subject, the text, the address or a message id (decision D-39).

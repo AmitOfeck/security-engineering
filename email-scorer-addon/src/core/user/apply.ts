@@ -1,14 +1,17 @@
 // How the user's lists and history change one analysis (D-36, D-37, D-39, D-40).
-// The blocklist can only add points; the allowlist can only drop content findings, and only when
-// Gmail verified the sender with DMARC. Nothing here gives negative points (D-5).
+// The blocklist can only add points; the allowlist can only drop the noisy link and wording findings,
+// and only when Gmail verified the sender with DMARC. Nothing here gives negative points (D-5).
 import type { Context } from '../context';
 import { registrableDomain } from '../domain';
 import type { Category, Finding, Info, MessageInput, Result } from '../types';
 import { isNewDomain, type Scan } from './history';
 import { matchEntry, senderOf } from './lists';
 
-/** The checks that read the body and attachments, which a verified trusted sender skips (D-36). */
-export const CONTENT_CATEGORIES: ReadonlySet<Category> = new Set<Category>(['links', 'attachments', 'hidden', 'text']);
+/**
+ * The noisy content checks a verified trusted sender skips (D-36, narrowed by D-50).
+ * Attachments and hidden text are kept: they are the payload of a hijacked trusted account.
+ */
+export const TRUSTED_SKIP_CATEGORIES: ReadonlySet<Category> = new Set<Category>(['links', 'text']);
 
 export const BLOCKED_POINTS = 70;
 
@@ -43,7 +46,7 @@ export function applyUserLists(ctx: Context, user: MessageInput['user'], out: Ou
   } else if (allowed) {
     const reason = notVerifiedReason(ctx);
     if (reason === null) {
-      findings = findings.filter((f) => !CONTENT_CATEGORIES.has(f.category));
+      findings = findings.filter((f) => !TRUSTED_SKIP_CATEGORIES.has(f.category));
       info.push({ rule: 'user.allowed', evidence: [{ kind: 'domain', value: allowed }], source: 'user' });
     } else {
       info.push({ rule: 'user.allowNotApplied', evidence: [{ kind: 'text', value: reason }], source: 'user' });

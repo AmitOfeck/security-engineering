@@ -85,6 +85,7 @@ T = test, M = manual check in Gmail.
 
 **Allowlist**
 3. (T, M) An allowlisted domain with DMARC pass skips the content checks, and the card says so. Sender checks still run.
+   - *Changed later by D-50:* only the link and wording checks are skipped; attachment and hidden-text findings are kept.
 4. (T, M) An allowlisted domain with DMARC fail, none, or no Gmail result is scored normally, and the card says the allowlist was not applied and why.
 5. (T) A lookalike or a look-alike suffix (`examp1e.com`, `example.com.evil.net`, `evilexample.com`) of an allowlisted domain is not allowlisted.
 6. (T) DMARC pass for a different domain than the From domain does not apply the allowlist.
