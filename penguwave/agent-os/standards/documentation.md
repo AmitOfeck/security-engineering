@@ -9,6 +9,7 @@ The audience is a software engineer who is not a security specialist.
 - Show, then explain: the exact command or setting first, then one line on why.
 - Lead with the conclusion, then the reasoning.
 - Be honest about limitations and what was intentionally left out.
+- Reviewer documents (`README.md`, `docs/`) hold no interview or preparation notes; they read as project documentation (D-153).
 
 ## Decision log (`agent-os/product/decisions.md`)
 Every non-trivial decision gets an entry. Decisions are made by the user; the agent proposes options and records the outcome.
