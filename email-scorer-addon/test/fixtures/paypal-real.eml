@@ -1,0 +1,12 @@
+X-Fixture-Note: crafted. A genuine-looking PayPal mail: DMARC pass for paypal.com, brand in the display name.
+Delivered-To: reader@gmail.com
+Authentication-Results: mx.google.com;
+       dkim=pass header.i=@paypal.com header.s=pp-dkim1;
+       spf=pass smtp.mailfrom=service@paypal.com;
+       dmarc=pass (p=REJECT sp=REJECT dis=NONE) header.from=paypal.com
+From: "PayPal" <service@paypal.com>
+Reply-To: noreply@paypal.com
+Subject: You sent a payment
+Content-Type: text/html; charset=utf-8
+
+<p>You sent a payment of $10.00.</p><p><a href="https://www.paypal.com/activity">www.paypal.com</a></p>

@@ -1,0 +1,7 @@
+X-Fixture-Note: crafted. No Authentication-Results header at all (for example internal mail).
+Delivered-To: reader@example.com
+From: "A Colleague" <colleague@example.com>
+Subject: Lunch
+Content-Type: text/plain
+
+Lunch at noon?

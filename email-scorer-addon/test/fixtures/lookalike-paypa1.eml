@@ -1,0 +1,14 @@
+X-Fixture-Note: crafted. Attacker-owned lookalike paypa1.com passes DMARC for itself; Reply-To on free mail; deceptive link; urgent request.
+Delivered-To: reader@gmail.com
+Authentication-Results: mx.google.com;
+       dkim=pass header.i=@paypa1.com;
+       spf=pass smtp.mailfrom=service@paypa1.com;
+       dmarc=pass (p=NONE sp=NONE dis=NONE) header.from=paypa1.com
+From: "PayPal Service" <service@paypa1.com>
+Reply-To: paypal.billing.team@gmail.com
+Subject: Your account will be suspended within 24 hours
+Content-Type: text/html; charset=utf-8
+
+<p>Dear customer,</p>
+<p>Please verify your password and card details immediately to keep your account.</p>
+<p><a href="http://203.0.113.5/login">https://www.paypal.com/account</a></p>

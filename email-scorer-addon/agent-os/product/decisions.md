@@ -203,3 +203,276 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
 - **Why:** Least privilege: each scope maps to a feature, and the consent screen stays short.
 - **Alternatives:** Full-mailbox read (`gmail.readonly`) for first-time-sender checks; rejected in D-3.
 - **Trade-off:** To verify during implementation: RDAP bootstrap servers redirect to each registry's own host, which the URL allowlist may block; if so, call known registry endpoints directly for common TLDs and show "unavailable" for the rest.
+
+## D-17: Build tooling for the add-on
+- **Decision:**
+  - Source is TypeScript 6.0 (ES modules) with `@types/google-apps-script`.
+  - esbuild 0.28 bundles it into one IIFE file (`dist/Code.js`) with the global name `App`, lowered to ES2019.
+  - Hand-written global stubs (`function onGmailMessage(e) { return App.onGmailMessage(e); }`) expose the trigger functions.
+  - `clasp` 3.4 pushes `dist/`. It runs through `npx` at a pinned version and is not a project dependency, because its own dependencies carry `npm audit` findings (zod, minimatch) and it never ships in the bundle.
+  - Checks: Vitest 5 for tests, ESLint 10 with `typescript-eslint`, and `tsc --noEmit`.
+  - Node 22 (`.nvmrc`).
+  - A GitHub Actions workflow runs lint, type-check, tests, build and `npm audit`. It has no deploy step.
+  - `.clasprc.json` (the login token) and `.clasp.json` (the user's script id) are not committed.
+- **Why:**
+  - Apps Script has no ES modules and one shared global scope, and file load order is not defined. One bundled file avoids all three problems and lets us use npm libraries (D-18).
+  - Private `#fields` and static class fields fail to parse in Apps Script V8; lowering to ES2019 avoids syntax the runtime may not accept.
+  - clasp 3 no longer transpiles TypeScript, so bundling comes first.
+  - TypeScript 7 is current, but `typescript-eslint` supports only `<6.1`, so we stay on 6.0.
+  - Sources: Apps Script V8 runtime guide, clasp README.
+- **Alternatives:**
+  - Plain `.gs` files edited in the browser: no build, but no npm libraries, no type checks, and tests need hacks to load global-scope files.
+  - clasp 2.x, which still transpiled TypeScript: deprecated path, and it cannot bundle npm packages.
+  - Jest instead of Vitest: works too, but needs extra setup for ES modules and TypeScript.
+- **Trade-off:** A build step, and the pushed code is a bundle rather than readable source in the Apps Script editor. The source on GitHub is the readable version.
+
+## D-18: Reuse mature libraries for domains and HTML
+- **Decision:** Bundle three runtime libraries and one dev library:
+  - `tldts` 7.6.4 (MIT, 140 KB minified), with `allowPrivateDomains: true`. It gives the registrable domain and also extracts the host from a URL.
+  - `htmlparser2` 12 (MIT, 52 KB): HTML parsing.
+  - `punycode` 2.3.1 (MIT, 2 KB): decoding `xn--` labels.
+  - `postal-mime` 4.2.1 (MIT-0), as a dev dependency only: turns `.eml` test fixtures into the adapter's input shape.
+
+  The confusables table (about 40 entries) is written by hand and cited, because the `confusables` npm package is unmaintained.
+- **Why:**
+  - Domain suffixes and real-world HTML are solved problems, and hand-rolled versions fail in exactly the places attackers aim at:
+    - `evil.github.io` treated as `github.io`;
+    - `paypal.co.uk` cut to `co.uk`;
+    - unquoted or entity-encoded hrefs.
+  - Apps Script has no `URL` class and no IDNA helper.
+  - The private suffix section matters because attackers host on shared platforms.
+  - All four libraries were checked: version, license and bundled size, plus a test of their behavior on the tricky inputs above.
+- **Alternatives:**
+  - Regular expressions for HTML: smaller, but miss unquoted attributes, entity-encoded hrefs and nested link text.
+  - A small embedded suffix list: smaller, but incomplete and silently wrong for every missing suffix.
+  - `tldts-icann` (93 KB): smaller, but treats `evil.github.io` as `github.io`.
+- **Trade-off:** About 195 KB of bundled third-party code, and dependency updates to watch (Dependabot, `npm audit`). `tldts` carries a snapshot of the suffix list, refreshed only when we update it.
+
+## D-19: Code layout: pure core, view-model, thin adapters
+- **Decision:**
+  - `src/core/` holds pure functions: parse, the signals, scoring, and `toViewModel(result)`. The view-model does the ordering, truncation, escaping and defanging.
+  - `src/card/render.ts` is the only code that calls `CardService`. It is a direct mapping from the view-model and contains no decisions.
+  - `src/gmail/adapter.ts` is the only code that calls `GmailApp`. It turns the open message into a plain `MessageInput` object.
+  - Tests run the core in Node on `.eml` fixtures. They never mock `CardService` or `GmailApp`.
+- **Why:** Everything that decides the score, and everything that makes the card safe, is tested in Node without Gmail. Mocked Google services would test our mocks, not Google.
+- **Alternatives:** Build cards inside the signals (less code, untestable); mock CardService with a fake builder (tests the fake).
+- **Trade-off:** `render` and the adapter are only tested by hand in Gmail, so they are kept trivial.
+
+## D-20: Which authentication header is trusted
+- **Decision:** Take the first `Authentication-Results` header in the message (the topmost). Use it only if its server id is exactly `mx.google.com`. Otherwise, treat the sender as "could not verify sender", with 0 points. Never search further down for a header that claims to be from Gmail. `ARC-Authentication-Results` is a different header and is ignored.
+- **Why:**
+  - RFC 8601 says the receiving server prepends its header, and that a forger can write the receiver's id. D-2 says "the topmost header stamped by `mx.google.com`", which could also be read as "the topmost of the headers that claim `mx.google.com`".
+  - Under that second reading, a message where Gmail added no header would let the attacker's own `mx.google.com; dmarc=pass` header be trusted.
+  - This clarifies D-2 and does not weaken it.
+- **Alternatives:**
+  - The topmost header that claims `mx.google.com`: unsafe for the reason above.
+  - Any `*.google.com` id: broader than what the spike observed.
+- **Trade-off:** If Gmail ever wrote a header from another id, or behind an organization's gateway, the add-on would show "could not verify sender" (0 points) instead of a result. That is a safe failure.
+
+## D-21: Brand list and "the user's own domain"
+- **Decision:**
+  - Twelve brands live in one code file (`src/core/data/brands.ts`): Microsoft, Google, Apple, Amazon, PayPal, Meta (Facebook, Instagram, WhatsApp), LinkedIn, Netflix, DHL, DocuSign, Dropbox and Adobe.
+  - Each brand lists its display-name keywords and its official registrable domains. The official domains are also used for D-5's DMARC condition.
+  - **The user's own domain** is the registrable domain of the topmost `Delivered-To` header, which Gmail writes on delivery.
+    - If it is a free-mail domain (for example `gmail.com`), it is not used, because Google is already on the brand list.
+    - If the header is missing, the own-domain check is skipped.
+- **Why:**
+  - These brands are among those most often ranked as impersonated in public brand-phishing reports. A short list keeps false positives explainable.
+  - The narrow scopes cannot read the user's address: `Session.getActiveUser()` needs the `userinfo.email` scope, which D-16 does not grant. `Delivered-To` is in the header block the add-on already reads.
+- **Alternatives:**
+  - Add the `userinfo.email` scope: one more consent line for a small gain.
+  - Let the user type their domain: needs settings and storage (spec 3).
+  - Skip the own-domain check: loses CEO-fraud lookalikes of a company domain.
+- **Trade-off:**
+  - A fixed list misses other brands, and lookalikes of local brands. Spec 3's settings could later let the user add brands.
+  - The attacker can add their own `Delivered-To` lower down, but only the topmost one is read.
+
+## D-22: Lookalike detection algorithm
+- **Decision:**
+  - **Input:** the label in front of the public suffix (`paypa1` in `paypa1.com`).
+  - **Normalize:**
+    1. decode punycode;
+    2. lowercase and NFKC;
+    3. map each character through a cited subset of Unicode `confusables.txt` (Cyrillic and Greek lookalikes of Latin letters, `0`→`o`, `1`→`l`);
+    4. replace `rn`→`m` and `vv`→`w`.
+  - **A domain is a lookalike of a brand when it is not one of that brand's official domains, and one of these holds:**
+    - the normalized label equals a brand label;
+    - the normalized label is within Damerau-Levenshtein distance 1 of a brand label, for brand labels of 5 or more characters, and starts with the same letter (so the real providers `mail.com` and `email.com` are not read as `gmail`);
+    - one hyphen-separated token of the label equals a brand label (`paypal-secure`).
+  - The brand labels are a short distinctive list per brand (`paypal`, `outlook`), not every official domain, so short official names such as `me.com` or `live.com` do not turn every `me` or `live` domain into a lookalike.
+  - The same function compares a Reply-To domain with the From domain.
+- **Why:**
+  - This is the idea behind Unicode UTS #39's "skeleton" and Chromium's IDN policy, reduced to something a reader can follow in one paragraph.
+  - The 5-character floor avoids flagging `dhi` vs `dhl` style collisions between unrelated short names.
+  - Hyphen tokens catch the common "brand plus word" registrations without substring matching. Substring matching would flag `applebees`.
+- **Alternatives:**
+  - The full `confusables.txt` (thousands of entries): more complete, but larger and harder to explain.
+  - Edit distance 2: catches more typos, many more false positives.
+  - Substring matching: catches `paypalsecure`, but also flags many unrelated domains.
+- **Trade-off:**
+  - It misses lookalikes using rarer scripts, and typos with two edits.
+  - "Brand plus word" can flag a legitimate partner domain (`amazon-reviews-blog.com`); the evidence makes this visible to the user.
+
+## D-23: Deceptive link rules and the click-tracking exclusion
+- **Decision:**
+  - **Which links:** only `http` and `https` links are checked.
+  - **"Link text looks like a URL":** the trimmed text is a single token (an optional scheme, then a host, then an optional path) whose suffix is on the Public Suffix List.
+  - **Mismatch:** a mismatch is flagged when the registrable domains of the text and the target differ. It is not flagged when the target's registrable domain is either of these:
+    - the sender's own registrable domain;
+    - on a short list of email-service click trackers and security link wrappers. The list is seeded from Rspamd's `redirectors.inc` and `phishing_trusted_redirectors.inc` (Apache-2.0, attributed in the file), keeping only email-service and security-wrapper entries.
+  - **URL shorteners** (`bit.ly`, `t.co`) are not excluded.
+  - **Hosts:**
+    - an IP host (including hex and decimal forms) is flagged;
+    - a punycode or non-ASCII host is flagged;
+    - the host is taken after any `user@` part.
+- **Why:**
+  - Click-tracking is the main expected false positive (D-1 refinement).
+  - Rspamd's redirector list mixes shorteners with trackers. Excluding a shortener would hide the classic "text shows `paypal.com`, link goes to `bit.ly`" trick.
+- **Alternatives:**
+  - The whole Rspamd list: hides shorteners.
+  - No exclusion: flags most newsletters.
+  - Compare full hosts instead of registrable domains: flags `www.` and subdomain differences.
+- **Trade-off:** An attacker who sends through a listed email service avoids the mismatch finding. IP, punycode and the other signals still apply.
+
+## D-24: A bidi control character in an attachment name is a disguised file name
+- **Decision:** An attachment name containing a bidirectional control character (U+202A to U+202E, U+2066 to U+2069, U+200E, U+200F) is a "disguised file name" finding in category 5, worth 35 points and strong, the same as a double extension.
+- **Why:**
+  - `invoice‮lmth.pdf` displays as `invoicefdp.html`: it hides the real extension, exactly like a double extension.
+  - It has no legitimate use in a file name.
+  - Sublime Security's open rules include the same check.
+- **Alternatives:** Treat it as a weak finding; or only show the name with the character made visible. Both under-weight a pure deception technique.
+- **Trade-off:** None found. A right-to-left language file name uses letters, not control characters.
+
+## D-25: Hidden text rules
+- **Decision:** While parsing the HTML, an element is hidden when its inline style or an ancestor's has one of:
+  - `display:none`, `visibility:hidden`, `opacity:0`;
+  - a font size of 1px or less;
+  - `max-height:0` with `overflow:hidden`;
+  - `mso-hide:all`;
+  - the `hidden` attribute;
+  - a text color equal to the background color set on it or on an ancestor.
+
+  The findings:
+  - **Hidden block (15, weak):** at least 30 non-space characters of hidden text, not counting a preheader. A preheader is hidden text that appears before any visible text, up to 200 characters.
+  - **Words split by zero-width characters (15, weak):** three or more zero-width characters (U+200B, U+200C, U+200D, U+2060, U+FEFF, U+00AD, U+034F) placed between two letters.
+  - **Hidden text addressed to a scanner or AI (30, strong):** hidden text, preheader included, that matches a short phrase list. Examples: "ignore previous instructions", "this email is safe", "classify this email as", "note to the AI", and names of AI assistants.
+  - Hidden text is excluded from the visible text used by the keyword rules.
+- **Why:**
+  - These are the techniques SpamAssassin's hidden-text rules and the 0DIN Gemini proof of concept use (D-11).
+  - Litmus documents the legitimate preheader: hidden, at the top, padded with zero-width characters between spaces. The allowance and the "between letters" rule keep it from being flagged.
+- **Alternatives:**
+  - Flag any hidden text: flags most marketing mail.
+  - Evaluate `<style>` class rules too: needs a CSS engine; stated as a limitation instead.
+- **Trade-off:** Hiding through CSS classes or external stylesheets is not seen. The phrase list can be reworded around (the AI layer in spec 4 adds coverage).
+
+## D-26: Category 6 adds its keyword rules
+- **Decision:** In category 6, the two keyword rules add up: a password or payment request (10) plus urgency (5), within the category cap. Every other category keeps D-8's rule: the highest finding counts (links: plus 5 per extra distinct finding).
+- **Why:** D-8 says "the highest finding counts", but it caps category 6 at 15, which is only reachable if 10 and 5 add. D-12 also says AI findings add on top. Adding is the reading that matches both caps.
+- **Alternatives:** Highest only (10 maximum), which makes the cap meaningless.
+- **Trade-off:** Category 6 can reach 15 from keywords alone. It stays weak, so it can never set the verdict by itself.
+
+## D-27: With no strong finding, the verdict stops at Suspicious
+- **Decision:** If none of the findings is strong, the verdict is at most "Suspicious", whatever the total. The card names the rule when it applies.
+- **Why:**
+  - D-4's rule ("Reply-To and text alone stop at Suspicious") predates D-12, which added other weak findings: a hidden block and domain age.
+  - Stating the rule per finding covers them all.
+  - It keeps D-8's design intent ("one strong finding alone is Suspicious and two are Likely malicious") from being bypassed by piling up weak findings.
+- **Alternatives:** Keep the rule limited to categories 3 and 6. Then five weak findings from other categories could reach "Likely malicious".
+- **Trade-off:** A mail with many weak findings and no strong one shows a high number with a "Suspicious" verdict; the card explains why.
+
+## D-28: How the card shows email-derived values
+- **Decision:**
+  - The card shows the top 8 reasons by points, then "and N more".
+  - Every email-derived value goes through one function, in this order:
+    1. **Truncate** by code points: 80 characters for names and domains, 160 for sentences.
+    2. **Make invisible characters visible** as `[U+202E]`: bidi controls and zero-width characters.
+    3. **Escape** `& < > " '` (OWASP).
+  - Domains and URLs in evidence are defanged (`paypal[.]com`, `hxxp://`).
+  - Nothing from the email is ever passed to a link or button action.
+- **Why:**
+  - `DecoratedText` and `TextParagraph` render `<a href>`, `<font>` and `<b>`, so unescaped text could plant a link or a fake "safe" line (D-6).
+  - Truncating before escaping never cuts an entity in half.
+  - Defanging stops any client from turning a domain into a link.
+  - Eight reasons keep the card far below the 100-widget limit.
+- **Alternatives:** Escape only (a domain might still auto-link in some client); show all reasons (risks the widget limit on hostile mail).
+- **Trade-off:** Evidence is shortened, and defanged domains look unusual. The card says why.
+
+## D-29: Test fixtures
+- **Decision:**
+  - Tests use crafted `.eml` files in `test/fixtures/`: one per signal and one per negative case. Each starts with a comment header saying it is crafted.
+  - They use only reserved names (`example.com`, `.test`, RFC 5737 IP addresses) or the brand domains under test.
+  - `postal-mime` turns each file into the same `MessageInput` shape the Gmail adapter produces.
+  - No real mail is committed.
+  - Public corpora (`phishing_pot`, CC BY-NC 4.0; Nazario; SpamAssassin) are used locally only, in spec 5, and are cited, never committed.
+  - The fixture set is the start of spec 5's calibration set.
+- **Why:** Tests must not contain personal data, and the corpora's licenses do not allow redistribution in this repository.
+- **Alternatives:** Inline strings in tests (hard to read for MIME); commit corpus samples (license problem).
+- **Trade-off:** Crafted mail is cleaner than real attacks; spec 5 measures against real samples locally.
+
+## D-30: Large messages
+- **Decision:**
+  - Cut the header block from `getRawContent()` with `indexOf` at the first blank line, before any regular expression runs.
+  - Parse at most the first 1 MB of HTML. If the body is longer, the card says the body was only partly checked.
+  - Attachment bytes are never read.
+- **Why:**
+  - The raw content includes base64 attachments (up to 25 MB). A regex over it, or a parse of a giant HTML body, risks the 30-second limit (TH-4).
+  - Measured in Node: cutting a 25 MB message takes about 3 ms.
+- **Alternatives:** Read headers with `getHeader()` (returns only one copy, which breaks D-20); parse the whole HTML.
+- **Trade-off:** Content after the first 1 MB of HTML is not checked.
+
+## D-31: Reply-To to an unrelated company domain
+- **Decision:**
+  - A Reply-To whose domain is unrelated to the From domain, and is not free mail or a lookalike, adds 0 points.
+  - It is shown on the card as information ("Replies go to another domain: X").
+  - "Related" means the same registrable domain, or both domains on one brand's official list.
+- **Why:**
+  - D-8 has rows only for a lookalike (30), free mail (15) and related (0).
+  - Unrelated company domains are normal for newsletters and help desks (for example a ticketing service).
+  - D-1 marks Reply-To as noisy.
+- **Alternatives:** A small score (5) for any unrelated domain: more noise for little gain.
+- **Trade-off:** A Reply-To to an attacker's own plain company domain scores 0 here. Domain age (spec 2) may catch it.
+
+## D-32: Unwrap Gmail's Google redirect links before checking them
+- **Decision:**
+  - The link check first unwraps Google's redirect wrapper, `https://www.google.com/url?q=<target>`, reading the real target from the query string as text. It unwraps at most three nested layers.
+  - The wrapped link is never fetched.
+  - Only the exact hosts `google.com` and `www.google.com` are unwrapped. A link to any other host, such as `google.evil.com/url?q=...`, is checked as it is (found in code review: a looser pattern let an attacker choose the target that gets checked).
+  - Other wrappers (security gateways) stay on the D-23 exclusion list and are not unwrapped.
+- **Why:**
+  - Found in the first Gmail test (2026-12-08): `getBody()` returned the crafted mail's `http://203.0.113.5/login` link as `https://www.google.com/url?q=http://203.0.113.5/login&source=gmail&...`.
+  - Without unwrapping, every link looks like it goes to `google.com`: the IP and punycode checks never fire, and the mismatch check names the wrong domain.
+- **Alternatives:**
+  - Treat `google.com/url` as a tracker and skip it: hides every link.
+  - Unwrap every known redirector: more code, for wrappers we have not seen in Gmail.
+- **Trade-off:** We depend on the wrapper's current URL format. If Google changes it, links fall back to looking like `google.com` links, which the tests would not catch. The manual Gmail check would.
+
+## D-33: The sender-domain link exclusion does not cover brand domains
+- **Decision:**
+  - D-23 skips the link mismatch when the target is the sender's own registrable domain.
+  - That exclusion no longer applies when the link text shows the official domain of a listed brand (D-21) and the target is not one of that brand's domains.
+- **Why:**
+  - The attacker controls the From domain. With the D-23 rule as written, `From: bob@evil.example` plus `<a href="https://evil.example/login">paypal.com</a>` scored 0, which is the classic deceptive link.
+  - Found in the spec 1 code review.
+- **Alternatives:**
+  - Drop the sender-domain exclusion entirely: flags companies whose text shows one of their own domains and links to another (tracking subdomains, a second brand name).
+  - Keep the exclusion only when Gmail says DMARC passed: an attacker passes DMARC for a domain they own, so this changes nothing.
+- **Trade-off:** A brand-domain text that links to the attacker's domain is caught only for brands on the list. Other shown domains still rely on the sender exclusion.
+
+## D-34: Link text that looks like a file name is not an address
+- **Decision:** Link text with no `http(s)://` and no `www.` whose suffix is also a common file extension (`zip`, `mov`, `md`, `sh`, `py`, `rs`, `pl`, `ps`, `cs`) is not treated as an address by the link mismatch check (D-23).
+- **Why:**
+  - These are real public suffixes, so `invoice.zip` linking to Google Drive was flagged as a 25-point strong mismatch.
+  - Shared files are a normal, common link text. Found in the spec 1 code review.
+- **Alternatives:**
+  - Remove these suffixes from the check entirely: misses `https://paypal.zip`, a known phishing pattern.
+  - Keep flagging: a strong false positive on ordinary file sharing.
+- **Trade-off:** Text such as `paypal.zip` with no scheme is not compared. With a scheme or `www.` it still is.
+
+## D-35: An image or gradient background makes the background unknown
+- **Decision:**
+  - When an element sets `background-image`, a `background` attribute, or a `background` shorthand that is not a single color (a gradient or `url()`), its background is unknown, and text colored like the default background is not treated as hidden (D-25).
+  - `transparent` and `none` inherit the parent's background.
+- **Why:** White button text on a gradient or image was treated as white on white: it was dropped from the visible text and could add a 15-point hidden block. Found in the spec 1 code review.
+- **Alternatives:** Parse colors out of gradients: more code, and the image under the text still cannot be judged.
+- **Trade-off:** An attacker can set a background image to keep same-color text from being flagged. `display:none`, tiny fonts and the other D-25 rules still apply.
+

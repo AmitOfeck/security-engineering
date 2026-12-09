@@ -1,0 +1,35 @@
+// MessageInput -> Result: parse once, run every signal, score.
+import { buildContext, type Signal } from './context';
+import { attachmentsSignal } from './signals/attachments';
+import { authSignal } from './signals/auth';
+import { hiddenTextSignal } from './signals/hiddenText';
+import { impersonationSignal } from './signals/impersonation';
+import { linksSignal } from './signals/links';
+import { replyToSignal } from './signals/replyTo';
+import { textSignal } from './signals/text';
+import { score } from './scoring';
+import type { Finding, Info, MessageInput, Result } from './types';
+
+/** Spec 1's local signals. Specs 2 and 4 add theirs here. */
+export const SIGNALS: Signal[] = [
+  authSignal,
+  impersonationSignal,
+  replyToSignal,
+  linksSignal,
+  attachmentsSignal,
+  hiddenTextSignal,
+  textSignal,
+];
+
+export function analyze(input: MessageInput, signals: Signal[] = SIGNALS): Result {
+  const ctx = buildContext(input);
+  const findings: Finding[] = [];
+  const info: Info[] = [];
+  for (const signal of signals) {
+    const out = signal(ctx);
+    findings.push(...out.findings);
+    info.push(...out.info);
+  }
+  if (input.htmlTruncated) info.push({ rule: 'body.partial', evidence: [], source: 'builtin' });
+  return score(findings, info);
+}

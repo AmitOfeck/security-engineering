@@ -1,0 +1,12 @@
+X-Fixture-Note: crafted. Supplier mail whose Reply-To is a lookalike of the sender domain (payment-diversion fraud).
+Delivered-To: reader@example.com
+Authentication-Results: mx.google.com;
+       dkim=pass header.i=@acmesupply.com;
+       spf=pass smtp.mailfrom=billing@acmesupply.com;
+       dmarc=pass (p=REJECT) header.from=acmesupply.com
+From: "Acme Billing" <billing@acmesupply.com>
+Reply-To: billing@acmesuppIy.com
+Subject: Updated invoice
+Content-Type: text/plain
+
+Please see the updated invoice.

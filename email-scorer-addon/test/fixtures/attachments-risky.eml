@@ -1,0 +1,37 @@
+X-Fixture-Note: crafted. Risky attachment types: double extension, reversed-text name, SVG, macro file, a normal PDF.
+Delivered-To: reader@example.com
+From: invoices@vendor.example
+Subject: Invoices
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="B"
+
+--B
+Content-Type: text/plain
+
+Attached.
+--B
+Content-Type: text/html; name="invoice.pdf.html"
+Content-Disposition: attachment; filename="invoice.pdf.html"
+
+<html></html>
+--B
+Content-Type: application/octet-stream; name="=?UTF-8?B?aW52b2ljZeKArmxtdGgucGRm?="
+Content-Disposition: attachment; filename*=UTF-8''invoice%E2%80%AElmth.pdf
+
+x
+--B
+Content-Type: image/svg+xml; name="logo.svg"
+Content-Disposition: attachment; filename="logo.svg"
+
+<svg/>
+--B
+Content-Type: application/vnd.ms-word.document.macroEnabled.12; name="salary.docm"
+Content-Disposition: attachment; filename="salary.docm"
+
+x
+--B
+Content-Type: application/pdf; name="report.pdf"
+Content-Disposition: attachment; filename="report.pdf"
+
+x
+--B--

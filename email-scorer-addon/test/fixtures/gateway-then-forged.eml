@@ -1,0 +1,14 @@
+X-Fixture-Note: crafted. The topmost Authentication-Results is from another server; a lower one claims mx.google.com. Neither is trusted.
+Delivered-To: reader@example.com
+Authentication-Results: gateway.example.com; spf=fail smtp.mailfrom=evil.test
+Received: from relay.evil.test by gateway.example.com
+Authentication-Results: mx.google.com;
+       spf=pass smtp.mailfrom=bank.example;
+       dkim=pass header.i=@bank.example;
+       dmarc=pass (p=REJECT) header.from=bank.example
+ARC-Authentication-Results: i=1; mx.google.com; dmarc=pass header.from=bank.example
+From: alerts@bank.example
+Subject: Statement
+Content-Type: text/plain
+
+Your statement is ready.

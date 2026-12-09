@@ -1,0 +1,12 @@
+X-Fixture-Note: crafted. A password request split by zero-width characters, plus urgency.
+Delivered-To: reader@gmail.com
+Authentication-Results: mx.google.com;
+       dkim=pass header.i=@example.net;
+       spf=pass smtp.mailfrom=it@example.net;
+       dmarc=pass (p=NONE) header.from=example.net
+From: it@example.net
+Subject: Mailbox notice
+Content-Type: text/html; charset=utf-8
+
+<p>Your mailbox will be suspended within 24 hours.</p>
+<p>Please confirm your pass&#8203;wo&#8203;rd here to keep ac&#8203;cess.</p>

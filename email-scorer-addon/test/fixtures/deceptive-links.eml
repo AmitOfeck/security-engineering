@@ -1,0 +1,18 @@
+X-Fixture-Note: crafted. Link text shows one domain and goes to another; IP, hex IP, punycode and shortener targets; a tracker and a sender-domain link that must not be flagged.
+Delivered-To: reader@gmail.com
+Authentication-Results: mx.google.com;
+       dkim=pass header.i=@news.example.org;
+       spf=pass smtp.mailfrom=news@news.example.org;
+       dmarc=pass (p=NONE) header.from=example.org
+From: news@example.org
+Subject: Links
+Content-Type: text/html; charset=utf-8
+
+<p><a href=https://login.evil.test/x>https://www.paypal.com/signin</a></p>
+<p><a href="http://203.0.113.5/a">Click here</a></p>
+<p><a href="http://0x7f.1/b">Open</a></p>
+<p><a href="https://xn--pypal-4ve.com/c">Account</a></p>
+<p><a href="https://bit.ly/3abc">www.microsoft.com</a></p>
+<p><a href="https://u1.ct.sendgrid.net/ls/click?x=1">www.example.org</a></p>
+<p><a href="https://click.example.org/t/1">www.example.net</a></p>
+<p><a href="mailto:help@evil.test">help@paypal.com</a></p>

@@ -1,0 +1,11 @@
+X-Fixture-Note: crafted. SPF softfail only, DKIM and DMARC pass.
+Delivered-To: reader@example.com
+Authentication-Results: mx.google.com;
+       dkim=pass header.i=@shop.example;
+       spf=softfail (google.com: domain of transitioning bounce@shop.example does not designate 198.51.100.9 as permitted sender) smtp.mailfrom=bounce@shop.example;
+       dmarc=pass (p=QUARANTINE sp=QUARANTINE dis=NONE) header.from=shop.example
+From: orders@shop.example
+Subject: Your order
+Content-Type: text/plain
+
+Thanks for your order.

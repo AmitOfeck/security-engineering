@@ -1,0 +1,12 @@
+X-Fixture-Note: crafted. Spoofed PayPal From under p=none: DMARC fail, SPF fail, no DKIM.
+Delivered-To: reader@gmail.com
+Authentication-Results: mx.google.com;
+       spf=fail (google.com: domain of bounce@mailer.test does not designate 203.0.113.5 as permitted sender) smtp.mailfrom=bounce@mailer.test;
+       dkim=none;
+       dmarc=fail (p=NONE sp=NONE dis=NONE) header.from=paypal.com
+From: "PayPal Support" <service@paypal.com>
+To: reader@gmail.com
+Subject: Account notice
+Content-Type: text/plain; charset=utf-8
+
+Please review your account.
