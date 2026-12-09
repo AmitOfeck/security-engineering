@@ -25,8 +25,11 @@ export type AiDeps = {
 /** What to do for this email, decided before any key is read or request built (D-57). */
 export type AiPlan = { kind: 'off' } | { kind: 'skippedTrusted' } | { kind: 'send'; text: string; messageId: string | null };
 
-/** Gmail message ids are hex strings; anything else is not used in a cache key. */
-const MESSAGE_ID = /^[A-Za-z0-9_-]{1,64}$/;
+/**
+ * Gmail message ids: hex (`1a25b49c1cb57320`) in the API, `msg-f:<decimal>` in add-on events
+ * (seen in the Gmail test). Anything else is not used in a cache key.
+ */
+const MESSAGE_ID = /^[A-Za-z0-9_:-]{1,64}$/;
 
 /**
  * - Off (the default): nothing is built, read or sent.

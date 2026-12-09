@@ -367,13 +367,14 @@ describe('scoring of AI findings (D-10 safeguard 5, D-12, D-54; AC-3, AC-5, AC-6
 });
 
 describe('cache (D-56; AC-10)', () => {
-  it('the same message opened twice makes one API call', () => {
+  // Add-on events carry `msg-f:<decimal>` ids (found in the Gmail test); the API uses hex ids.
+  it.each(['1a25b49c1cb57320', 'msg-f:1884110601713972000'])('the same message (%s) opened twice makes one API call', (id) => {
     const deps = fakeDeps(() => apiResponse(GOOD));
-    const first = runAi(sendPlan(phish(), 'abc123'), deps);
-    const second = runAi(sendPlan(phish(), 'abc123'), deps);
+    const first = runAi(sendPlan(phish(), id), deps);
+    const second = runAi(sendPlan(phish(), id), deps);
     expect(deps.sent).toHaveLength(1);
     expect(second).toEqual(first);
-    expect([...deps.store.keys()]).toEqual([aiCacheKey('abc123')]);
+    expect([...deps.store.keys()]).toEqual([aiCacheKey(id)]);
   });
 
   it('a corrupt or forged cache entry is not trusted: it is validated, verified again, or ignored', () => {
