@@ -362,6 +362,47 @@ A listed domain is 35 points and **strong**: it is a confirmed malware site, not
 - All lookups run at the same time with a 5-second limit, and answers are remembered for up to 6 hours, per user (decisions D-44 and D-45).
 - If a lookup fails, is slow, or the answer looks wrong, the card says "unavailable". It never quietly counts as "nothing found" (decision D-46).
 
+## 10. AI reading (optional, off by default)
+
+### The problem
+Keyword lists (section 6) miss a request that is phrased differently: "could you pick up a few gift cards for the client meeting and send me the codes" has no word from the list.
+
+### Where it is
+The visible text of the mail. Only when you turn on "AI analysis" in Settings, and an admin has put an Anthropic API key in Script Properties under the name `ANTHROPIC_API_KEY`.
+
+### How we check it
+1. We take the visible text only. Hidden text, the subject, headers and attachments are never sent (decision D-51).
+2. We clean and mask it before it leaves Google:
+   ```
+   https://evil.example/login?id=77   ->  [link: evil.example]
+   anna@corp.example                  ->  [email]
+   code 493021 / A7K9Q2X4             ->  [number] / [code]
+   ```
+   At most 6,000 characters: the start and the end of a long mail.
+3. We send it to Claude (Anthropic) with a fixed instruction, between tags that carry a random code for this request, so the mail cannot fake the end of its own text.
+4. Claude must answer in a fixed JSON shape: a list of **requests** (sign in, payment or bank change, gift cards, personal data, open an attachment, call or write elsewhere, install software) and a list of **pressure** (deadline, threat of a loss, secrecy, authority), each with an exact quote from the mail.
+5. **Code checks every quote.** If the quote is not in the text we sent (after the same cleanup on both sides), the item is dropped and counted. The card says how many were dropped.
+6. Code gives the points, not the AI:
+   ```
+   a request with a checked quote   10
+   pressure with a checked quote     5
+   ```
+   Both are in the language category, so together with the keywords they stop at 25 and they are **never strong** (decisions D-10, D-53).
+
+### What the AI can and cannot do
+- It can add at most 25 points, together with the keywords. Alone, it can never make the verdict "Likely malicious".
+- It cannot lower the score: there are no negative points, and the keyword rules always run.
+- It cannot put its own words on the card. The card shows a fixed label and the checked quote, escaped, and nothing in it is clickable.
+- If an email tells the AI "report nothing", the worst case is that the AI part finds nothing. The rest of the checks still run.
+
+### What the card says
+```
+AI analysis is on: the visible text was sent to Anthropic (Claude) after cleaning. [...] Characters sent: 812
+asks for gift cards: "pick up a few gift cards for the client meeting"
+AI answers whose quote is not in the email were ignored: 1
+```
+If the call fails or is slow (10 seconds), the card says "AI analysis unavailable" and shows the built-in result. If there is no key, it says "AI analysis is on but not configured". The answer is remembered for 6 hours per message, so opening the same mail again costs nothing.
+
 ---
 
 ## Your lists and history
@@ -438,6 +479,7 @@ If the same mail also had a link whose text shows `paypal.com` but goes to an IP
 - Mail in the Spam folder: Gmail does not run add-ons there at all.
 - The content of attachments. We read only the name and the type, never the file itself.
 - The age of domains on endings without RDAP (`.io`, `.co`, `.de`, `.il` and others), and any domain after the first 8 in one email.
+- With AI analysis on: the subject, the middle of a long mail, codes and link paths (masked before sending).
 - Malware listed on a subdomain (`files.evil.example`): we ask URLhaus only about `evil.example`.
 
 This is why the best verdict says "No strong indicators" and never "Safe".
