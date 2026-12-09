@@ -10,7 +10,7 @@ How PenguWave is built, from the browser down to the database. Read it top to bo
 
 ## The whiteboard
 
-Two drawings. If you get one marker in an interview, draw these two and talk through them.
+Two drawings that explain the whole system.
 
 ### Drawing 1: the components
 

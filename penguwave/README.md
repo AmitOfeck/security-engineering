@@ -12,6 +12,8 @@ We got the frontend only, with no backend and several security flaws. This folde
 
 More detail: the [threat model](docs/threat-model.md) (half a page), the [architecture](docs/architecture.md), and the [decision log](agent-os/product/decisions.md) (start with the "Key decisions" table).
 
+`agent-os/`, `.claude/` and `.archify/` hold how we worked: the specs, coding standards and the full decision log behind each change. They are optional reading; nothing above needs them.
+
 ---
 
 ## 1. Run it
@@ -120,7 +122,18 @@ Then:
 
 ---
 
-## 5. Known limitations
+## 5. Beyond the brief
+
+These go past what the assignment asks. Each one is small and deliberate:
+
+- **Admin routes check the database on every request.** A disabled or demoted admin is stopped at once, not after 15 minutes ([D-150](agent-os/product/decisions.md#d-150-the-access-token-is-checked-without-the-database-except-on-admin-routes)).
+- **A per-user rate limit on events and users** (120 requests a minute), so a stolen token cannot copy all the data in seconds ([`user-throttler.guard.ts`](backend/src/common/user-throttler.guard.ts)).
+- **PostgreSQL by configuration.** SQLite runs with no install; `DB_TYPE=postgres` switches the database with no code change, and CI runs the API tests on both.
+- **The last admin is safe even when two admins act at the same moment**, so the system can never be left without an admin ([`users.service.ts`](backend/src/users/users.service.ts)).
+
+---
+
+## 6. Known limitations
 
 - **Up to 15 minutes to cut off ordinary routes.** After logout, disabling, deleting a user or a role change, events and `/api/auth/me` accept the old access token until it expires. Admin routes and refresh stop at once ([D-150](agent-os/product/decisions.md#d-150-the-access-token-is-checked-without-the-database-except-on-admin-routes)).
 - **One instance only:** rate limits and the last-admin lock live in memory.

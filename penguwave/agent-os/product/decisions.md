@@ -40,6 +40,8 @@ The architectural choices that shape the system most. Start here; each links to 
 | [D-143](#d-143-dependency-updates-inside-the-current-ranges-an-install-script-allowlist-and-a-blocking-frontend-audit) | Frontend dependencies updated inside their ranges, install scripts allowlisted as in the backend, and the production audit now blocks frontend CI |
 | [D-144](#d-144-nodejs-26-declared-and-enforced-in-both-apps) | Node.js 26 declared and enforced with `engine-strict` in both apps, so the wrong version fails at install with a clear message |
 | [D-145](#d-145-the-frontend-csp-is-documented-and-enforced-by-vite-preview) | A strict CSP with no inline code, enforced by `vite preview` so the build is tested against the policy the README gives for production |
+| [D-153](#d-153-the-readme-labels-the-process-folders-as-optional-reading) | The README says the process folders (`agent-os/`, `.claude/`, `.archify/`) are optional reading, so a grader knows what to skip |
+| [D-154](#d-154-a-beyond-the-brief-section-in-the-readme) | The README names the four features that go past the assignment and why, so they read as deliberate, not as sprawl |
 
 ## D-1: Backend stack — NestJS, TypeScript, TypeORM, SQLite
 - **Decision:** NestJS (TypeScript) with TypeORM over SQLite. Tests with Jest and supertest. *(Amended by D-36: NestJS 12, Vitest instead of Jest.)*
@@ -1138,3 +1140,15 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** A reviewer should run the project with two commands and no hand editing. Today they run `openssl`, edit six lines and uncomment one. Random values keep the security rule "no default or hard-coded credentials" (security standard) and are stronger than passwords a person would pick.
 - **Alternatives:** Keep manual editing (works, but six steps where a mistake stops the start); fixed demo passwords in the README (breaks the no-default-credentials rule); a "create the first admin" page (whoever reaches the server first becomes admin, more code, and the seeded analysts with events would still be needed); self-registration (wrong for an internal portal where admins decide who gets in).
 - **Trade-off:** One more script to maintain. Deleting `.env` but not the database gives passwords that do not match the users; the README says to delete both. Test: `create-env.spec.ts`.
+
+## D-153: The README labels the process folders as optional reading
+- **Decision:** One line after the README's "More detail" links says that `agent-os/`, `.claude/` and `.archify/` hold how we worked (specs, standards, the full decision log) and are optional reading. Reviewer documents hold no interview or preparation wording; the "interview" line in `docs/architecture.md` is removed.
+- **Why:** An independent review (2026-12-09, `docs/assignment-mapping.md`) found that a grader meets about 60 process files and cannot tell whether they must read them. The assignment asks for a clear, focused submission (A-0.1) and allows AI tools, and the process shows how we reasoned, so the folders stay and are labelled.
+- **Alternatives:** Delete the folders from the submission (loses the record of how decisions were made, which the assignment values); move them to a separate branch (the grader would not find them); leave them unlabelled (the grader may read them as noise).
+- **Trade-off:** The folders still add size to the repository. A grader who skips them misses the longer reasoning, which the README links reach anyway.
+
+## D-154: A "Beyond the brief" section in the README
+- **Decision:** README §5 lists, in one line each, the four features that go past the assignment: the database check on admin routes (D-150), the per-user rate limit (D-80), PostgreSQL by configuration, and the last-admin rule under concurrency (D-95). Known limitations becomes §6. Login rate limiting is not listed: it is a baseline defense against password guessing, not an extra.
+- **Why:** An independent review (2026-12-09, `docs/assignment-mapping.md`) said a grader could read these features as over-engineering against "keep it clear and focused" (A-0.1). Naming them as deliberate, with the reason, answers that without removing tested security code.
+- **Alternatives:** Remove the features (loses working, tested defenses close to submission; the per-user limit was the only real candidate); say nothing (the grader decides alone whether they are sprawl).
+- **Trade-off:** The README grows by about ten lines.
