@@ -910,3 +910,25 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
   - Raise those three findings to 30 points: same verdicts, but it changes three weights and the total, and the next 25-point rule would bring the gap back.
   - Rename the verdict to "No strong indicators found in total": wordy, and the contradiction stays.
 - **Trade-off:** Old-style newsletters that link through an unlisted ad server, or to a raw IP address, now show "Suspicious" instead of a low score. The card shows the one finding and its evidence, so the user can see why.
+
+## D-61: Combining marks are removed before brand and lookalike matching
+- **Decision:** `skeleton()` (D-22) removes every combining mark (Unicode category M) left after NFKC, before mapping confusables. It is used for display-name keywords and for lookalike labels.
+- **Why:**
+  - Calibration found two phishing_pot mails (samples 10706 and 10806) whose display names put U+073F, a Syriac combining mark, after every letter: "A̿m̿a̿z̿o̿n̿.c̿o̿m". It renders as "Amazon.com" with a small mark, but no keyword matched, so both scored 0 for impersonation.
+  - After NFKC, an ordinary accent such as "é" is one precomposed letter, so only leftover marks are removed. Names in Latin scripts are unchanged.
+  - Before → after: phishing_pot, header as received, 11 → 13 flagged. Hard ham 8 → 8, easy ham 0 → 0.
+- **Alternatives:**
+  - Remove marks only from the Syriac and other rare blocks: harder to explain, and the next attack picks another block.
+  - Also remove them from the text rules' input: the rules are English phrases, and removing vowel signs would garble evidence in scripts that need them.
+- **Trade-off:** A display name in a script that writes vowels as combining marks (Hebrew with niqqud, Devanagari) is compared without them. That only matters if a brand keyword appears after removal, which is the attack.
+
+## D-62: A DMARC failure with an unaligned SPF pass still scores 0
+- **Decision:** D-12 stays as written: `dmarc=fail` under `p=none` scores 25 only when SPF and DKIM both did not pass. When SPF (or DKIM) passed for another domain, the card shows Gmail's results ("SPF pass, DKIM pass, DMARC fail") as information, with 0 points. This closes the spec 1 report's documentation gap 10.
+- **Why:**
+  - That pattern is what mailing lists and forwarders produce for legitimate mail: the list's server passes SPF for its own domain, but not for the author's domain. An attacker sending from their own server produces the same headers. The add-on cannot tell them apart with the current-message scope.
+  - Under `p=reject` or `quarantine` a failure already scores 40 (D-8), whatever SPF says. The open case is `p=none`, where the domain owner has asked for no action.
+  - In the phishing_pot sample, 7 of 115 mails failed DMARC and none had an unaligned SPF or DKIM pass. The data gives no reason to add a noisy rule.
+- **Alternatives:**
+  - Score any `dmarc=fail` 25 (strong): it catches a spoofer who sets up SPF for a throwaway domain, but it flags every list message from a `p=none` domain as Suspicious (D-60).
+  - A weak 10-point finding for the pattern: smaller noise, but a new rule, and spec 5 adds no detection features.
+- **Trade-off:** A spoofer who passes SPF on their own envelope domain, against a `p=none` From domain, gets no authentication points. The other checks (impersonation, links, domain age) still apply.

@@ -1,10 +1,13 @@
 // Lookalike detection (D-22): a simplified UTS #39 "skeleton" plus a small edit distance.
 import { CONFUSABLES, MULTI_CHAR } from './data/confusables';
 
-/** Lowercase, NFKC, map confusable characters to Latin, then fold rn->m and vv->w. */
+/** Combining marks left after NFKC: "A\u073Fm\u073Fa\u073Fz\u073Fo\u073Fn" reads as "Amazon" (D-61). */
+const COMBINING_MARKS = /\p{M}/gu;
+
+/** Lowercase, NFKC, drop leftover combining marks, map confusable characters to Latin, then fold rn->m and vv->w. */
 export function skeleton(text: string): string {
   let out = '';
-  for (const ch of text.normalize('NFKC').toLowerCase()) out += CONFUSABLES[ch] ?? ch;
+  for (const ch of text.normalize('NFKC').replace(COMBINING_MARKS, '').toLowerCase()) out += CONFUSABLES[ch] ?? ch;
   for (const [from, to] of MULTI_CHAR) out = out.split(from).join(to);
   return out;
 }

@@ -32,6 +32,15 @@ describe('impersonation', () => {
     expect(Math.max(...points(impersonationSignal, input({ from: 'a@paypa1.com' })))).toBe(40);
   });
 
+  it('sees a brand name split by combining marks, as in phishing_pot sample 10706 (D-61)', () => {
+    // U+073F (a Syriac mark) after every letter renders as "Amazon.com" but used to defeat the keyword match.
+    const name = 'A\u073Fm\u073Fa\u073Fz\u073Fo\u073Fn\u073F.c\u073Fo\u073Fm';
+    expect(skeleton(name)).toBe('amazon.com');
+    expect(rules(impersonationSignal, input({ from: `"${name}" <csamz-1@example.net>` }))).toEqual(['impersonation.displayName']);
+    // Precomposed accents are letters after NFKC, so ordinary names are unchanged.
+    expect(skeleton('Ren\u00e9e')).toBe('ren\u00e9e');
+  });
+
   it('flags a brand display name on an unrelated address (AC-10)', () => {
     const out = impersonationSignal(buildContext(input({ from: '"PayPal Support" <a@example.com>' })));
     expect(out.findings).toMatchObject([{ rule: 'impersonation.displayName', points: 35 }]);
