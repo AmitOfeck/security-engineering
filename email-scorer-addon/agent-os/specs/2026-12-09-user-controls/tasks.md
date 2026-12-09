@@ -21,5 +21,5 @@ The add-on stays deployable after every group. `npm run check` means lint, `tsc 
 ## Group 4: Verification and documents
 - [x] T8: Gmail checks: block, trust with DMARC pass, spoofed trusted domain, history fill and clear, HTML entry (AC-1, AC-3, AC-4, AC-9, AC-11, AC-15, AC-17, AC-20).
 - [x] T9: README, `docs/how-detection-works.md`, roadmap row.
-- [ ] T10: `npm audit`, bundle size, `/code-review` and fixes, `report.md`.
+- [x] T10: `npm audit`, bundle size, `/code-review` and fixes, `report.md`.
 - **Verify:** `report.md` lists pass, fail or not verified for AC-1 to AC-21.
