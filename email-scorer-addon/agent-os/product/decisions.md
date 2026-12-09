@@ -703,7 +703,6 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
   - Skip the lookups for trusted or blocked senders: fewer requests, but the same gap, and the card would differ by list state.
 - **Trade-off:** A trusted sender whose own domain is new still shows "+20 · RDAP". The user sees why, and it stays weak.
 
-<<<<<<< HEAD
 ## D-50: The allowlist skips only links and wording; attachments and hidden text always count
 - **Decision:**
   - When the allowlist applies (the D-36 conditions are unchanged: not blocked, an entry matches, Gmail says `dmarc=pass` for the From domain), only two content categories are dropped:
