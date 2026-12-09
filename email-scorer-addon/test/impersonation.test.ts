@@ -37,6 +37,8 @@ describe('impersonation', () => {
     const name = 'A\u073Fm\u073Fa\u073Fz\u073Fo\u073Fn\u073F.c\u073Fo\u073Fm';
     expect(skeleton(name)).toBe('amazon.com');
     expect(rules(impersonationSignal, input({ from: `"${name}" <csamz-1@example.net>` }))).toEqual(['impersonation.displayName']);
+    // Lowercasing a capital I with a dot adds a combining dot; it must go too (code review).
+    expect(skeleton('\u0130nstagram')).toBe('instagram');
     // Precomposed accents are letters after NFKC, so ordinary names are unchanged.
     expect(skeleton('Ren\u00e9e')).toBe('ren\u00e9e');
   });

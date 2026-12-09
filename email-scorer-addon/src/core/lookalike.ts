@@ -4,10 +4,13 @@ import { CONFUSABLES, MULTI_CHAR } from './data/confusables';
 /** Combining marks left after NFKC: "A\u073Fm\u073Fa\u073Fz\u073Fo\u073Fn" reads as "Amazon" (D-61). */
 const COMBINING_MARKS = /\p{M}/gu;
 
-/** Lowercase, NFKC, drop leftover combining marks, map confusable characters to Latin, then fold rn->m and vv->w. */
+/**
+ * NFKC, lowercase, drop leftover combining marks, map confusable characters to Latin, then fold rn->m and vv->w.
+ * Marks go after lowercasing, because lowercasing can add one ("\u0130" becomes "i\u0307").
+ */
 export function skeleton(text: string): string {
   let out = '';
-  for (const ch of text.normalize('NFKC').replace(COMBINING_MARKS, '').toLowerCase()) out += CONFUSABLES[ch] ?? ch;
+  for (const ch of text.normalize('NFKC').toLowerCase().replace(COMBINING_MARKS, '')) out += CONFUSABLES[ch] ?? ch;
   for (const [from, to] of MULTI_CHAR) out = out.split(from).join(to);
   return out;
 }
