@@ -731,11 +731,11 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
 
 ## D-51: The AI output shape
 - **Decision:**
-  - The model fills one JSON schema through the Messages API's structured outputs (`output_config.format`, `json_schema`). Every object has `additionalProperties: false`. The schema is D-10's starting shape, unchanged:
+  - The model fills one JSON schema through the Gemini API's structured output (`generationConfig.responseMimeType: application/json` with `responseJsonSchema`, D-58). Every object has `additionalProperties: false`. The schema is D-10's starting shape, unchanged:
     - `requests[]`: `{type, quote}`, where `type` is one of `credential_entry`, `payment_or_bank_change`, `gift_card`, `personal_data`, `open_attachment`, `call_or_message_offchannel`, `install_software`;
     - `pressure[]`: `{type, quote}`, where `type` is one of `deadline`, `threat_of_loss`, `secrecy`, `authority`.
   - There is no field for a score, a verdict, an intent, a confidence or an explanation.
-  - Structured outputs cannot express string or array length limits (a 400 if used), so the limits live in code (D-53). The code also checks the shape again on every answer, because a refusal or a cut-off answer can break the schema.
+  - The API ignores string length limits during decoding, so the limits live in code (D-53). The code also checks the shape again on every answer, because a safety stop or a cut-off answer can break the schema.
 - **Why:** D-10 safeguard 3. A closed enum plus a quote that must already be in the email leaves the attacker no channel to put new text on the card or to steer a number (OWASP LLM05: treat the model's output like any untrusted user input).
 - **Alternatives:**
   - **A model-reported overall intent** (`intent: phishing | scam | legitimate | unclear`, backed by one verified quote, inside the capped weak category, never subtracting). It changes D-10 ("the model never outputs a verdict"), so it went to the user. **Rejected by the user on 2026-12-09** ("Approve all" on the recommendation). Reasons: the attacker writes the input, so a one-word judgment is the easiest field to steer. The only value it could add is already covered by the quote-backed request and pressure findings in the same capped category. A "legitimate" value would invite a negative-points path later (D-5).
@@ -791,7 +791,7 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
 
 ## D-54: How AI findings are scored
 - **Decision:**
-  - At most two findings, both in category `text` (D-12), with source label "AI reading (Claude), quote checked":
+  - At most two findings, both in category `text` (D-12), with source label "AI reading (Gemini), quote checked":
     - `ai.request`, **10 points**, when at least one request is verified;
     - `ai.pressure`, **5 points**, when at least one pressure item is verified.
   - Each finding lists its verified quotes as evidence ("asks for gift cards: “…”").
@@ -810,26 +810,25 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
 
 ## D-56: How the call is made, and how it fails
 - **Decision:**
-  - **Endpoint and headers:** one `POST https://api.anthropic.com/v1/messages` from `src/net/ai.ts` with `UrlFetchApp.fetch`. Headers: `x-api-key`, `anthropic-version: 2026-10-21`. Apps Script has no official SDK, so this is raw HTTPS.
-  - **Timeout and limits:** `timeoutSeconds: 10` (documented in the `UrlFetchApp` reference), `followRedirects: false`, `muteHttpExceptions: true`, `max_tokens: 1024`, and a parse cap of 64 KB on the response.
-  - **Allowlist:** the manifest allows the prefix `https://api.anthropic.com/v1/`. Prefixes end in a slash, so it cannot name the one path.
-  - **The key:** read from Script Properties under the fixed name `ANTHROPIC_API_KEY` by `src/storage/userStore.ts`, sent only in its header, never logged, never on the card.
+  - **Endpoint and headers:** one `POST https://generativelanguage.googleapis.com/v1beta/models/<model>:generateContent` from `src/net/ai.ts` with `UrlFetchApp.fetch` (D-58). The key goes in the `x-goog-api-key` header, never in the URL: the documented `?key=` form would put it in any URL that ends up in an error message or log. Apps Script has no official SDK, so this is raw HTTPS.
+  - **Timeout and limits:** `timeoutSeconds: 10` (documented in the `UrlFetchApp` reference), `followRedirects: false`, `muteHttpExceptions: true`, `maxOutputTokens: 1024`, `candidateCount: 1`, and a parse cap of 64 KB on the response.
+  - **Allowlist:** the manifest allows the prefix `https://generativelanguage.googleapis.com/v1beta/models/`. Prefixes end in a slash, so it cannot name the one path.
+  - **The key:** read from Script Properties under the fixed name `GEMINI_API_KEY` by `src/storage/userStore.ts`, sent only in its header, never logged, never on the card.
   - **When it runs:** after spec 2's lookups, before `analyze()`. The add-on run then takes at most about 5 s (lookups) + 10 s (AI) + 2 s (reading and analysis), inside the 30 s add-on limit.
   - **Cache:** answers are cached per user (`CacheService.getUserCache()`) for 6 hours under `ai:v1:<Gmail message id>`. The value holds only the verified findings and the dropped count. On read, it is validated and verified again. Failures are not cached. The `v1` changes with the prompt or schema.
   - **Failure outcomes:**
-    - a refusal, a cut-off answer (`max_tokens`), a non-200 status, a body over 64 KB, invalid JSON, anything but exactly one text block, or any deviation from the schema → **"AI analysis unavailable"**, and the result equals the no-AI result;
+    - a blocked prompt (`promptFeedback.blockReason`), a stop other than `STOP` (safety, `MAX_TOKENS` and the rest), a non-200 status, a body over 64 KB, invalid JSON, anything but exactly one candidate, no answer text outside thought parts, or any deviation from the schema → **"AI analysis unavailable"**, and the result equals the no-AI result;
     - no key → **"AI analysis is on but not configured"**, and nothing is sent.
   - **Logging:** nothing about the request or the response. A thrown error logs only `{stage: 'ai', error: <class name>}`.
-  - **No server-side refusal fallback** (the `fallbacks` beta parameter).
 - **Why:**
   - D-10 safeguard 10. OWASP LLM05: the response is untrusted input.
   - 10 s matches D-44's plan for the time budget.
   - A cache keyed by the message id means reopening a mail costs nothing (cost abuse) and gives the same answer. The user cache keeps one user's mail out of another's (D-45).
-  - The fallback was rejected because a refusal is rare on this task, and a fallback would send the same email to a second model inside the same 10 s. The no-AI result is the safe answer.
+  - A safety stop is not retried with looser safety settings or another model: that would send the same email twice inside the same 10 s. The no-AI result is the safe answer.
 - **Alternatives:**
   - Put the AI call in spec 2's `fetchAll` batch: saves up to 5 s, but couples two independent failures and needs a second time budget.
   - Cache the raw response: larger, and it keeps unverified model text.
-  - Retry once on 429 or 529: doubles the worst-case time.
+  - Retry once on 429 (the free tier's per-minute limit) or 503: doubles the worst-case time.
 - **Trade-off:**
   - A mail opened during an outage shows "unavailable" until it is reopened after the outage.
   - Anyone who can edit the script can read the key (D-14). The README gives the production alternative.
@@ -850,3 +849,21 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
   - A script-wide switch for the admin: simpler, but the choice to share one's own mail belongs to the user.
   - Also skip blocked senders: saves a call, but adds a second rule for little gain.
 - **Trade-off:** Turning the switch on applies from the next opened email. The current card is not re-analyzed.
+
+## D-58: The AI provider is the free Gemini API (test builds only)
+- **Decision:**
+  - Spec 4 calls Google's Gemini API (`generateContent`, v1beta) with a key from Google AI Studio on the **free tier**, instead of Anthropic's Claude API, which D-10 named.
+  - Default model `gemini-3.5-flash-lite` (stable, free tier), with the lowest thinking level (`MINIMAL`); `gemini-4-hydrogen` is the comparison on the eval set (D-55).
+  - Everything else in D-10 and D-51 to D-57 is unchanged: fixed prompt, nonce tags, a closed JSON schema, quotes verified in code, capped weak points, opt-in per user.
+  - The Settings help text says the free tier may use the text to improve Google's products and that people may review it, so the switch is for test mail only.
+- **Why:**
+  - The user decided on 2026-12-09: no Anthropic key, and the AI layer must be free.
+  - Gemini has a free tier, structured JSON output with enums and `additionalProperties`, and plain HTTPS that `UrlFetchApp` can call. The design never depended on one vendor: the model is untrusted either way, and code decides.
+- **Alternatives:**
+  - **Claude (D-10's choice):** no-training terms and 30-day deletion on the paid API; rejected only because it needs a paid key.
+  - **Keep the Claude code and ship it untested:** no eval against a real model, no Gmail check. Rejected by the user.
+  - **A local model (Ollama):** free and private, but Apps Script cannot reach a laptop. It could only run the eval, not the add-on.
+- **Trade-off:**
+  - **Privacy (OWASP LLM02):** Google's terms for unpaid services say submitted content is used to improve products, and "human reviewers may read, annotate, and process your API input and output". The terms also say not to send sensitive or personal information to unpaid services. Email text is personal data. So: **free tier for crafted test mail only.** In production, use a key from a Cloud project with billing turned on (paid services: prompts are not used to improve products), or Vertex AI. For users in the EEA, Switzerland or the UK, the terms require paid services. See https://ai.google.dev/gemini-api/terms.
+  - The free tier has per-minute and per-day limits per project. Over the limit, the add-on shows "AI analysis unavailable".
+  - Model ids change fast (Google reroutes deprecated ids). The id is one constant (`AI_MODEL`) and part of the cache key.

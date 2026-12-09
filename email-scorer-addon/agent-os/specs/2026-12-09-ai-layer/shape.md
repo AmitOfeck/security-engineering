@@ -7,7 +7,7 @@ The AI layer has two jobs:
 - read the reworded requests that keyword rules miss;
 - stay safe against the attacker who wrote the email.
 
-It is off by default. When it is on, the card says that cleaned text was sent to Anthropic, and how many characters.
+It is off by default. When it is on, the card says that cleaned text was sent to the AI provider, and how many characters. The provider is the free Gemini API for test builds (D-58); the shaping below was first done for Anthropic's Claude API, as D-10 named.
 
 ## What this spec covers
 All ten safeguards of D-10:
@@ -40,7 +40,7 @@ It also covers an evaluation set run against the real API, and the docs.
 ## Requirements covered
 | ID | How |
 |----|-----|
-| R-4 | Each AI finding is a fixed reason plus verified quotes, labelled "AI reading (Claude), quote checked". |
+| R-4 | Each AI finding is a fixed reason plus verified quotes, labelled "AI reading (Gemini), quote checked". |
 | R-6, X-1 | Content analysis that catches reworded requests. |
 | X-4 | The AI switch is a user setting. |
 | T-3 | A threat table with a test for each threat; prompt injection is bounded by design, not by prompt wording. |
@@ -103,10 +103,21 @@ The user authorized the agent to take its own recommendation on each choice and 
 | D-55 | Model and thinking, from measured latency |
 | D-56 | The call: raw HTTPS, 10 s, 64 KB cap, per-message cache, failure lines, no fallback |
 | D-57 | The switch: per user, off unless exactly "on"; verified trusted senders are not sent |
+| D-58 | The provider: the free Gemini API for test builds (user's decision), instead of Claude |
 
 ## Documentation gaps found
 1. D-10 says "no headers are sent" but D-1 signal 6 reads the subject. Strictly, the subject is a header, so it is not sent (D-52). The user may want to allow it.
 2. D-10 names the provider's retention only implicitly. The README now states it.
 3. D-12 says AI findings are "added on top up to the cap" but not how many points each one adds. D-54 settles it.
-4. D-16 names "the Anthropic endpoint" for the allowlist. Allowlist entries are prefixes ending in `/`, so the entry is `https://api.anthropic.com/v1/`.
-5. Anthropic's two retention pages describe the API default differently (Privacy Center: deleted within 30 days; API data-retention docs: "not retained by default" outside covered models). The README cites the Privacy Center, the more conservative of the two.
+4. D-16 names "the Anthropic endpoint" for the allowlist. Allowlist entries are prefixes ending in `/`, so the entry was `https://api.anthropic.com/v1/`; after D-58 it is `https://generativelanguage.googleapis.com/v1beta/models/`.
+5. Anthropic's two retention pages describe the API default differently (Privacy Center: deleted within 30 days; API data-retention docs: "not retained by default" outside covered models). The README cited the Privacy Center, the more conservative of the two. No longer relevant after D-58.
+
+## Provider change: Gemini (D-58)
+
+On 2026-12-09 the user decided against an Anthropic key and asked for a free provider. Research for the switch (Gemini API docs, now served from aistudio.google.com):
+- **Endpoint:** `POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent`. The documented example passes the key as `?key=`; we send it in the `x-goog-api-key` header instead, so it never appears in a URL.
+- **Structured output:** `generationConfig.responseMimeType: application/json` with `responseJsonSchema`. `enum`, `additionalProperties` and `maxItems` are supported; `maxLength` is ignored by the server, so the limits stay in code (D-53).
+- **Response:** `candidates[].content.parts[].text`, with `thought: true` on thought parts; `finishReason` (`STOP`, `MAX_TOKENS`, `SAFETY` and others); `promptFeedback.blockReason` when the prompt is blocked.
+- **Models:** `gemini-3.5-flash-lite` (stable, free tier, thinking "minimal" at the lowest) and `gemini-4-hydrogen` (free tier). `gemini-2.5-flash` is no longer offered.
+- **Data use (https://ai.google.dev/gemini-api/terms):** on unpaid services Google uses submitted content to improve its products, and "human reviewers may read, annotate, and process your API input and output"; the terms say not to send sensitive or personal information. Paid services (a Cloud project with billing) do not use prompts to improve products. EEA, Swiss and UK users require paid services.
+- **Documentation gap 6:** the generateContent reference describes `responseJsonSchema` only as "an internal detail", and does not show the `x-goog-api-key` header for this method. Both are checked by the eval run against the real API.

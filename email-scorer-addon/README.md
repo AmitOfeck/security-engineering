@@ -22,7 +22,7 @@ Status: spec 1 (core analysis), spec 2 (domain age and URLhaus reputation), spec
 | Pressure and requests in the text | "verify your password", "within 24 hours" | 25 |
 | Domain age (RDAP, outside lookup) | The link's domain was registered 3 days ago | 20, never strong |
 | Reputation (URLhaus, outside lookup) | The link's domain is a known malware site | 35 |
-| AI reading (optional, off by default) | "Pick up four Apple Store cards… keep this between us", found and quoted by Claude | adds to the 25 of the text row, never strong |
+| AI reading (optional, off by default) | "Pick up four Apple Store cards… keep this between us", found and quoted by Gemini | adds to the 25 of the text row, never strong |
 
 Your own settings (decisions D-36 to D-41, explained in [docs/how-detection-works.md](docs/how-detection-works.md#your-lists-and-history)):
 
@@ -31,7 +31,7 @@ Your own settings (decisions D-36 to D-41, explained in [docs/how-detection-work
 | Blocklist | A blocked address or domain adds 70 points: "You blocked this sender", so the verdict is "Likely malicious". |
 | Trusted senders | Skips the link and wording checks only when Gmail verified the sender with DMARC. Sender, attachment and hidden-text checks always run. The card says when the list was not applied, and why. |
 | Scan history | Your last 20 scans: time, sender domain, score and verdict only. The card notes when a sender domain is not in it (0 points). |
-| AI analysis | Off by default. When on, the cleaned visible text is sent to Anthropic's Claude to find requests and pressure that the keyword rules miss (see [The AI layer](#the-ai-layer-optional)). |
+| AI analysis | Off by default. When on, the cleaned visible text is sent to Google's Gemini API to find requests and pressure that the keyword rules miss (see [The AI layer](#the-ai-layer-optional)). |
 
 The total is capped at 100. 0 to 29 is "No strong indicators", 30 to 69 is "Suspicious", 70 and above is "Likely malicious". Two strong findings in different categories make it "Likely malicious". With no strong finding, the verdict stops at "Suspicious".
 
@@ -74,7 +74,7 @@ The add-on asks for exactly four permissions (`appsscript.json`):
 | `gmail.addons.execute` | Run as a Gmail add-on. |
 | `gmail.addons.current.message.readonly` | Read only the message that is open, only while it is open. |
 | `script.storage` | Keep your blocklist, trusted senders and scan history in your own account. |
-| `script.external_request` | Look up domain age (RDAP) and reputation (URLhaus), and, only if you turn it on, call the Anthropic API. The consent screen calls it "Connect to an external service". |
+| `script.external_request` | Look up domain age (RDAP) and reputation (URLhaus), and, only if you turn it on, call the Gemini API. The consent screen calls it "Connect to an external service". |
 
 Gmail: it calls `GmailApp.getMessageById` (with the access token Gmail gives for the open message), `getRawContent` (only the header block is used), `getBody`, `getFrom`, `getReplyTo`, `getSubject`, `getPlainBody` (only when there is no HTML body) and `getAttachments` (only `getName` and `getContentType`). A lint rule blocks `getBytes`, `getDataAsString`, `copyBlob` and `setOpenLink`.
 
@@ -87,14 +87,14 @@ Network and cache, only in `src/net/adapter.ts` (a lint rule blocks them everywh
 - `CacheService.getUserCache`: remembers answers per user, 6 hours for registration dates and 1 hour for URLhaus (decision D-45).
 - The URLhaus key is read with `PropertiesService.getScriptProperties()` in `src/storage/userStore.ts`, the one file allowed to touch properties.
 
-The manifest's `urlFetchWhitelist` allows calls only to the 23 RDAP server addresses in `src/core/lookup/rdapServers.ts`, to `https://urlhaus-api.abuse.ch/v1/host/` and to `https://api.anthropic.com/v1/` (the AI layer). A test checks that the list and the code match.
+The manifest's `urlFetchWhitelist` allows calls only to the 23 RDAP server addresses in `src/core/lookup/rdapServers.ts`, to `https://urlhaus-api.abuse.ch/v1/host/` and to `https://generativelanguage.googleapis.com/v1beta/models/` (the AI layer). A test checks that the list and the code match.
 
 ### What leaves Google, and to whom
 
 | Sent | To | Never sent |
 |---|---|---|
 | The registrable domain name of the sender and of up to 8 link domains, for example `example.com` | The registry of that domain's ending (for example Verisign for `.com`), and abuse.ch (URLhaus) | Full links, paths, query strings, email addresses, the subject, the body, attachments |
-| Only if you turned AI analysis on: the visible body text, cleaned and masked, at most 6,000 characters | Anthropic (the Claude API) | Headers (the subject included), sender and recipient addresses, any email address in the text, link paths and query strings, codes and long numbers, hidden text, attachments |
+| Only if you turned AI analysis on: the visible body text, cleaned and masked, at most 6,000 characters | Google (the Gemini API) | Headers (the subject included), sender and recipient addresses, any email address in the text, link paths and query strings, codes and long numbers, hidden text, attachments |
 
 - The user's own domain, free mail domains, the listed brands' own domains, email click-trackers and large shared platforms (Google, GitHub, Microsoft, Dropbox and a few more) are never sent (decision D-43).
 - The card lists every domain name that was sent.
@@ -117,30 +117,32 @@ The URLhaus terms allow free use for not-for-profit purposes, within fair use. C
 
 Keyword rules miss reworded requests ("could you pick up four Apple Store cards… keep this between us"). The AI layer reads the text for them. It is built so that the attacker who wrote the email cannot use it against you (decision D-10, D-51 to D-57).
 
-**What the model may say.** Claude returns only a fixed JSON shape: a list of *requests* (sign in, pay or change bank details, gift cards, personal data, open an attachment, call or write elsewhere, install software) and a list of *pressure* (deadline, threat of a loss, secrecy, authority). Each item must carry a quote. There is no field for a score, a verdict or an explanation.
+**What the model may say.** Gemini returns only a fixed JSON shape: a list of *requests* (sign in, pay or change bank details, gift cards, personal data, open an attachment, call or write elsewhere, install software) and a list of *pressure* (deadline, threat of a loss, secrecy, authority). Each item must carry a quote. There is no field for a score, a verdict or an explanation.
 
 **What code does with it.**
 - Every quote must appear, word for word, in the text that was sent. Case, spacing and invisible characters are ignored. Anything else is dropped, and the card says how many quotes were dropped.
 - A verified request adds 10 points and verified pressure adds 5. Both go into the same text category as the keyword rules, capped at 25 and never strong. The AI alone can never make a verdict "Suspicious", and it never counts toward the "two strong findings" rule.
 - The keyword rules always run. If the model is tricked into reporting nothing, the result is the same as with AI off.
-- The card shows a fixed sentence plus the escaped quote, labelled "AI reading (Claude), quote checked". Nothing is clickable.
+- The card shows a fixed sentence plus the escaped quote, labelled "AI reading (Gemini), quote checked". Nothing is clickable.
 
 **What is sent, and to whom.** Only if you switch it on (Settings → AI analysis):
-- the visible body text, to Anthropic;
+- the visible body text, to Google's Gemini API;
 - hidden text is removed first;
 - links are cut to their domain (`[link: example.com]`);
 - email addresses, one-time codes, card, account and phone numbers are masked;
 - at most 6,000 characters: the start and the end of long mail;
 - never the subject or any other header, addresses or attachments.
 
-The card says how many characters were sent. A trusted sender that Gmail verified is never sent (its wording checks are skipped anyway, decision D-50). Anthropic deletes API inputs and outputs within 30 days and does not train on them ([Privacy Center](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data), [Commercial Terms](https://www.anthropic.com/legal/commercial-terms)).
+The card says how many characters were sent. A trusted sender that Gmail verified is never sent (its wording checks are skipped anyway, decision D-50). 
+
+**Free tier: test mail only.** This build uses a free Gemini key. On the free tier, Google's terms say it uses what you send to improve its products, and that human reviewers may read it; they also say not to send personal information. So turn AI analysis on only for crafted test mail. In production, use a key from a Google Cloud project with billing turned on (Google then does not use prompts to improve its products), or Vertex AI. Users in the EEA, Switzerland or the UK need the paid service ([Gemini API terms](https://ai.google.dev/gemini-api/terms), decision D-58). The first design used Anthropic's Claude API (decision D-10); it was switched because the AI layer had to be free.
 
 **Cost and speed.** COST_AND_SPEED_PLACEHOLDER Each message is analyzed once: the answer is cached per user for 6 hours, so reopening a mail makes no new call. The call has a 10-second timeout; any failure shows "AI analysis unavailable" and the result of the built-in checks.
 
 **Setting it up.**
-1. Create an API key at https://platform.claude.com/ (Settings → API keys).
+1. Create an API key at https://aistudio.google.com (Get API key → Create API key). For anything but test mail, use a project with billing turned on (see above).
 2. In the Apps Script editor, open **Project Settings** → **Script Properties** and add:
-   - Property: `ANTHROPIC_API_KEY`
+   - Property: `GEMINI_API_KEY`
    - Value: your key
 3. In Gmail, open the add-on's **Settings** and switch **AI analysis** on. Without the key, the card says "AI analysis is on but not configured" and nothing is sent.
 
@@ -216,4 +218,4 @@ To update after a code change, run `npm run push` again and refresh Gmail. Run t
 - **Lookups need time and quota:** with a slow registry the card waits up to about 5 seconds. A consumer Google account has 20,000 outbound calls a day, about 1,250 opened emails before the cache helps.
 - **The AI layer is bounded, not immune:** an email can still talk the model into hiding a finding or adding up to 15 weak points of its own; it cannot lower the score, set the verdict, or put text on the card that is not in the email (decisions D-10, D-53, D-54).
 - **The AI does not see everything:** not the subject (a header, decision D-52), not images or attachments, and not the middle of a mail longer than 6,000 characters. Codes, numbers and link paths are masked before sending, so a request that depends on them can be missed.
-- **AI cost and key:** each new email opened with AI analysis on is one paid API call. The key sits in Script Properties, readable by anyone who can edit the script (decision D-14).
+- **AI cost, quota and key:** each new email opened with AI analysis on is one API call. The free tier has per-minute and per-day limits; over them, the card says "AI analysis unavailable". The key sits in Script Properties, readable by anyone who can edit the script (decision D-14).

@@ -11,11 +11,11 @@ The add-on stays deployable after every group. `npm run check` means lint, `tsc 
 - **Verify:** `npm run check`.
 
 ## Group 3: Switch, adapter, manifest (deployable)
-- [x] T3: The `ai` user key, `readAnthropicKey`, the settings switch and `onSetAi`, `src/net/ai.ts`, wiring in `actions.ts`, the allowlist entry and its test (AC-1, AC-12, AC-13).
+- [x] T3: The `ai` user key, `readGeminiKey`, the settings switch and `onSetAi`, `src/net/ai.ts`, wiring in `actions.ts`, the allowlist entry and its test (AC-1, AC-12, AC-13).
 - **Verify:** `npm run check`; `dist/appsscript.json` has the new prefix.
 
 ## Group 4: Evaluation
-- [ ] T4: Crafted eval emails and a runner that scores each with AI off and on against the real API; measure latency for Opus 5.5 and Haiku 5.5; record D-55 (AC-8, AC-9).
+- [ ] T4: Crafted eval emails and a runner that scores each with AI off and on against the real API; measure latency for gemini-3.5-flash-lite and gemini-4-hydrogen; record D-55 (AC-8, AC-9).
 - **Verify:** the results table in `report.md`.
 
 ## Group 5: Documents
@@ -26,3 +26,4 @@ The add-on stays deployable after every group. `npm run check` means lint, `tsc 
 - [ ] T6: Deploy to the separate test project; the user adds the key; Gmail check with the switch off and on, one reworded phishing mail, one injection mail, and the key removed.
 - [ ] T7: `npm audit`, bundle size, `/code-review` and fixes (each security fix its own commit), then `report.md`.
 - **Verify:** `report.md` lists pass, fail or not verified for AC-1 to AC-14.
+- [x] T3b: Switch the provider to the free Gemini API after the user's decision (D-58).

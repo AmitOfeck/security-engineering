@@ -368,7 +368,7 @@ A listed domain is 35 points and **strong**: it is a confirmed malware site, not
 Keyword lists (section 6) miss a request that is phrased differently: "could you pick up a few gift cards for the client meeting and send me the codes" has no word from the list.
 
 ### Where it is
-The visible text of the mail. Only when you turn on "AI analysis" in Settings, and an admin has put an Anthropic API key in Script Properties under the name `ANTHROPIC_API_KEY`.
+The visible text of the mail. Only when you turn on "AI analysis" in Settings, and an admin has put a Gemini API key in Script Properties under the name `GEMINI_API_KEY`.
 
 ### How we check it
 1. We take the visible text only. Hidden text, the subject, headers and attachments are never sent (decision D-52).
@@ -379,8 +379,8 @@ The visible text of the mail. Only when you turn on "AI analysis" in Settings, a
    code 493021 / A7K9Q2X4             ->  [number] / [code]
    ```
    At most 6,000 characters: the start and the end of a long mail.
-3. We send it to Claude (Anthropic) with a fixed instruction, between tags that carry a random code for this request, so the mail cannot fake the end of its own text.
-4. Claude must answer in a fixed JSON shape: a list of **requests** (sign in, payment or bank change, gift cards, personal data, open an attachment, call or write elsewhere, install software) and a list of **pressure** (deadline, threat of a loss, secrecy, authority), each with an exact quote from the mail.
+3. We send it to Google's Gemini API with a fixed instruction, between tags that carry a random code for this request, so the mail cannot fake the end of its own text.
+4. Gemini must answer in a fixed JSON shape: a list of **requests** (sign in, payment or bank change, gift cards, personal data, open an attachment, call or write elsewhere, install software) and a list of **pressure** (deadline, threat of a loss, secrecy, authority), each with an exact quote from the mail.
 5. **Code checks every quote.** If the quote is not in the text we sent (after the same cleanup on both sides), the item is dropped and counted. The card says how many were dropped.
 6. Code gives the points, not the AI:
    ```
@@ -397,7 +397,7 @@ The visible text of the mail. Only when you turn on "AI analysis" in Settings, a
 
 ### What the card says
 ```
-AI analysis is on: the visible text was sent to Anthropic (Claude) after cleaning. [...] Characters sent: 812
+AI analysis is on: the visible text was sent to the Google Gemini API after cleaning. [...] Characters sent: 812
 asks for gift cards: "pick up a few gift cards for the client meeting"
 AI answers whose quote is not in the email were ignored: 1
 ```

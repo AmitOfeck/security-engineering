@@ -7,7 +7,7 @@ Applies to all code under `src/` and `test/`. Background: D-17, D-19, D-28, D-29
 - `src/gmail/adapter.ts` is the only file that calls `GmailApp`. It returns a plain `MessageInput` and contains no analysis.
 - `src/card/render.ts` is the only file that calls `CardService`. It maps a view-model to widgets one to one and contains no decisions, no string building from email data, and no escaping (the view-model already did it).
 - `src/net/adapter.ts` is the only file that calls `UrlFetchApp` and `CacheService`; the URLhaus key comes from `src/storage/`. Request building and response parsing live in `src/core/lookup/` as pure functions; the adapter passes the network, cache, key and clock in. Responses are untrusted: status, size, JSON shape and dates are checked before use (D-46).
-- `src/net/ai.ts` is the only file that calls the Anthropic API. Request building, response parsing and quote checks live in `src/core/ai/` as pure functions. The key is read only in `src/storage/` and never logged or shown. AI output reaches the card only as a fixed label plus a quote that was found in the sent text (D-53).
+- `src/net/ai.ts` is the only file that calls the Gemini API. Request building, response parsing and quote checks live in `src/core/ai/` as pure functions. The key is read only in `src/storage/` and never logged or shown. AI output reaches the card only as a fixed label plus a quote that was found in the sent text (D-53).
 - `src/main.ts` holds the trigger entry points and the top-level error handling. `build.mjs` adds the global stubs.
 - No abstraction without a second use. Later specs add a category or a screen; they do not need a plugin system now.
 

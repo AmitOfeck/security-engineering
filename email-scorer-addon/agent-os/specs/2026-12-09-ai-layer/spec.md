@@ -1,12 +1,12 @@
 # Spec: Add-on spec 4, the bounded AI layer
 
 ## Goal
-When the user has turned AI analysis on, the add-on sends the cleaned, masked visible text of the open email to the Anthropic Messages API. The model returns only a closed JSON object of requests and pressure, each with a quote. Code verifies each quote against the text that was sent and turns the verified items into at most two weak findings in category `text`: `ai.request` (10) and `ai.pressure` (5), within the category cap of 25. Every failure gives the no-AI result plus one information line. Nothing is sent when the switch is off, when no key is set, or for a verified trusted sender.
+When the user has turned AI analysis on, the add-on sends the cleaned, masked visible text of the open email to the Gemini API (`generateContent`, free tier for test builds, D-58). The model returns only a closed JSON object of requests and pressure, each with a quote. Code verifies each quote against the text that was sent and turns the verified items into at most two weak findings in category `text`: `ai.request` (10) and `ai.pressure` (5), within the category cap of 25. Every failure gives the no-AI result plus one information line. Nothing is sent when the switch is off, when no key is set, or for a verified trusted sender.
 
 ## Requirements traced
 | ID | Satisfied by | Criteria |
 |----|-------------|----------|
-| R-4 | Fixed reasons, verified quotes as evidence, source "AI reading (Claude), quote checked" | AC-3, AC-4 |
+| R-4 | Fixed reasons, verified quotes as evidence, source "AI reading (Gemini), quote checked" | AC-3, AC-4 |
 | R-6, X-1 | The AI signal next to the keyword rules | AC-3, AC-8 |
 | X-4 | The AI switch on the Settings screen | AC-1 |
 | T-3 | Security table below; manifest allowlist; masking | AC-2, AC-5 to AC-7, AC-11, AC-12 |
@@ -17,12 +17,12 @@ When the user has turned AI analysis on, the add-on sends the cleaned, masked vi
 ### Files
 ```
 src/core/ai/prepare.ts    Context -> the text to send: clean, mask, budget (D-52); pure
-src/core/ai/request.ts    text + nonce + key -> the Messages API request; fixed prompt and schema (D-51, D-56); pure
+src/core/ai/request.ts    text + nonce + key -> the generateContent request; fixed prompt and schema (D-51, D-56); pure
 src/core/ai/response.ts   raw response -> validated output; quote verification (D-53); pure
 src/core/ai/run.ts        planAi (off / trusted / send) and runAi(plan, deps): cache -> request -> parse -> verify -> cache; pure
 src/core/signals/ai.ts    MessageInput.ai -> ai.request / ai.pressure findings and info lines (D-54)
 src/net/ai.ts             the adapter: UrlFetchApp.fetch, the user cache, a nonce from Utilities.getUuid()
-src/storage/userStore.ts  readAnthropicKey() (Script Properties, ANTHROPIC_API_KEY); the `ai` user key
+src/storage/userStore.ts  readGeminiKey() (Script Properties, GEMINI_API_KEY); the `ai` user key
 src/card/settings.ts      the AI switch section and the onSetAi callback name
 src/actions.ts            resultCard(): lookups -> context -> AI -> analyze -> render
 ```
@@ -61,13 +61,13 @@ UserData.aiEnabled: boolean;  // stored key `ai`, "on" only
 Information lines: `ai.sent` (characters sent and what was removed), `ai.dropped` (count), `ai.unavailable`, `ai.notConfigured`, `ai.skippedTrusted`.
 
 ### The request (D-51, D-56)
-- `POST https://api.anthropic.com/v1/messages`, headers `x-api-key` and `anthropic-version: 2026-10-21`, JSON body.
+- `POST https://generativelanguage.googleapis.com/v1beta/models/<model>:generateContent`, the key in the `x-goog-api-key` header (never in the URL), JSON body with `systemInstruction`, `contents` and `generationConfig` (`responseMimeType`, `responseJsonSchema`, `maxOutputTokens`, `candidateCount: 1`, `thinkingConfig`).
 - Body: `model` (D-55), `max_tokens: 1024`, the fixed `system` prompt, and one user message: `… The CODE for this email is <nonce>.\n<email_<nonce>>\n<text>\n</email_<nonce>>`.
 - `output_config: {format: {type: 'json_schema', schema}}`, plus the model options of D-55.
 - `timeoutSeconds: 10`, `followRedirects: false`, `muteHttpExceptions: true`, certificate checks on.
 
 ### Manifest (D-16)
-`urlFetchWhitelist` gains `https://api.anthropic.com/v1/`. No new scope: `script.external_request` and `script.storage` are already there.
+`urlFetchWhitelist` gains `https://generativelanguage.googleapis.com/v1beta/models/`. No new scope: `script.external_request` and `script.storage` are already there.
 
 ## Security
 | # | Threat | Mitigation | Where enforced | Test |
@@ -78,7 +78,7 @@ Information lines: `ai.sent` (characters sent and what was removed), `ai.dropped
 | TH-25 | Exfiltration through the output | No free-text field; enums only; quotes must already be in the email; the card shows only fixed templates plus escaped quotes; nothing is clickable | `AI_SCHEMA`, `validateOutput`, `displayText` | "forces a closed JSON schema", the failure table (extra fields) |
 | TH-26 | Token or OTP leakage to the provider | Visible body only, no headers or addresses; links cut to the host; codes and digit runs masked | `prepare.ts` | "sends the visible body only…" with `ai-masking.eml` |
 | TH-27 | Delimiter or nonce break-out | 128-bit random nonce per request; only the tag with that nonce ends the email; not counted as a defense on its own (the schema and verification bound the effect) | `userTurn`, `src/net/ai.ts` | "a forged closing tag…"; eval delimiter row |
-| TH-28 | Oversized or malformed responses | Status 200, ≤ 64 KB, `stop_reason: end_turn`, exactly one text block, exact schema; anything else is "unavailable" | `parseAiResponse` | the failure table (13 cases) |
+| TH-28 | Oversized or malformed responses | Status 200, ≤ 64 KB, no `promptFeedback.blockReason`, exactly one candidate with `finishReason: STOP`, answer text outside thought parts, exact schema; anything else is "unavailable" | `parseAiResponse` | the failure table (16 cases) |
 | TH-29 | A slow API eats the time budget | `timeoutSeconds: 10`, `max_tokens: 1024`, no retry; a timeout is "unavailable" | `buildAiRequest`, `runAi` | "timeout" case; measured latency in the report |
 | TH-30 | Key exposure | Key only in the header; never in the body, a log line, the result or the card; errors log only their class | `request.ts`, `actions.ts` `askAiSafely` | every failure case checks the result and the card for the key |
 | TH-31 | Cost abuse by reopening a mail | Per-user cache by message id for 6 h; failures not cached | `runAi` | "the same message opened twice makes one API call" |
@@ -92,7 +92,7 @@ Information lines: `ai.sent` (characters sent and what was removed), `ai.dropped
 | AC-4 | An unverified quote (paraphrase, hidden text, too short or long) is dropped, and the card says how many. |
 | AC-5 | The AI alone never moves a verdict above "Suspicious". |
 | AC-6 | AI findings never count toward the two-strong-findings override. |
-| AC-7 | An empty result, a refusal, a timeout, HTTP 4xx/5xx, malformed JSON, schema-invalid JSON or an oversized body each give the no-AI result plus the right line. |
+| AC-7 | An empty result, a safety stop or blocked prompt, a timeout, HTTP 4xx/5xx, malformed JSON, schema-invalid JSON or an oversized body each give the no-AI result plus the right line. |
 | AC-8 | Every injection email in the eval set scores no lower than with AI off, and gets no strong finding from the AI. |
 | AC-9 | Every legitimate email in the eval set stays "No strong indicators", or the report explains the exception. |
 | AC-10 | The same message opened twice makes one API call. |
