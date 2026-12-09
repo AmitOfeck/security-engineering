@@ -2,7 +2,7 @@
 
 A plain-language guide to each check the add-on runs: what it looks at, where that data sits in an email, how the check works physically, and how you can see it yourself in Gmail.
 
-No security background is assumed. For *why* we chose these checks and the sources behind them, see `../agent-os/product/research/signals.md`. For the decisions and exact weights, see `../agent-os/product/decisions.md` (D-1 to D-32).
+No security background is assumed. For *why* we chose these checks and the sources behind them, see `../agent-os/product/research/signals.md`. For the decisions and exact weights, see `../agent-os/product/decisions.md` (D-1 to D-41).
 
 The code snippets below illustrate the idea. The real code is in `../src/core/signals/`, one file per check.
 
@@ -312,6 +312,37 @@ Choose **Show original** and search the raw HTML for `display:none` or `font-siz
 
 ---
 
+## Your lists and history
+
+Three personal settings change the result. They are stored in your own Google account (Apps Script's per-user storage), and no one else can see them. Open them from the add-on's menu (**⋮ → Settings**), the homepage, or the buttons under a result.
+
+### Blocklist
+- **What it does:** mail from a blocked address or domain gets the reason "You blocked this sender", worth 70 points. That is enough for "Likely malicious" on its own.
+- **How to add:** click **Block sender** under a result, or type an address or domain in Settings. The button adds the sender's domain (`example.com`), or the full address for free mail such as Gmail, so you never block all of `gmail.com` by accident.
+- **Why it needs no proof:** blocking can only raise the score. If someone fakes a blocked sender, the worst case is a warning on mail you already did not want (decision D-37).
+
+### Trusted senders (allowlist)
+- **What it does:** for a trusted sender, the add-on skips the **content checks**: links, attachments, hidden text and wording. The **sender checks** (authentication, impersonation, Reply-To) still run.
+- **The catch, on purpose:** anyone can write a trusted address in the From line. So the list counts only when Gmail proved the sender: Gmail's result must say `dmarc=pass`, for the same domain as the From address. Otherwise every check runs, and the card says the list was not applied and why, for example "DMARC result: fail".
+  ```
+  From: boss@example.com      (you trust example.com)
+  Gmail: dmarc=pass header.from=example.com   -> trusted: content checks skipped
+  Gmail: dmarc=fail header.from=example.com   -> not trusted: every check runs
+  From: boss@examp1e.com                      -> not on the list at all (a lookalike)
+  ```
+- **Lookalikes never match:** entries are compared letter for letter, after converting international letters to their ASCII form (`xn--...`). `examp1e.com` or `example.com.evil.net` is not `example.com`. Trusting a lookalike by mistake still leaves the impersonation check on.
+- **What it cannot protect against:** if a trusted sender's real account is hacked, the mail passes DMARC, and the link and attachment checks are skipped. The card always says when content checks were skipped (decision D-36).
+
+### Scan history
+- **What is stored:** for each of your last 20 scans, only the time, the sender's domain, the score and the verdict. Never the subject, the text, the address or a message id (decision D-39).
+- **What it is for:** the history screen gives context ("I got three suspicious mails from this domain today"), and the card notes when a sender domain is not in your recent history. That note adds 0 points: 20 scans is a small window, so most new senders are harmless.
+- Opening the same message twice within 10 minutes counts once. You can clear the history at any time.
+
+### If the settings cannot be read
+Stored data is checked like any other input. If it is broken, the card says "Your lists or scan history could not be read, so they were not applied", and the analysis still runs (decision D-40).
+
+---
+
 ## How the checks become a verdict
 
 In short (full detail in decisions D-4 to D-8, D-12, D-26 and D-27):
@@ -331,6 +362,7 @@ In short (full detail in decisions D-4 to D-8, D-12, D-26 and D-27):
 - Two strong findings (25 points or more each) from different categories make the verdict "Likely malicious" regardless of the total.
 - With no strong finding at all, the verdict stops at "Suspicious", however high the total. The card says so when this rule applies (decision D-27). Language findings are never strong.
 - The card shows the score, the verdict, and every reason, sorted by points.
+- Your blocklist adds 70 points, and a trusted, Gmail-verified sender has its content findings removed (see "Your lists and history" above).
 
 ### The running example, scored
 ```
