@@ -10,9 +10,13 @@ We got the frontend only, with no backend and several security flaws. This folde
 | `frontend/` | The web app: React, Vite |
 | `shared/` | Types used by both |
 
-More detail: the [threat model](docs/threat-model.md) (half a page), the [architecture](docs/architecture.md), and the [decision log](agent-os/product/decisions.md) (start with the "Key decisions" table).
+More detail: the [threat model](docs/threat-model.md) (half a page, written before the code), the [architecture](docs/architecture.md), and the [decision log](agent-os/product/decisions.md) (start with the "Key decisions" table).
 
-`agent-os/`, `.claude/` and `.archify/` hold how we worked: the specs, coding standards and the full decision log behind each change. They are optional reading; nothing above needs them.
+**Repository layout.** Besides the code, two kinds of files show how the work was done with an AI assistant. You do not need them to run or review the project:
+- `agent-os/`: the product documents, the [decision log](agent-os/product/decisions.md), the coding standards, and one folder per spec with its plan and test report.
+- `CLAUDE.md` and `.claude/commands/`: the instructions and the workflow commands the assistant followed.
+
+They show the process. The best evidence of the reasoning is the threat model and the decision log linked above.
 
 ---
 

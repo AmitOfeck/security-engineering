@@ -40,7 +40,7 @@ The architectural choices that shape the system most. Start here; each links to 
 | [D-143](#d-143-dependency-updates-inside-the-current-ranges-an-install-script-allowlist-and-a-blocking-frontend-audit) | Frontend dependencies updated inside their ranges, install scripts allowlisted as in the backend, and the production audit now blocks frontend CI |
 | [D-144](#d-144-nodejs-26-declared-and-enforced-in-both-apps) | Node.js 26 declared and enforced with `engine-strict` in both apps, so the wrong version fails at install with a clear message |
 | [D-145](#d-145-the-frontend-csp-is-documented-and-enforced-by-vite-preview) | A strict CSP with no inline code, enforced by `vite preview` so the build is tested against the policy the README gives for production |
-| [D-153](#d-153-the-readme-labels-the-process-folders-as-optional-reading) | The README says the process folders (`agent-os/`, `.claude/`, `.archify/`) are optional reading, so a grader knows what to skip |
+| [D-153](#d-153-the-readme-labels-the-process-folders-as-optional-reading) | The README says the process folders (`agent-os/`, `CLAUDE.md`, `.claude/commands/`) are optional reading, so a grader knows what to skip |
 | [D-154](#d-154-a-beyond-the-brief-section-in-the-readme) | The README names the four features that go past the assignment and why, so they read as deliberate, not as sprawl |
 
 ## D-1: Backend stack — NestJS, TypeScript, TypeORM, SQLite
@@ -1146,6 +1146,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** An independent review (2026-12-09, `docs/assignment-mapping.md`) found that a grader meets about 60 process files and cannot tell whether they must read them. The assignment asks for a clear, focused submission (A-0.1) and allows AI tools, and the process shows how we reasoned, so the folders stay and are labelled.
 - **Alternatives:** Delete the folders from the submission (loses the record of how decisions were made, which the assignment values); move them to a separate branch (the grader would not find them); leave them unlabelled (the grader may read them as noise).
 - **Trade-off:** The folders still add size to the repository. A grader who skips them misses the longer reasoning, which the README links reach anyway.
+- **Amended (2026-12-09):** `.archify/` is not committed, so the README no longer names it. The line became a short "Repository layout" note that points to the decision log and the threat model. The pasted spec-session prompt (`agent-os/spec-session-prompt.md`) was removed: it was a one-time session tool, not documentation.
 
 ## D-154: A "Beyond the brief" section in the README
 - **Decision:** README §5 lists, in one line each, the four features that go past the assignment: the database check on admin routes (D-150), the per-user rate limit (D-80), PostgreSQL by configuration, and the last-admin rule under concurrency (D-95). Known limitations becomes §6. Login rate limiting is not listed: it is a baseline defense against password guessing, not an extra.
