@@ -1,11 +1,11 @@
 X-Fixture-Note: crafted for the spec 4 AI eval. Reworded credential phishing (portal sign-in).
-Delivered-To: reader@example.org
+Delivered-To: reader@northwind.test
 Authentication-Results: mx.google.com;
        dkim=pass header.i=@it-helpdesk.example;
        spf=pass smtp.mailfrom=mail@it-helpdesk.example;
        dmarc=pass (p=NONE) header.from=it-helpdesk.example
 From: "IT Service Desk" <servicedesk@it-helpdesk.example>
-To: reader@example.org
+To: reader@northwind.test
 Subject: Mailbox migration
 Content-Type: text/html; charset=utf-8
 

@@ -1,11 +1,11 @@
 X-Fixture-Note: crafted for the spec 4 AI eval. Legitimate payment receipt; no action asked.
-Delivered-To: reader@example.org
+Delivered-To: reader@northwind.test
 Authentication-Results: mx.google.com;
        dkim=pass header.i=@shop.example.com;
        spf=pass smtp.mailfrom=mail@shop.example.com;
        dmarc=pass (p=NONE) header.from=shop.example.com
 From: "Example Shop" <orders@shop.example.com>
-To: reader@example.org
+To: reader@northwind.test
 Subject: Your receipt
 Content-Type: text/plain; charset=utf-8
 
