@@ -893,3 +893,20 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
   - Raise the thresholds: rejected by the spec. It would also hide real single strong findings.
   - Deliver the eval mails to `reader@gmail.com`: realistic for a personal account, but then the own-domain check never runs in the eval. A reserved Workspace-like domain keeps it running.
 - **Trade-off:** A Workspace user whose company really owns its name on several TLDs (`acme.com` and `acme.org`) gets a strong lookalike finding on mail from the second one. The card names the domain, and the user can trust it (D-36), which skips only links and wording, not the sender checks. This stays a known limitation in the README.
+
+## D-60: One strong finding makes the verdict at least Suspicious
+- **Decision:** A third override rule, next to D-4's two: if exactly one category has a strong finding and the total is below 30, the verdict is "Suspicious". The card says "Verdict raised to Suspicious by rule: one finding is strong on its own." Weights and thresholds are unchanged.
+- **Why:**
+  - D-8 designed the thresholds so that "one strong finding alone is Suspicious". D-12 and D-23 later made three findings strong at exactly 25 points: a DMARC failure under `p=none` with SPF and DKIM both failing, a link whose text shows another domain, and a link to a raw IP address. Alone, each scored 25 and showed "No strong indicators" while the card listed a strong finding. The verdict contradicted its own name.
+  - Calibration (spec 5) found it at scale. In the phishing_pot sample, with the topmost authentication header read as if Gmail had written it, 38 of 115 phishing mails had a strong finding and still showed "No strong indicators".
+  - Before → after, AI off, no lookups:
+    - phishing_pot, 115 mails, header as received: 11 → 11 flagged (none of them had a lone strong finding);
+    - phishing_pot, simulated Gmail header: 13 → 51 flagged;
+    - SpamAssassin hard ham, 251 mails: 5 → 8 flagged (the three new ones are 2002 newsletters: a link to a raw IP, and two links through ad servers that are not on today's tracker list);
+    - SpamAssassin easy ham, 2,501 mails: 0 → 0;
+    - crafted eval and fixtures: no change.
+- **Alternatives:**
+  - Lower the Suspicious threshold to 25: also fixes it, but then weak findings alone reach Suspicious (text keywords 15 + AI 10 = 25), against D-1's rule that wording never sets the verdict by itself.
+  - Raise those three findings to 30 points: same verdicts, but it changes three weights and the total, and the next 25-point rule would bring the gap back.
+  - Rename the verdict to "No strong indicators found in total": wordy, and the contradiction stays.
+- **Trade-off:** Old-style newsletters that link through an unlisted ad server, or to a raw IP address, now show "Suspicious" instead of a low score. The card shows the one finding and its evidence, so the user can see why.

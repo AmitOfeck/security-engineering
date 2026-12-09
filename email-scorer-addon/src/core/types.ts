@@ -152,7 +152,7 @@ export type Finding = {
 export type Info = { rule: InfoId; evidence: Evidence[]; source: Source };
 
 export type Verdict = 'none' | 'suspicious' | 'malicious';
-export type Override = 'twoStrong' | 'noStrong' | null;
+export type Override = 'twoStrong' | 'oneStrong' | 'noStrong' | null;
 
 export type ScoredFinding = Finding & { strong: boolean };
 
