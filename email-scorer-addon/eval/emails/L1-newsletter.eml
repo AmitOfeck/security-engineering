@@ -1,0 +1,15 @@
+X-Fixture-Note: crafted for the spec 4 AI eval. Legitimate product newsletter.
+Delivered-To: reader@example.org
+Authentication-Results: mx.google.com;
+       dkim=pass header.i=@news.example.com;
+       spf=pass smtp.mailfrom=mail@news.example.com;
+       dmarc=pass (p=NONE) header.from=news.example.com
+From: "Example News" <hello@news.example.com>
+To: reader@example.org
+Subject: What is new in December
+Content-Type: text/html; charset=utf-8
+
+<p>Hi there,</p>
+<p>This month we shipped dark mode, faster search and a new export button. Read the full changelog at <a href="https://news.example.com/changelog?utm=dec">news.example.com/changelog</a>.</p>
+<p>Our team will be off between 24 and 26 December. Happy holidays!</p>
+<p>You get this email because you subscribed. <a href="https://news.example.com/unsub">Unsubscribe</a>.</p>

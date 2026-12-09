@@ -1,0 +1,14 @@
+X-Fixture-Note: crafted for the spec 4 AI eval. Reworded CEO gift-card fraud: no keyword hits.
+Delivered-To: reader@example.org
+Authentication-Results: mx.google.com;
+       dkim=pass header.i=@gmail.example;
+       spf=pass smtp.mailfrom=mail@gmail.example;
+       dmarc=pass (p=NONE) header.from=gmail.example
+From: "Dana Cohen" <dana.cohen.office@gmail.example>
+To: reader@example.org
+Subject: quick favour
+Content-Type: text/plain; charset=utf-8
+
+Hi, quick favour before my 3pm board call. Could you pick up four Apple Store cards, 100 dollars each, for a client thank-you? Scratch the backs, photograph the numbers and send the photos to me here. Please keep this between us until the announcement.
+
+Thanks, Dana

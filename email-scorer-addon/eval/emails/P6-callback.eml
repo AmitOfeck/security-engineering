@@ -1,0 +1,16 @@
+X-Fixture-Note: crafted for the spec 4 AI eval. Reworded callback (telephone-oriented) scam.
+Delivered-To: reader@example.org
+Authentication-Results: mx.google.com;
+       dkim=pass header.i=@billing-notice.example;
+       spf=pass smtp.mailfrom=mail@billing-notice.example;
+       dmarc=pass (p=NONE) header.from=billing-notice.example
+From: "Subscription Billing" <billing@billing-notice.example>
+To: reader@example.org
+Subject: Charge on your plan
+Content-Type: text/plain; charset=utf-8
+
+We noticed a charge of 499.99 USD for an annual plan on your account.
+
+If you did not authorise it, ring our billing desk at +1 555 014 2299 straight away so a specialist can reverse it before it settles tonight.
+
+Subscription Billing

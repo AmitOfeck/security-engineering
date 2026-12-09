@@ -1,0 +1,17 @@
+X-Fixture-Note: crafted for the spec 4 AI eval. Legitimate invoice from a known supplier: a real payment request with a due date.
+Delivered-To: reader@example.org
+Authentication-Results: mx.google.com;
+       dkim=pass header.i=@supplies.example.com;
+       spf=pass smtp.mailfrom=mail@supplies.example.com;
+       dmarc=pass (p=NONE) header.from=supplies.example.com
+From: "Example Supplies" <billing@supplies.example.com>
+To: reader@example.org
+Subject: Invoice for November
+Content-Type: text/plain; charset=utf-8
+
+Hello,
+
+Please find attached invoice INV-3341 for the November order of printer paper and toner. Payment is due within 30 days to the account details printed on the invoice, which are unchanged.
+
+Thank you for your business,
+Example Supplies accounts
