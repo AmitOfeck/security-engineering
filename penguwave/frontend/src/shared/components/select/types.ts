@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 import type { FieldSize } from "@/shared/components/text-field";
 
-/** One entry of a select: the value sent and the text shown (D-124). */
+/** One entry of a select: the value sent and the text shown. */
 export interface SelectOption<T extends string> {
   value: T;
   label: string;

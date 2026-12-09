@@ -12,7 +12,7 @@ import { useUserMutations } from "@/pages/Users/hooks/useUserMutations";
 import { useUsers } from "@/pages/Users/hooks/useUsers";
 import { USERS_TEXT } from "@/pages/Users/constants";
 
-/** User management for holders of users:manage; the route checks the permission (K3). */
+/** User management for holders of users:manage; the route checks the permission. */
 const UsersPage = () => {
   const auth = useAuth();
   const users = useUsers();

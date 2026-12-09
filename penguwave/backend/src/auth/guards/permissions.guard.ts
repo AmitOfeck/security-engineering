@@ -20,7 +20,7 @@ import {
 
 /**
  * The global authorization guard (`APP_GUARD`, registered after `AuthGuard`,
- * so the caller is already known). Deny by default (D-77):
+ * so the caller is already known). Deny by default:
  * - `@Public()` routes pass (authentication already let them through);
  * - `@RequirePermissions(...)` passes if the caller holds one of them;
  * - `@Authenticated()` passes any signed-in user;
@@ -29,7 +29,7 @@ import {
  * so a mix of markers never opens a route.
  *
  * A route that needs a fresh-check permission (`users:manage`) is checked
- * against the database, not the token (D-150): a gone or disabled user, or
+ * against the database, not the token: a gone or disabled user, or
  * an ended session, gets 401; a role that no longer has the permission
  * gets 403. Everywhere else the token's permissions are used.
  */

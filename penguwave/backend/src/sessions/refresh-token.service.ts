@@ -24,16 +24,16 @@ export type RotationResult =
 /** 32 random bytes, base64url: always 43 characters. */
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
-/** Only this hash is stored; the plain token exists only in the cookie (D-3). */
+/** Only this hash is stored; the plain token exists only in the cookie. */
 function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
 
 /**
- * Sessions as refresh-token families (D-3, D-61). One family per login;
+ * Sessions as refresh-token families. One family per login;
  * every refresh rotates the token; presenting a rotated token is treated as
  * theft and ends the whole session. The server never relaxes this: clients
- * coordinate concurrent refreshes themselves (D-62).
+ * coordinate concurrent refreshes themselves.
  */
 @Injectable()
 export class RefreshTokenService {
@@ -118,7 +118,7 @@ export class RefreshTokenService {
   }
 
   /**
-   * Ends every session of a user (D-93): used when the user is disabled, so
+   * Ends every session of a user: used when the user is disabled, so
    * re-enabling the account never brings an old session or a stolen token
    * back. Revoked tokens are kept, as for logout, so reuse is still seen.
    */
@@ -130,7 +130,7 @@ export class RefreshTokenService {
   }
 
   /**
-   * Whether an access token's session may still be used (D-64): not
+   * Whether an access token's session may still be used: not
    * revoked by logout or reuse detection, and before its absolute end.
    */
   async isSessionActive(familyId: string): Promise<boolean> {
@@ -142,7 +142,7 @@ export class RefreshTokenService {
   }
 
   /**
-   * Deletes the tokens of sessions past their absolute end (D-71). Revoked
+   * Deletes the tokens of sessions past their absolute end. Revoked
    * tokens of live sessions stay: reuse detection needs them.
    */
   async deleteExpiredSessions(): Promise<void> {

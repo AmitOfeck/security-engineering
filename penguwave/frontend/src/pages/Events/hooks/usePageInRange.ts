@@ -7,7 +7,7 @@ export const lastPageOf = (total: number, pageSize: number) => Math.max(1, Math.
  * A page number from the URL can be valid but past the end, for example
  * `?page=5` when there are 12 events. Once the total is known, such a page
  * is replaced with the last page, without a new history entry, so Back does
- * not return to the empty page (D-141).
+ * not return to the empty page.
  */
 export const usePageInRange = (
   page: number,

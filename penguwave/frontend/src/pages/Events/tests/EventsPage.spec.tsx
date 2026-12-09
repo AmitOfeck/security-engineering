@@ -56,7 +56,7 @@ describe("EventsPage", () => {
     expect(within(row!).getByText("2026-01-01 00:00:00 UTC")).toBeInTheDocument();
   });
 
-  it("AC-25: no source file imports the bundled mock events (K6)", () => {
+  it("AC-25: no source file imports the bundled mock events", () => {
     const sources = import.meta.glob("/src/**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true });
     const importers = Object.entries(sources)
       .filter(([path, text]) => !path.endsWith(".spec.tsx") && String(text).includes("mock_events"))
@@ -80,7 +80,7 @@ describe("EventsPage", () => {
   });
 
   it("AC-34: Tab reaches the title link, Enter opens the event, and Back returns to the same filters", async () => {
-    // 25 matches, so page 2 exists and is kept (D-141).
+    // 25 matches, so page 2 exists and is kept.
     serve(eventPage([makeEvent({ id: "evt-001" })], 25, 2));
     renderEvents("?severity=HIGH&page=2");
     const link = await screen.findByRole("link", { name: "Hostile event" });
@@ -208,7 +208,7 @@ describe("EventsPage", () => {
   });
 });
 
-describe("EventsPage filters in the URL (D-54)", () => {
+describe("EventsPage filters in the URL", () => {
   it("AC-26: filters from the URL are sent to the API and shown in the controls", async () => {
     const api = serve(eventPage([makeEvent()], 45, 2));
     renderEvents("?severity=HIGH&search=phish&tag=malware&page=2");
@@ -293,7 +293,7 @@ describe("EventsPage pagination", () => {
     expect(api.requests.map((r) => r.query.get("page"))).toEqual(["2", "3", "2", "1"]);
   });
 
-  it("AC-7 (spec 6): a page past the end is replaced with the last page, without a history entry (D-141)", async () => {
+  it("AC-7: a page past the end is replaced with the last page, without a history entry", async () => {
     const api = installFetchMock().on("GET", "/api/events", (r) => {
       const page = Number(r.query.get("page"));
       const items = page === 1 ? [makeEvent({ id: "evt-1", title: "Event on page 1" })] : [];

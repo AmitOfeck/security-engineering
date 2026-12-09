@@ -7,7 +7,7 @@ export const SEARCH_DEBOUNCE_MS = 300;
 
 /**
  * The event filters and page, kept in the URL so a reload, a shared link
- * and Back all restore them (D-54). Invalid values are removed from the URL
+ * and Back all restore them. Invalid values are removed from the URL
  * at once. Changing a filter goes back to page 1. Each filter change is a
  * history entry, except typing in the search box, which is debounced and
  * replaces the entry.

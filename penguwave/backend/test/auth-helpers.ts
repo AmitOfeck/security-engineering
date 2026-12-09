@@ -3,7 +3,7 @@ import request from 'supertest';
 import { REFRESH_COOKIE } from '../src/auth/auth.constants.js';
 import type { CapturingLogger } from './test-app.js';
 
-/** Seed users of D-19 with the test-only passwords from setup-env.ts. */
+/** The seed users, with the test-only passwords from setup-env.ts. */
 export const USERS = {
   admin: {
     id: 'usr-001',
@@ -117,7 +117,7 @@ export function decodeJwt(token: string): {
   return { header, payload };
 }
 
-/** Security-log entries (D-21) captured from the app's logger. */
+/** Security-log entries captured from the app's logger. */
 export function securityEvents(
   logger: CapturingLogger,
 ): Record<string, unknown>[] {

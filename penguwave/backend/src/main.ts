@@ -4,7 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { Environment } from './config/environment.js';
 
-// One JSON object per line on stdout (D-21, D-30).
+// One JSON object per line on stdout.
 const logger = new ConsoleLogger({ json: true });
 
 async function bootstrap() {

@@ -16,7 +16,7 @@ interface EventFiltersProps {
   onClearTag: () => void;
 }
 
-/** Search, severity and the active tag of the events list (F3, F4). */
+/** Search, severity and the active tag of the events list. */
 export const EventFilters = ({ filters, searchText, onSearchTextChange, onSeverityChange, onClearTag }: EventFiltersProps) => {
   return (
     <>

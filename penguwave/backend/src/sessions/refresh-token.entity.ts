@@ -1,10 +1,10 @@
 import { Column, Entity, Index, PrimaryColumn } from 'typeorm';
 
 /**
- * A refresh token, stored only as a SHA-256 hash (D-3). Tokens of one login
- * share a `familyId`: the session (D-61, D-64). Deleted with its user (D-20)
+ * A refresh token, stored only as a SHA-256 hash. Tokens of one login
+ * share a `familyId`: the session. Deleted with its user
  * by the foreign key in the migration. `userId` is the users module's id;
- * there is no TypeORM relation to its entity (D-72, D-76, D-81).
+ * there is no TypeORM relation to its entity.
  */
 @Entity('refresh_tokens')
 export class RefreshToken {
@@ -28,7 +28,7 @@ export class RefreshToken {
   @Column({ type: 'varchar', length: 24, nullable: true })
   revokedAt: string | null;
 
-  /** End of the whole session, copied on every rotation (D-61). */
+  /** End of the whole session, copied on every rotation. */
   @Column({ type: 'varchar', length: 24 })
   sessionExpiresAt: string;
 

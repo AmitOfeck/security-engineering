@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-/** One label–value pair of a record (D-126). */
+/** One label–value pair of a record. */
 export interface DetailField<T> {
   /** Unique within the list; used as the React key. */
   key: string;

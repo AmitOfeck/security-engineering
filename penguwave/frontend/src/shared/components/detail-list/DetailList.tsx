@@ -5,7 +5,7 @@ import styles from "./DetailList.module.css";
 
 /**
  * A record's properties as label–value pairs, driven by field definitions
- * (D-126). The page passes its fields and the item; the markup comes from here.
+ *. The page passes its fields and the item; the markup comes from here.
  */
 export const DetailList = <T,>({ fields, item, className }: DetailListProps<T>) => (
   <dl className={cx(styles.list, className)}>

@@ -15,8 +15,8 @@ import { ListEventsQuery } from './list-events.query.js';
 
 /**
  * Read-only events API. Who may call it is decided by the permissions guard
- * (D-77); which events they see is decided by the scope in the service (D-84).
- * Each user gets 120 requests a minute here (D-80).
+ *; which events they see is decided by the scope in the service.
+ * Each user gets 120 requests a minute here.
  */
 @RequirePermissions('events:read:all', 'events:read:own')
 @UseGuards(UserThrottlerGuard)

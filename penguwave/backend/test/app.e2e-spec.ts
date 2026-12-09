@@ -49,7 +49,7 @@ describe('Application (e2e)', { timeout: 20_000 }, () => {
     expect(output).not.toContain('mysql-secret-value');
   });
 
-  it('AC-1 (spec 2): the built app exits without a JWT_SECRET, naming it', async () => {
+  it('AC-1: the built app exits without a JWT_SECRET, naming it', async () => {
     const { exitCode, output } = await runBuiltApp({
       ...validEnv,
       JWT_SECRET: '',
@@ -58,7 +58,7 @@ describe('Application (e2e)', { timeout: 20_000 }, () => {
     expect(output).toContain('JWT_SECRET');
   });
 
-  it('AC-1 (spec 2): the built app exits with a short JWT_SECRET, without printing it', async () => {
+  it('AC-1: the built app exits with a short JWT_SECRET, without printing it', async () => {
     const short = Buffer.from('test-only-short-key').toString('base64');
     const { exitCode, output } = await runBuiltApp({
       ...validEnv,

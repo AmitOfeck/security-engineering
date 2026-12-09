@@ -1,4 +1,4 @@
-// The session shapes of the API, shared by the frontend and the backend (D-121).
+// The session shapes of the API, shared by the frontend and the backend.
 import type { Permission, User } from './user.types.js';
 
 /** The user in the login and refresh responses. */
@@ -9,7 +9,7 @@ export interface SessionResponse {
   user: SessionUser;
 }
 
-/** `GET /api/auth/me` (D-104). */
+/** `GET /api/auth/me`. */
 export interface Me extends User {
   permissions: Permission[];
 }

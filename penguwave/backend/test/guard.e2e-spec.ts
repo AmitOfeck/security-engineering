@@ -222,8 +222,8 @@ describe('Global authentication guard (e2e)', () => {
     await expectRejected(token, false);
   });
 
-  // D-150: ordinary routes trust the token until it expires; routes that
-  // need `users:manage` check the database on every request.
+  // Ordinary routes trust the token until it expires; routes that need
+  // `users:manage` check the database on every request (see D-150).
   function adminRoute(token: string, ip = nextIp()) {
     return request(app.getHttpServer())
       .get('/api/users')
@@ -315,7 +315,6 @@ describe('Global authentication guard (e2e)', () => {
     expect(body.permissions).toEqual(['events:read:own']);
   });
 
-  // Spec 5b AC-20 extended this check with `permissions` (D-104).
   it('AC-43: /me returns exactly id, email, role, status and permissions, from the token; a role change shows after refresh', async () => {
     const id = await addUser('guard-me@penguwave.io');
     const { token, cookie } = await session({
@@ -348,7 +347,7 @@ describe('Global authentication guard (e2e)', () => {
     ['analyst', ['events:read:own']],
     ['viewer', ['events:read:own']],
   ] as const)(
-    'spec 5b AC-20: /me gives the %s its sorted permissions',
+    'AC-20: /me gives the %s its sorted permissions',
     async (name, permissions) => {
       const user = USERS[name];
       const { token } = await session(user);

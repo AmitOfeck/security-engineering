@@ -25,8 +25,9 @@ function emailOf(req: Request): string | null {
 }
 
 /**
- * The three limits of D-63. Each limit has one counter per key across all
- * the routes that use it (the library's default would count per route).
+ * The three login limits (see D-63). Each limit has one counter per key
+ * across all the routes that use it (the library's default would count
+ * per route).
  * The email is read from the raw body, before validation; an invalid one
  * falls back to the client address.
  */
@@ -68,7 +69,7 @@ export const LOGIN_ONLY = { 'login-ip-email': true, 'login-email': true };
 /**
  * Rate limiting for the authentication routes. A blocked request gets
  * `429 { "error": "Too many requests" }` with a standard `Retry-After`
- * header, the same for every email, and is logged (D-63, D-70).
+ * header, the same for every email, and is logged.
  */
 @Injectable()
 export class AuthThrottlerGuard extends ThrottlerGuard {

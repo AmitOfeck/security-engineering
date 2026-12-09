@@ -1,4 +1,4 @@
-/** Every text the app frame shows: the navigation bar and the 404 page (D-131). */
+/** Every text the app frame shows: the navigation bar and the 404 page. */
 export const APP_TEXT = {
   brand: "PenguWave 🐧",
   nav: {

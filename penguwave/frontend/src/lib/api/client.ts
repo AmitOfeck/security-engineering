@@ -1,11 +1,11 @@
 import { getAccessToken } from "@/lib/auth/token";
 import { ApiError, parseRetryAfter } from "./errors";
 
-// Same origin: Vite proxies /api to the backend in development (D-10)
+// Same origin: Vite proxies /api to the backend in development
 const API_BASE = "/api";
 
 // Login, refresh and logout are authenticated by the refresh cookie, never
-// by the access token (D-3), so the token is not sent to them.
+// by the access token, so the token is not sent to them.
 const COOKIE_ROUTES = new Set(["/auth/login", "/auth/refresh", "/auth/logout"]);
 
 /**
@@ -25,8 +25,8 @@ export interface RequestOptions {
 }
 
 /**
- * The only function that calls `fetch` (frontend.md, D-111). It checks every
- * status: a non-2xx response or a network failure becomes an ApiError (K11).
+ * The only function that calls `fetch` (frontend.md). It checks every
+ * status: a non-2xx response or a network failure becomes an ApiError.
  * A 401 outside the cookie routes waits for one refresh and is retried once.
  */
 export const request = async <T>(path: string, options: RequestOptions = {}, isRetry = false): Promise<T> => {

@@ -1,17 +1,17 @@
 import { Column, Entity, PrimaryColumn } from 'typeorm';
 import type { Role, UserStatus } from '../../../shared/types/index.js';
 
-/** Portable types only (D-1): string id, string enums, ISO-8601 timestamps (D-28). */
+/** Portable types only: string id, string enums, ISO-8601 timestamps. */
 @Entity('users')
 export class User {
   @PrimaryColumn({ type: 'varchar', length: 64 })
   id: string;
 
-  /** Stored lowercased (D-4). */
+  /** Stored lowercased. */
   @Column({ type: 'varchar', length: 254, unique: true })
   email: string;
 
-  /** argon2id hash. Never returned by the API (C-5.5). */
+  /** argon2id hash. Never returned by the API. */
   @Column({ type: 'varchar', length: 255 })
   passwordHash: string;
 

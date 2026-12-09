@@ -21,11 +21,11 @@ export interface PageHeaderProps {
   actions?: ReactNode;
   /** `lg` for list pages, `md` for a card, `sm` for a record, `display` for the 404. */
   size?: PageHeaderSize;
-  /** Places the header; the look comes from here (D-127). */
+  /** Places the header; the look comes from here. */
   className?: string;
 }
 
-/** Every page's title, with an optional description and actions (D-127). */
+/** Every page's title, with an optional description and actions. */
 export const PageHeader = ({ title, description, actions, size = "lg", className }: PageHeaderProps) => (
   <header className={cx(styles.header, className)}>
     <div>

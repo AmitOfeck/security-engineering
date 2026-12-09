@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
 /**
- * Module boundary rules checked on the source files (D-81). Text matching is
+ * Module boundary rules checked on the source files. Text matching is
  * enough here: imports in this project are plain ES module statements.
  */
 const SRC = import.meta.dirname;
@@ -32,19 +32,19 @@ const USER_ENTITIES = [
   'users/user.entity.js',
   'users/role-permission.entity.js',
 ];
-/** The users module owns these tables; the seed and the database setup are the exceptions (D-72). */
+/** The users module owns these tables; the seed and the database setup are the exceptions. */
 const ALLOWED = ['users/', 'seed/', 'database/'];
 
 const SESSION_ENTITY = 'sessions/refresh-token.entity.js';
-/** The sessions module owns refresh_tokens; the database setup lists every entity (D-91). */
+/** The sessions module owns refresh_tokens; the database setup lists every entity. */
 const SESSIONS_ALLOWED = ['sessions/', 'database/'];
 
 describe('module boundaries', () => {
-  it('AC-2: there is no barrel index.ts under src/ (D-74)', () => {
+  it('AC-2: there is no barrel index.ts under src/', () => {
     expect(files.filter((file) => /(^|\/)index\.ts$/.test(file))).toEqual([]);
   });
 
-  it('AC-1: only users/, seed/ and database/ import the users entities as values (D-72)', () => {
+  it('AC-1: only users/, seed/ and database/ import the users entities as values', () => {
     const offenders = files
       .filter((file) => !ALLOWED.some((dir) => file.startsWith(dir)))
       .filter((file) =>
@@ -55,7 +55,7 @@ describe('module boundaries', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('AC-1 (spec 4): only sessions/ and database/ import the RefreshToken entity as a value (D-91)', () => {
+  it('AC-1: only sessions/ and database/ import the RefreshToken entity as a value', () => {
     const offenders = files
       .filter((file) => !SESSIONS_ALLOWED.some((dir) => file.startsWith(dir)))
       .filter((file) =>
@@ -64,7 +64,7 @@ describe('module boundaries', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('AC-5 (spec 6): emails are normalised only in common/email.ts (D-139)', () => {
+  it('AC-5: emails are normalised only in common/email.ts', () => {
     // Lowercasing an email anywhere else would skip NFKC and let a
     // look-alike through. No other source file needs toLowerCase().
     const offenders = files

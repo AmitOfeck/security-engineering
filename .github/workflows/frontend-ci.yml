@@ -1,4 +1,4 @@
-# Frontend CI (D-58, D-143): lint, build with type-check, component tests, dependency audit.
+# Frontend CI: lint, build with type-check, component tests, dependency audit.
 name: Frontend CI
 
 on:
@@ -34,7 +34,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # The same Node.js version as local runs, from .nvmrc (D-144, D-155).
+      # The same Node.js version as local runs, from .nvmrc.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: penguwave/frontend/.nvmrc
@@ -48,7 +48,7 @@ jobs:
       - run: npm run build
       - run: npm test
 
-      # Fails only for high or critical findings in production dependencies (D-143).
+      # Fails only for high or critical findings in production dependencies.
       - run: npm audit --omit=dev --audit-level=high
       # Full report including dev tooling, for information only.
       - run: npm audit

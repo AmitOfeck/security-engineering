@@ -1,5 +1,5 @@
 /**
- * Every failed API call becomes an ApiError (D-112). `status` is 0 when the
+ * Every failed API call becomes an ApiError. `status` is 0 when the
  * server could not be reached. `serverMessage` is the API's `{ error }`
  * string, shown only for the statuses where it is meant for the user.
  */
@@ -31,9 +31,9 @@ export const SESSION_ENDED_MESSAGE = "Your session has ended. Sign in again.";
 export const LOGIN_FAILED_MESSAGE = "Invalid email or password";
 
 /**
- * The one place that turns an error into text for the user (D-112). The result
+ * The one place that turns an error into text for the user. The result
  * is always rendered as plain text. A 401 at login has one fixed message, so
- * the page never hints whether an account exists (D-15).
+ * the page never hints whether an account exists.
  */
 export const messageFor = (error: unknown, context: ErrorContext = "default"): string => {
   if (!(error instanceof ApiError)) {
@@ -59,7 +59,7 @@ export const messageFor = (error: unknown, context: ErrorContext = "default"): s
   }
 };
 
-/** `Retry-After` in whole seconds; the API sends seconds (D-63). */
+/** `Retry-After` in whole seconds; the API sends seconds. */
 export const parseRetryAfter = (value: string | null): number | undefined => {
   if (value === null || !/^[0-9]{1,6}$/.test(value)) {
     return undefined;

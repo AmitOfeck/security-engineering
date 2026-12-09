@@ -6,8 +6,8 @@ export const RequiredPermissions = Reflector.createDecorator<Permission[]>();
 export const AuthenticatedOnly = Reflector.createDecorator<true>();
 
 /**
- * The route needs at least one of these permissions (D-77). Code checks
- * permissions, never role names (D-6).
+ * The route needs at least one of these permissions. Code checks
+ * permissions, never role names.
  */
 export const RequirePermissions = (...permissions: Permission[]) =>
   RequiredPermissions(permissions);
@@ -15,6 +15,6 @@ export const RequirePermissions = (...permissions: Permission[]) =>
 /**
  * Any signed-in user may call the route, whatever their permissions. Every
  * non-public route needs this or `@RequirePermissions(...)`; a route with
- * neither is refused (D-77).
+ * neither is refused.
  */
 export const Authenticated = () => AuthenticatedOnly(true);

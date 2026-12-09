@@ -17,7 +17,7 @@ const REASON_MESSAGE = {
   unavailable: GENERIC_MESSAGE,
 } as const;
 
-/** A page, not a dialog (K27): nothing behind it to close or dismiss. */
+/** A page, not a dialog: nothing behind it to close or dismiss. */
 const LoginPage = () => {
   const auth = useAuth();
   const location = useLocation();

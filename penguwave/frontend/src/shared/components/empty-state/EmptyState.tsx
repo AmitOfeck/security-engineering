@@ -4,7 +4,7 @@ import { cx } from "@/shared/utils/cx";
 
 export type EmptyStateProps = ComponentProps<"p">;
 
-/** The message shown when a list has nothing to display (F10). Announced politely to screen readers. */
+/** The message shown when a list has nothing to display. Announced politely to screen readers. */
 export const EmptyState = ({ className, ...rest }: EmptyStateProps) => (
   <p role="status" className={cx(shared.statusText, className)} {...rest} />
 );

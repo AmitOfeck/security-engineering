@@ -1,4 +1,4 @@
-/* The table is its own card: rounded, hairline border, soft shadow (D-134).
+/* The table is its own card: rounded, hairline border, soft shadow.
    border-collapse: separate keeps the rounded corners. */
 .table {
   width: 100%;
@@ -76,7 +76,7 @@
 }
 
 /* On narrow screens the table scrolls sideways inside its card instead of
-   pushing the page wider (D-136). */
+   pushing the page wider. */
 @media (max-width: 720px) {
   .table {
     display: block;

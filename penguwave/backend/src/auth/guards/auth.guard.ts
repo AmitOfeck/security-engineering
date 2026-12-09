@@ -37,11 +37,11 @@ interface AccessClaims {
  * access token unless it is marked `@Public()` (deny by default).
  *
  * A token is accepted if its signature, algorithm, type, issuer, audience
- * and expiry check out (D-3, D-68). Nothing is read from the database: the
- * caller comes from the token's claims, set at login or refresh (D-150).
+ * and expiry check out. Nothing is read from the database: the
+ * caller comes from the token's claims, set at login or refresh.
  * Routes that need a fresh-check permission are checked against the
  * database again by the permissions guard. Controllers receive a plain
- * `AuthenticatedUser` (D-83).
+ * `AuthenticatedUser`.
  */
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -101,13 +101,13 @@ export class AuthGuard implements CanActivate {
       ) {
         throw new Error('Access token has the wrong type or claims');
       }
-      // Unknown strings grant nothing, as in the table (D-82).
+      // Unknown strings grant nothing, as in the table.
       const permissions = perms.filter(
         (p): p is Permission => typeof p === 'string' && isPermission(p),
       );
       return { sub, sid, email, role, perms: permissions };
     } catch (error) {
-      // An expired token is routine; anything else may be forgery (D-70).
+      // An expired token is routine; anything else may be forgery.
       if (!(error instanceof TokenExpiredError)) {
         this.securityLog.log({
           event: 'auth.token_rejected',

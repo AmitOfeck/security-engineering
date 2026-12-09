@@ -173,7 +173,7 @@ describe('validateEnvironment', () => {
   });
 });
 
-describe('.env.example (D-23, D-146)', () => {
+describe('.env.example', () => {
   // Every NAME= line, including commented ones such as "# TRUST_PROXY=loopback".
   const text = readFileSync(
     join(import.meta.dirname, '../../.env.example'),

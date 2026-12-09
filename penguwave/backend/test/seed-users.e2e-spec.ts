@@ -39,7 +39,7 @@ describe('Seed: users (e2e)', () => {
     await app.close();
   });
 
-  it('AC-4: creates the four users of D-19', async () => {
+  it('AC-4: creates the four demo users', async () => {
     const users = await db.getRepository(User).find({ order: { id: 'ASC' } });
     expect(
       users.map(({ id, email, role, status }) => ({ id, email, role, status })),
@@ -172,7 +172,7 @@ describe('Seed: users across restarts (e2e)', { timeout: 30_000 }, () => {
   const deleteViewer = (file: Database.Database) =>
     file.prepare('DELETE FROM users WHERE id = ?').run('usr-003');
 
-  it('QA F-1 (spec 4): a deleted seed user is not restored on the next start (D-102)', async () => {
+  it('a deleted seed user is not restored on the next start', async () => {
     const env = await seededThen(deleteViewer);
     // The seed passwords are still configured, as in a normal redeploy.
     const second = await runBuiltApp(
@@ -195,7 +195,7 @@ describe('Seed: users across restarts (e2e)', { timeout: 30_000 }, () => {
     }
   });
 
-  it("QA F-2 (spec 4): the app starts when a deleted seed user's email was reused (D-102)", async () => {
+  it("the app starts when a deleted seed user's email was reused", async () => {
     const env = await seededThen((file) => {
       deleteViewer(file);
       const now = new Date().toISOString();
@@ -231,7 +231,7 @@ describe('Seed: users across restarts (e2e)', { timeout: 30_000 }, () => {
     }
   });
 
-  it('AC-3 (spec 2): the built app refuses a 14-character seed password, naming the variable only', async () => {
+  it('AC-3: the built app refuses a 14-character seed password, naming the variable only', async () => {
     const env = await tempDbEnv();
     const { exitCode, output } = await runBuiltApp(
       { ...env, ...testPasswords, SEED_VIEWER_PASSWORD: 'fourteen-chars' },

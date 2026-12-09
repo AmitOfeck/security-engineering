@@ -6,9 +6,9 @@ import { meQueryKey } from "@/lib/auth";
 export const usersQueryKey = ["users"] as const;
 
 /**
- * Every user, from the server (K1). A 403 means this admin lost
+ * Every user, from the server. A 403 means this admin lost
  * users:manage since /me was read, so /me is fetched again and the page
- * and the Users link follow the new permissions (D-52, D-104).
+ * and the Users link follow the new permissions.
  */
 export const useUsers = () => {
   const queryClient = useQueryClient();

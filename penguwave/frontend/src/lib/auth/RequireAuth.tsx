@@ -2,11 +2,11 @@ import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "./useAuth";
 
 /**
- * Gate for every protected route (K7). While the session is unknown nothing
+ * Gate for every protected route. While the session is unknown nothing
  * renders, so no protected page sends a request. A signed-out visitor goes
- * to /login, which brings them back here afterwards (D-105). After a logout,
+ * to /login, which brings them back here afterwards. After a logout,
  * here or in another tab, the page stays behind: the next person to sign in
- * may be someone else (QA F-2).
+ * may be someone else.
  * Display only: the server checks every request.
  */
 const RequireAuth = () => {

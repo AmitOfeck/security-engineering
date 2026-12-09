@@ -8,10 +8,10 @@ import styles from "./eventFields.module.css";
 
 const tagLink = (tag: string): string => `/events?${new URLSearchParams({ tag }).toString()}`;
 
-/** The fields of one event's page (K30, D-126). */
+/** The fields of one event's page. */
 export const eventFields: DetailField<SecurityEvent>[] = [
   { key: "severity", label: EVENTS_TEXT.detail.severity, renderValue: (event) => <SeverityBadge severity={event.severity} /> },
-  // Plain text only: event text often quotes attacker content (D-18).
+  // Plain text only: event text often quotes attacker content.
   { key: "description", label: EVENTS_TEXT.detail.description, renderValue: (event) => event.description, valueClassName: styles.description },
   { key: "asset", label: EVENTS_TEXT.detail.asset, renderValue: (event) => `${event.assetHostname} (${event.assetIp})` },
   { key: "sourceIp", label: EVENTS_TEXT.detail.sourceIp, renderValue: (event) => event.sourceIp },

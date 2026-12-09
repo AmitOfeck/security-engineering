@@ -12,7 +12,7 @@ interface ErrorBoundaryProps {
 
 /**
  * Catches errors thrown while rendering the children and shows a fixed
- * message with a Reload button (D-113). The error's text and stack are
+ * message with a Reload button. The error's text and stack are
  * never shown or logged: they can hold internal details. React keeps error
  * boundaries as class components.
  */

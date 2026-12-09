@@ -14,7 +14,7 @@ const succeeded = (data: string) =>
 
 const show = (data: string) => <p>Data: {data}</p>;
 
-describe("QueryBoundary (D-125)", () => {
+describe("QueryBoundary", () => {
   it("shows LoadingState while the query is pending", () => {
     render(<QueryBoundary query={pending()}>{show}</QueryBoundary>);
     expect(screen.getByRole("status")).toHaveTextContent("Loading…");
@@ -34,7 +34,7 @@ describe("QueryBoundary (D-125)", () => {
     expect(refetch).toHaveBeenCalledOnce();
   });
 
-  it("shows the fixed not-found text without Retry on a 404 (D-5)", () => {
+  it("shows the fixed not-found text without Retry on a 404", () => {
     render(
       <QueryBoundary query={failed(new ApiError(404, "Event not found"))} notFoundMessage="Nothing here">
         {show}

@@ -9,7 +9,7 @@ import { ToastProvider } from "@/shared/components/toast";
 import "@/styles/tokens.css";
 import "@/styles/global.css";
 
-// Restore the session once per page load, before React renders (D-106).
+// Restore the session once per page load, before React renders.
 void startSession();
 
 createRoot(document.getElementById("root")!).render(

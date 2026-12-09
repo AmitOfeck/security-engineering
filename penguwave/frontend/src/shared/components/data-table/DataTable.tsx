@@ -16,9 +16,9 @@ const StateRow = ({ columnCount, children }: StateRowProps) => (
 );
 
 /**
- * A table driven by column definitions (D-123). The page passes its columns
+ * A table driven by column definitions. The page passes its columns
  * and rows; the header, the rows and the empty state come from here.
- * Loading and errors come from QueryBoundary (D-125).
+ * Loading and errors come from QueryBoundary.
  */
 export const DataTable = <T,>({
   caption,

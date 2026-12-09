@@ -22,9 +22,9 @@ export const ENTITIES = [
 ];
 
 /**
- * The only place that knows which database is used (D-1). Everything else
+ * The only place that knows which database is used. Everything else
  * works through repositories. The schema comes only from migrations, which
- * run on every start (D-31); synchronize is never used.
+ * run on every start; synchronize is never used.
  */
 export type DatabaseSettings = Pick<
   Environment,

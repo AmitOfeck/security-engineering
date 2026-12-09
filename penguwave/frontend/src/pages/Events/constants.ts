@@ -1,7 +1,7 @@
 import { SEVERITIES, type Severity } from "@shared/types";
 import type { SelectOption } from "@/shared/components/select";
 
-/** How each severity is shown in controls (D-124). */
+/** How each severity is shown in controls. */
 export const SEVERITY_LABELS: Record<Severity, string> = {
   HIGH: "High",
   MEDIUM: "Medium",
@@ -16,7 +16,7 @@ export const SEVERITY_FILTER_OPTIONS: SelectOption<Severity | typeof ALL_SEVERIT
   ...SEVERITIES.map((severity) => ({ value: severity, label: SEVERITY_LABELS[severity] })),
 ];
 
-/** Every text the events pages show (D-131). */
+/** Every text the events pages show. */
 export const EVENTS_TEXT = {
   list: {
     title: "Security Events",
@@ -42,7 +42,7 @@ export const EVENTS_TEXT = {
     timestamp: "Timestamp",
   },
   detail: {
-    /** Fixed, so a missing event and another user's event look the same (D-5). */
+    /** Fixed, so a missing event and another user's event look the same. */
     notFound: "Event not found",
     raw: "Raw Event Data",
     severity: "Severity",

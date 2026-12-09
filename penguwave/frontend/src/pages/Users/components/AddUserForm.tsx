@@ -10,7 +10,7 @@ export interface AddUserFormProps {
   onCreated: () => void;
 }
 
-/** Creates a user through the API (K15). Errors show next to the form. */
+/** Creates a user through the API. Errors show next to the form. */
 export const AddUserForm = ({ onCreated }: AddUserFormProps) => {
   const form = useAddUserForm(onCreated);
 

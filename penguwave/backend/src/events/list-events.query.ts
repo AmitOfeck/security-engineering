@@ -2,7 +2,7 @@ import { IsIn, IsOptional, IsString, Length, Matches } from 'class-validator';
 import { SEVERITIES, type Severity } from '../../../shared/types/index.js';
 
 /**
- * Query of `GET /api/events` (D-11, D-86). The list is closed: the global
+ * Query of `GET /api/events`. The list is closed: the global
  * pipe rejects any other name. Every value must be one non-empty string:
  * Express turns a repeated parameter into an array, which each rule below
  * rejects, and an empty value fails every pattern. Numbers stay strings
@@ -14,7 +14,7 @@ export class ListEventsQuery {
   @IsIn(SEVERITIES)
   severity?: Severity;
 
-  /** Free text, not trimmed; wildcards in it are escaped by the service (D-85). */
+  /** Free text, not trimmed; wildcards in it are escaped by the service. */
   @IsOptional()
   @IsString()
   @Length(1, 200)

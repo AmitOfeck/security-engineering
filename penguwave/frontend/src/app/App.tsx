@@ -9,8 +9,8 @@ import NotFound from "@/app/layout/NotFound";
 import { ErrorBoundary } from "@/shared/components/error-boundary";
 
 /**
- * /login is the only public page; everything else waits for the session (K7).
- * A render error anywhere below shows a fixed message instead of a blank page (D-113).
+ * /login is the only public page; everything else waits for the session.
+ * A render error anywhere below shows a fixed message instead of a blank page.
  */
 const App = () => {
   return (

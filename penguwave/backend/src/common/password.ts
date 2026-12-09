@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { argon2id, hash, verify } from 'argon2';
 
 /**
- * Hashes a password with argon2id (D-17). The library defaults (64 MiB
+ * Hashes a password with argon2id. The library defaults (64 MiB
  * memory, 3 passes, 4 lanes) exceed the OWASP Password Storage Cheat Sheet
  * minimum and ASVS 5.0 Appendix C.
  */
@@ -28,7 +28,7 @@ export async function verifyPassword(
 /**
  * A hash of random bytes that no password matches. Logins for an unknown
  * email verify against it, so they take as long as a wrong password and the
- * response time does not reveal which emails exist (D-15, D-17). It is made
+ * response time does not reveal which emails exist. It is made
  * with `hashPassword`, so its parameters always match real hashes.
  */
 export function createDummyHash(): Promise<string> {

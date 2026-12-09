@@ -1,7 +1,7 @@
 import { request } from "@/lib/api/client";
 import type { EventPage, SecurityEvent, Severity } from "@shared/types";
 
-/** Filters the events API accepts (D-11, D-29, D-86). Empty values are never sent. */
+/** Filters the events API accepts. Empty values are never sent. */
 export interface EventFilters {
   severity?: Severity;
   search?: string;
@@ -18,7 +18,7 @@ const filterParams = (filters: EventFilters): URLSearchParams => {
   return params;
 };
 
-/** One page of the visible events, newest first (D-11, D-87). */
+/** One page of the visible events, newest first. */
 export const listEvents = (filters: EventFilters, page: number, pageSize = PAGE_SIZE): Promise<EventPage> => {
   const params = filterParams(filters);
   params.set("page", String(page));
@@ -26,13 +26,13 @@ export const listEvents = (filters: EventFilters, page: number, pageSize = PAGE_
   return request<EventPage>(`/events?${params.toString()}`);
 };
 
-/** Every visible event that matches, as a plain array capped at 100 by the server (D-78, D-110). */
+/** Every visible event that matches, as a plain array capped at 100 by the server. */
 export const exportEvents = (filters: EventFilters): Promise<SecurityEvent[]> => {
   const query = filterParams(filters).toString();
   return request<SecurityEvent[]>(query ? `/events?${query}` : "/events");
 };
 
-/** One event; 404 when it is missing or not visible (D-5). */
+/** One event; 404 when it is missing or not visible. */
 export const getEvent = (id: string): Promise<SecurityEvent> => {
   return request<SecurityEvent>(`/events/${encodeURIComponent(id)}`);
 };

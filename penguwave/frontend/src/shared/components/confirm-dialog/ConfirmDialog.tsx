@@ -17,7 +17,7 @@ export interface ConfirmDialogProps {
 }
 
 /**
- * Asks before a destructive action (K14). A native <dialog> opened with
+ * Asks before a destructive action. A native <dialog> opened with
  * showModal(), so the page behind it is inert. Focus starts on Cancel, the
  * safe choice, and returns to the element that had it when the dialog closes.
  */

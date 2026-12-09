@@ -10,9 +10,9 @@ export interface AuthProviderProps {
 }
 
 /**
- * Turns the session (auth/session.ts) and the current user (`/me`, D-104)
+ * Turns the session (auth/session.ts) and the current user (`/me`)
  * into one AuthState. The user is a query, so a demotion shows after
- * `['me']` is invalidated (D-52).
+ * `['me']` is invalidated.
  */
 export const AuthProvider = ({ children }: AuthProviderProps) => {
   const session = useSyncExternalStore(subscribeSession, getSessionState);

@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 
 /**
- * Content Security Policy for the built app (K33, D-145). The browser runs
+ * Content Security Policy for the built app. The browser runs
  * only scripts and styles served by this origin: no inline code, no other
  * sites, no framing. `npm run preview` sends it, so the build is tested
  * against it; in production the reverse proxy sends the same header (README).
@@ -34,7 +34,7 @@ const apiPort = (mode: string): string => {
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
   plugins: [react()],
-  // Imports use @/ for src (D-119) and @shared for the types shared with the backend (D-121).
+  // Imports use @/ for src and @shared for the types shared with the backend.
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
@@ -44,10 +44,10 @@ export default defineConfig(({ mode }) => ({
   server: {
     // ../shared sits outside this folder; the dev server may serve it.
     fs: { allow: [".", "../shared"] },
-    // Single origin in development: the browser calls /api on this server (D-10).
+    // Single origin in development: the browser calls /api on this server.
     // xfwd adds X-Forwarded-For, so the backend, started with
     // TRUST_PROXY=loopback, sees the browser's address for rate limits and
-    // security logs instead of the proxy's (D-69).
+    // security logs instead of the proxy's.
     proxy: {
       "/api": { target: `http://localhost:${apiPort(mode)}`, xfwd: true },
     },

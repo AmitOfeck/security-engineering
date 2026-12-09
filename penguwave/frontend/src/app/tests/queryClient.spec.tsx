@@ -20,7 +20,7 @@ const renderWithClient = () => {
   return client;
 };
 
-describe("query retry rules (D-112)", () => {
+describe("query retry rules", () => {
   it.each([403, 404, 429, 400, 409])("AC-54: a %i is requested once, never retried", async (status) => {
     const api = installFetchMock().on("GET", "/api/users", json(status, { error: "x" }));
     renderWithClient();

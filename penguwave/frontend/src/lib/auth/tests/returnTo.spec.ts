@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { returnTo, returnToFromState } from "../returnTo";
 
-describe("returnTo (D-105)", () => {
+describe("returnTo", () => {
   it.each([
     ["//evil.com"],
     ["/\\evil.com"],

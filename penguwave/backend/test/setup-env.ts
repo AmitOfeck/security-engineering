@@ -11,10 +11,10 @@ process.env.SEED_ANALYST_PASSWORD ??= 'test-only-analyst-pw';
 process.env.SEED_VIEWER_PASSWORD ??= 'test-only-viewer-pw';
 process.env.SEED_DISABLED_PASSWORD ??= 'test-only-disabled-pw';
 // A fresh signing key per run: tests never depend on a stored secret, and CI
-// needs no repository secret (D-51).
+// needs no repository secret.
 process.env.JWT_SECRET ??= randomBytes(32).toString('base64');
 // supertest connects from loopback, so tests can act as different clients by
-// sending X-Forwarded-For, as a browser behind the Vite proxy would (D-69).
+// sending X-Forwarded-For, as a browser behind the Vite proxy would.
 process.env.TRUST_PROXY ??= 'loopback';
 
 // On Postgres (npm run test:e2e:postgres), every test file starts from an

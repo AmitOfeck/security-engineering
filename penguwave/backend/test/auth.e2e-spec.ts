@@ -163,7 +163,7 @@ describe('Login, refresh and logout (e2e)', () => {
       expect(typeof res.body.error).toBe('string');
     });
 
-    it('AC-11: the access token has a fixed type, the caller and their permissions (D-150), and 15 minutes', async () => {
+    it('AC-11: the access token has a fixed type, the caller and their permissions, and 15 minutes', async () => {
       const { token } = await loggedIn();
       const { header, payload } = decodeJwt(token);
       expect(header).toEqual({ alg: 'HS256', typ: 'at+jwt' });

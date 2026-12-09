@@ -1,5 +1,5 @@
 // Creates backend/.env for a local run, so nobody has to edit it by hand
-// (D-152). It fills a random JWT secret and random demo-user passwords,
+//. It fills a random JWT secret and random demo-user passwords,
 // turns on TRUST_PROXY=loopback for the Vite proxy, and prints the
 // passwords once. It never overwrites an existing .env: the database keeps
 // the users created with the old passwords.

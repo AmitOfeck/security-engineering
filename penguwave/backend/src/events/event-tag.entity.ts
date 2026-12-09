@@ -8,7 +8,7 @@ import {
 } from 'typeorm';
 import { SecurityEvent } from './event.entity.js';
 
-/** One row per tag of an event, so events can be filtered by tag in SQL (D-29). */
+/** One row per tag of an event, so events can be filtered by tag in SQL. */
 @Entity('event_tags')
 export class EventTag {
   @PrimaryColumn({ type: 'varchar', length: 64 })

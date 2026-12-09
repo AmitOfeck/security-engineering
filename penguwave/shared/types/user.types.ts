@@ -1,4 +1,4 @@
-// The user shapes of the API, shared by the frontend and the backend (D-121).
+// The user shapes of the API, shared by the frontend and the backend.
 
 export const ROLES = ['admin', 'analyst', 'viewer'] as const;
 export type Role = (typeof ROLES)[number];
@@ -9,7 +9,7 @@ export const isRole = (value: string): value is Role =>
 export const USER_STATUSES = ['active', 'disabled'] as const;
 export type UserStatus = (typeof USER_STATUSES)[number];
 
-/** The fixed list of permissions code may check (D-6). Never role names. */
+/** The fixed list of permissions code may check. Never role names. */
 export const PERMISSIONS = [
   'users:manage',
   'events:read:all',
@@ -17,11 +17,11 @@ export const PERMISSIONS = [
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
-/** Whether a stored string is one of the permissions code knows (D-82). */
+/** Whether a stored string is one of the permissions code knows. */
 export const isPermission = (value: string): value is Permission =>
   (PERMISSIONS as readonly string[]).includes(value);
 
-/** The contract's user shape. Never a password or hash (C-5.5). */
+/** The contract's user shape. Never a password or hash. */
 export interface User {
   id: string;
   email: string;

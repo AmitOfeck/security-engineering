@@ -5,8 +5,8 @@ const timestamp = { type: 'varchar', length: '24' };
 
 /**
  * The initial schema, written with TypeORM's schema API instead of SQL so the
- * same migration runs on SQLite and Postgres (D-1). Types are portable:
- * strings for ids, enums and ISO-8601 timestamps (D-28).
+ * same migration runs on SQLite and Postgres. Types are portable:
+ * strings for ids, enums and ISO-8601 timestamps.
  */
 export class InitialSchema1796300000000 implements MigrationInterface {
   name = 'InitialSchema1796300000000';
@@ -37,7 +37,7 @@ export class InitialSchema1796300000000 implements MigrationInterface {
       }),
     );
 
-    // No foreign key on userId: events outlive their owner (D-20).
+    // No foreign key on userId: events outlive their owner.
     await queryRunner.createTable(
       new Table({
         name: 'events',

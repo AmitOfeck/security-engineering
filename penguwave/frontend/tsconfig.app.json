@@ -25,7 +25,7 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true,
 
-    /* Aliases (D-119, D-121) */
+    /* Aliases */
     "paths": {
       "@/*": ["./src/*"],
       "@shared/*": ["../shared/*"]

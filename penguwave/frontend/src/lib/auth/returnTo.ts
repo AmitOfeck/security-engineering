@@ -9,7 +9,7 @@ const hasControl = (value: string): boolean => {
 };
 
 /**
- * Where to go after login (D-105). The target comes from router state, never
+ * Where to go after login. The target comes from router state, never
  * from the query string, and must be a path on this site: one leading `/`,
  * not `//` or `/\` (both mean another host), no control characters, raw or
  * percent-encoded, and the same origin once parsed. Anything else is `/events`.

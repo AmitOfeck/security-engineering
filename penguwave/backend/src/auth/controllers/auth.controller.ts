@@ -28,7 +28,7 @@ import { AuthService, type SessionTokens } from '../services/auth.service.js';
 import { LoginDto } from '../dto/login.dto.js';
 import type { Me, MessageResponse, SessionResponse } from '../../../../shared/types/index.js';
 
-/** The refresh cookie's attributes (D-3, D-66). `Secure` is never optional. */
+/** The refresh cookie's attributes. `Secure` is never optional. */
 const COOKIE_OPTIONS = {
   httpOnly: true,
   secure: true,
@@ -78,8 +78,8 @@ export class AuthController {
   }
 
   /**
-   * Always succeeds, so logging out works even with a stale cookie (D-3).
-   * Not rate limited (D-114): logout only removes access, and a refused
+   * Always succeeds, so logging out works even with a stale cookie.
+   * Not rate limited: logout only removes access, and a refused
    * logout would leave the session alive while the user believes it ended.
    */
   @Public()
@@ -97,7 +97,7 @@ export class AuthController {
 
   /**
    * The caller and their current permissions, so the frontend can decide what
-   * to show without copying the role mapping (D-104). Display only: every
+   * to show without copying the role mapping. Display only: every
    * route still checks permissions itself.
    */
   @Authenticated()

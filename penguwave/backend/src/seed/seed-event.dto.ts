@@ -50,7 +50,7 @@ export class SeedEventDto {
   @MaxLength(253)
   assetHostname: string;
 
-  /** A valid IP, or the exact word "unknown" when no host is known (D-44). */
+  /** A valid IP, or the exact word "unknown" when no host is known. */
   @ValidateIf(isKnownIp('assetIp'))
   @IsIP()
   assetIp: string;

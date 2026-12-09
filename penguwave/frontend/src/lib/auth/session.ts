@@ -4,9 +4,9 @@ import { queryClient } from "@/app/queryClient";
 import { clearAccessToken, setAccessToken } from "./token";
 
 /**
- * The session outside React (D-106). A reload drops the in-memory token, so
+ * The session outside React. A reload drops the in-memory token, so
  * the session is restored from the refresh cookie. The server revokes the
- * whole session when a rotated refresh token is sent again (D-3, D-64), so a
+ * whole session when a rotated refresh token is sent again, so a
  * second, parallel refresh would log the user out: every refresh therefore
  * goes through one promise per tab and one Web Lock across tabs.
  */
@@ -40,7 +40,7 @@ const setState = (next: SessionState): void => {
   listeners.forEach((listener) => listener());
 };
 
-/** Runs `task` while holding the cross-tab lock, where the browser has one (D-62). */
+/** Runs `task` while holding the cross-tab lock, where the browser has one. */
 const withRefreshLock = <T>(task: () => Promise<T>): Promise<T> => {
   if (typeof navigator !== "undefined" && "locks" in navigator && navigator.locks) {
     // The lock's type wraps the task's promise once more; `then` unwraps it.
@@ -73,7 +73,7 @@ export const refreshSession = (): Promise<boolean> => {
 /**
  * Restores the session once per page load. Called from main.tsx before the
  * first render, never from an effect: StrictMode runs effects twice in
- * development, which would send two refreshes (D-106).
+ * development, which would send two refreshes.
  */
 export const startSession = (): Promise<void> => {
   if (started) {
@@ -87,9 +87,9 @@ export const startSession = (): Promise<void> => {
 
 /**
  * Ends the session in this tab: the token and every cached response go first,
- * without waiting for the server (ASVS 14.3.1, D-52). The reason tells the
+ * without waiting for the server (ASVS 14.3.1). The reason tells the
  * login page what to say and whether to send the next user back to this
- * page: after an expiry yes, after a logout no (D-105).
+ * page: after an expiry yes, after a logout no.
  */
 const endSession = (reason: "expired" | "signedOut", tell = true): void => {
   clearAccessToken();
@@ -100,7 +100,7 @@ const endSession = (reason: "expired" | "signedOut", tell = true): void => {
   }
 };
 
-/** Signs in. The cache is cleared so nothing from a previous user remains (D-52). */
+/** Signs in. The cache is cleared so nothing from a previous user remains. */
 export const signIn = async (email: string, password: string): Promise<void> => {
   await loginRequest(email, password);
   queryClient.clear();
@@ -114,12 +114,12 @@ export const signOut = async (): Promise<void> => {
   try {
     await logoutRequest();
   } catch {
-    // The local session is already gone; the server ends it on expiry (D-61).
+    // The local session is already gone; the server ends it on expiry.
   }
 };
 
 // A request that got 401 waits for the shared refresh and is retried once.
-// When the refresh fails, the session has ended (D-3).
+// When the refresh fails, the session has ended.
 setUnauthorizedHandler(async () => {
   if (await refreshSession()) {
     return true;
@@ -133,7 +133,7 @@ const post = (message: AuthMessage): void => {
 };
 
 /**
- * Other tabs share the cookie but keep their own token and cache (D-107).
+ * Other tabs share the cookie but keep their own token and cache.
  * Only `login` and `logout` are accepted; nothing else is read from a message.
  */
 const listenToOtherTabs = (): void => {

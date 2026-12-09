@@ -71,7 +71,7 @@ describe('Request validation (e2e)', () => {
     expect(({} as { isAdmin?: boolean }).isAdmin).toBeUndefined();
   });
 
-  // Found by black-box QA of spec 3 (F-2): these names exist on
+  // Found by black-box testing: these names exist on
   // Object.prototype, so the validation library took them as known fields.
   it.each(['constructor', 'toString', 'valueOf', 'hasOwnProperty'])(
     'AC-15: rejects a field named %s with 400 naming the field',
@@ -82,8 +82,8 @@ describe('Request validation (e2e)', () => {
     },
   );
 
-  // Found by black-box QA of spec 3 (F-1): Postgres cannot store a NUL in text.
-  it('AC-16: rejects a NUL character in a string with 400 (D-90)', async () => {
+  // Found by black-box testing: Postgres cannot store a NUL in text.
+  it('AC-16: rejects a NUL character in a string with 400', async () => {
     const res = await post(app, '{"name":"a\\u0000b","count":1}');
     expect(res.status).toBe(400);
     expect(expectSingleStringError(res.body)).toContain('name');

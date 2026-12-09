@@ -1,4 +1,4 @@
-/** Session lifetimes (D-61), in one place. */
+/** Session lifetimes, in one place. */
 
 /** A session ends after this long without a refresh. */
 export const SESSION_IDLE_MS = 60 * 60 * 1000;

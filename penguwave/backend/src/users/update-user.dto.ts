@@ -7,13 +7,13 @@ import {
 } from '../../../shared/types/index.js';
 
 /**
- * `PATCH /api/users/:id`. Only `role` and `status` may change (D-101);
+ * `PATCH /api/users/:id`. Only `role` and `status` may change;
  * `email`, `password` and anything else are refused by the global pipe.
  * At least one field is required. class-validator has no class-level rule
  * for that, so `role` is validated whenever `status` is missing: then it
  * must be present, and `{}` fails with one message. `status` is validated
  * whenever it is sent: `@IsOptional` would also skip `null`, and a null
- * status would pass as if absent (QA F-3).
+ * status would pass as if absent.
  */
 export class UpdateUserDto {
   @ValidateIf(

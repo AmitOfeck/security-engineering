@@ -24,7 +24,7 @@ describe("UsersPage", () => {
     expect(screen.getAllByRole("row")).toHaveLength(1 + USERS.length);
   });
 
-  it("AC-38: no source file holds a hard-coded user or password (K1)", () => {
+  it("AC-38: no source file holds a hard-coded user or password", () => {
     const sources = import.meta.glob("/src/**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true });
     const offenders = Object.entries(sources)
       .filter(([path]) => !/\.spec\.tsx?$/.test(path) && !path.startsWith("/src/test/") && path !== "/src/test-setup.ts")
@@ -78,7 +78,7 @@ const fillForm = async (email = "new@penguwave.io") => {
   return user;
 };
 
-describe("UsersPage create (K15)", () => {
+describe("UsersPage create", () => {
   it("AC-39: the password field is masked, says 15-128 characters, and the role defaults to analyst", async () => {
     installFetchMock().on("GET", "/api/users", json(200, USERS));
     renderUsers();
@@ -129,7 +129,7 @@ describe("UsersPage create (K15)", () => {
   });
 });
 
-describe("UsersPage create: the password is not kept (D-112)", () => {
+describe("UsersPage create: the password is not kept", () => {
   const mutationCache = () => JSON.stringify(queryClient.getMutationCache().getAll().map((m) => m.state));
 
   it("AC-39: after a success, the password is gone from the field and the mutation cache", async () => {
@@ -160,7 +160,7 @@ describe("UsersPage create: the password is not kept (D-112)", () => {
   });
 });
 
-describe("UsersPage role and status (K17)", () => {
+describe("UsersPage role and status", () => {
   it("AC-41: changing a role sends PATCH with only the role, shows Role changed and refetches", async () => {
     const api = installFetchMock()
       .on("GET", "/api/users", json(200, USERS))
@@ -216,7 +216,7 @@ describe("UsersPage role and status (K17)", () => {
   });
 });
 
-describe("UsersPage confirmations (K14)", () => {
+describe("UsersPage confirmations", () => {
   it("AC-42: Disable asks first, naming the user; Cancel sends nothing", async () => {
     const api = installFetchMock().on("GET", "/api/users", json(200, USERS));
     renderUsers();
@@ -275,7 +275,7 @@ describe("UsersPage confirmations (K14)", () => {
   });
 });
 
-describe("UsersPage own row (D-15)", () => {
+describe("UsersPage own row", () => {
   it("AC-45: on the admin's own row the controls are disabled and the row says (you)", async () => {
     installFetchMock().on("GET", "/api/users", json(200, USERS));
     renderWithProviders(

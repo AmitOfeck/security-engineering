@@ -2,7 +2,7 @@ import { IsEmail, IsString, Length, MaxLength } from 'class-validator';
 
 /**
  * Login body. Only the 128-character maximum applies to the password here:
- * it protects the slow hash from huge inputs. The length policy (D-60) is
+ * it protects the slow hash from huge inputs. The length policy is
  * checked when a password is created, not when it is used.
  */
 export class LoginDto {

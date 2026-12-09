@@ -1,7 +1,7 @@
 import type { EventFilters } from "@/pages/Events/api/eventsApi";
 import { isSeverity } from "@shared/types";
 
-/** The events list as the URL describes it (D-54). */
+/** The events list as the URL describes it. */
 export interface EventQuery {
   filters: EventFilters;
   page: number;
@@ -14,7 +14,7 @@ const PAGE = /^[1-9][0-9]*$/;
 
 /**
  * Reads the query from the URL. The URL is user input, so anything outside
- * the rules is dropped and a long search is cut; the API checks again (D-55).
+ * the rules is dropped and a long search is cut; the API checks again.
  */
 export const parseEventQuery = (params: URLSearchParams): EventQuery => {
   const filters: EventFilters = {};

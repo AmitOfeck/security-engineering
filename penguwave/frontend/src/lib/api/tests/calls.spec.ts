@@ -4,7 +4,7 @@ import { getMe, logout, refresh } from "@/lib/auth";
 import { exportEvents, getEvent, listEvents } from "@/pages/Events/api/eventsApi";
 import { createUser, updateUser } from "@/pages/Users/api/usersApi";
 
-describe("API calls (K12)", () => {
+describe("API calls", () => {
   it("AC-4: refresh and logout are POSTs without a body; me is a GET", async () => {
     const api = installFetchMock()
       .on("POST", "/api/auth/refresh", json(200, { token: "t", user: { id: "1", email: "a@b.io", role: "admin" } }))

@@ -45,7 +45,7 @@ describe("Navbar", () => {
     ["/events", "Events", "Users"],
     ["/events/evt-001", "Events", "Users"],
     ["/users", "Users", "Events"],
-  ])("AC-21 (K31): on %s only the %s link has aria-current", (pathname, current, other) => {
+  ])("AC-21: on %s only the %s link has aria-current", (pathname, current, other) => {
     renderAt(pathname, ADMIN);
 
     expect(screen.getByRole("link", { name: current })).toHaveAttribute("aria-current", "page");

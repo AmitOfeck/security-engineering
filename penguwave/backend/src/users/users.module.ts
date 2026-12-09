@@ -8,8 +8,8 @@ import { UsersService } from './users.service.js';
 
 /**
  * Owns the users and role_permissions tables and serves the user management
- * API; shares only UsersService (D-72). Ends a disabled user's sessions
- * through SessionsModule, which depends on nothing, so no cycle (D-91).
+ * API; shares only UsersService. Ends a disabled user's sessions
+ * through SessionsModule, which depends on nothing, so no cycle.
  */
 @Module({
   imports: [TypeOrmModule.forFeature([User, RolePermission]), SessionsModule],

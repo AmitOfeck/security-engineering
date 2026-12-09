@@ -1,4 +1,4 @@
-/* Document-wide base styles only (D-48). Components style themselves with
+/* Document-wide base styles only. Components style themselves with
    CSS Modules; values come from tokens.css. */
 
 * {
@@ -36,7 +36,7 @@ h3 {
   color: var(--color-text-strong);
 }
 
-/* Motion is opt-in: users who ask for less motion get none (D-135). */
+/* Motion is opt-in: users who ask for less motion get none. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -48,7 +48,7 @@ h3 {
   }
 }
 
-/* Links get the same visible focus ring as the base components (K31). */
+/* Links get the same visible focus ring as the base components. */
 a:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;

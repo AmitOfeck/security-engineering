@@ -10,9 +10,9 @@ export interface RequirePermissionProps {
 }
 
 /**
- * Renders the routes inside only for holders of `permission` (K3), so the
+ * Renders the routes inside only for holders of `permission`, so the
  * page never mounts and sends no request. Display only: the server checks
- * the permission on every request (D-104).
+ * the permission on every request.
  */
 const RequirePermission = ({ permission }: RequirePermissionProps) => {
   const auth = useAuth();

@@ -12,11 +12,11 @@ import {
  *   `toString`, ...). The validation library looks each name up in a plain
  *   object, so such a name counts as known and is dropped silently instead of
  *   being refused, and Express parses `?__proto__=x` into an ordinary own
- *   key. Unknown names must be refused, not ignored (D-1, D-86). JSON bodies
+ *   key. Unknown names must be refused, not ignored. JSON bodies
  *   are also checked for `__proto__` while parsing (see app.setup.ts).
  * - A NUL character in any string. Postgres cannot store or compare one in
  *   text (the query fails with a 500), and SQLite stops reading a `LIKE`
- *   pattern at it, so the two databases would answer differently (D-1, D-90).
+ *   pattern at it, so the two databases would answer differently.
  */
 export class StrictValidationPipe extends ValidationPipe {
   override transform(value: unknown, metadata: ArgumentMetadata) {
