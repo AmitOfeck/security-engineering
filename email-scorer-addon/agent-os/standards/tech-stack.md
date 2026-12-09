@@ -11,7 +11,7 @@
   - 100 widgets per card;
   - `UrlFetchApp`: 20,000 calls a day on a consumer account; one `fetchAll` per email, 5 s timeout (D-44); plus at most one Gemini call per email when AI analysis is on, 10 s timeout, `maxOutputTokens` 1024 (D-56, D-58);
   - `CacheService`: values up to 100 KB, at most 6 hours (D-45);
-  - `PropertiesService` size limits (from spec 3).
+  - `PropertiesService`: 9 KB per value, 500 KB per store (D-38, D-40).
 
 ## Decided elsewhere
 - External enrichment: RDAP (D-9, D-42), URLhaus (D-13, D-47), built in spec 2; the AI layer (D-10), spec 4.
