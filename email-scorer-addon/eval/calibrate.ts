@@ -7,6 +7,9 @@
 // Authentication-Results header, when it has no server id of its own (Outlook writes none), as if
 // mx.google.com had written it. It approximates "what if Gmail had received this mail"; the add-on
 // itself never does this (D-20).
+//
+// Files are read as UTF-8. A body in 8-bit Latin-1 (some 2002 SpamAssassin mail) is decoded with
+// replacement characters; base64 and quoted-printable parts are decoded correctly by postal-mime.
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { analyze } from '../src/core/analyze';
@@ -19,7 +22,9 @@ const args = process.argv.slice(2);
 const gmailAuth = args.includes('--gmail-auth');
 const rowsAt = args.indexOf('--rows');
 const rowsFile = rowsAt >= 0 ? args[rowsAt + 1] : undefined;
-const sets = args.filter((a) => a.includes('=')).map((a) => a.split('=') as [string, string]);
+const sets = args
+  .filter((a, i) => a.includes('=') && !a.startsWith('--') && i !== rowsAt + 1)
+  .map((a) => [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)] as [string, string]);
 
 function prepare(raw: string): string {
   // SpamAssassin files start with an mbox "From " separator line, which is not a header.
