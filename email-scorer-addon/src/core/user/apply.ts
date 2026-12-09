@@ -6,6 +6,7 @@ import { registrableDomain } from '../domain';
 import type { Category, Finding, Info, MessageInput, Result } from '../types';
 import { isNewDomain, type Scan } from './history';
 import { matchEntry, senderOf } from './lists';
+import type { UserData } from './stored';
 
 /**
  * The noisy content checks a verified trusted sender skips (D-36, narrowed by D-50).
@@ -28,15 +29,28 @@ function notVerifiedReason(ctx: Context): string | null {
   return null;
 }
 
+function listMatch(ctx: Context, user: UserData): { blocked: string | null; allowed: string | null } {
+  const sender = senderOf(ctx.input.from);
+  const blocked = sender ? matchEntry(user.blocklist, sender) : null;
+  const allowed = sender && !blocked ? matchEntry(user.allowlist, sender) : null;
+  return { blocked, allowed };
+}
+
+/**
+ * True when the allowlist applies to this message: a trusted, not blocked sender that Gmail
+ * verified (D-36). The AI layer sends nothing in that case, because its findings would be dropped (D-56).
+ */
+export function trustedAndVerified(ctx: Context, user: UserData): boolean {
+  return listMatch(ctx, user).allowed !== null && notVerifiedReason(ctx) === null;
+}
+
 export function applyUserLists(ctx: Context, user: MessageInput['user'], out: Out): Out {
   if (!user) return out;
   const info: Info[] = [...out.info];
   let findings = out.findings;
   if (user.unavailable) info.push({ rule: 'user.unavailable', evidence: [], source: 'user' });
 
-  const sender = senderOf(ctx.input.from);
-  const blocked = sender ? matchEntry(user.blocklist, sender) : null;
-  const allowed = sender && !blocked ? matchEntry(user.allowlist, sender) : null;
+  const { blocked, allowed } = listMatch(ctx, user);
 
   if (blocked) {
     findings = [

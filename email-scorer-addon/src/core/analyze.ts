@@ -1,5 +1,6 @@
 // MessageInput -> Result: parse once, run every signal, score.
-import { buildContext, type Signal } from './context';
+import { buildContext, type Context, type Signal } from './context';
+import { aiSignal } from './signals/ai';
 import { attachmentsSignal } from './signals/attachments';
 import { authSignal } from './signals/auth';
 import { domainAgeSignal } from './signals/domainAge';
@@ -13,7 +14,7 @@ import { score } from './scoring';
 import { applyUserLists } from './user/apply';
 import type { Finding, Info, MessageInput, Result } from './types';
 
-/** Spec 1's local signals, then spec 2's lookup signals (reputation first, so its "sent" line leads). Spec 4 adds its own. */
+/** Spec 1's local signals, spec 4's AI findings beside the keyword rules, then spec 2's lookup signals (reputation first, so its "sent" line leads). */
 export const SIGNALS: Signal[] = [
   authSignal,
   impersonationSignal,
@@ -22,12 +23,17 @@ export const SIGNALS: Signal[] = [
   attachmentsSignal,
   hiddenTextSignal,
   textSignal,
+  aiSignal,
   reputationSignal,
   domainAgeSignal,
 ];
 
-export function analyze(input: MessageInput, signals: Signal[] = SIGNALS): Result {
-  const ctx = buildContext(input);
+/**
+ * `parsed` lets the caller reuse a context it already built from the same message (main.ts builds
+ * one to prepare the AI text); only `input` is replaced, because the fetched results live there.
+ */
+export function analyze(input: MessageInput, signals: Signal[] = SIGNALS, parsed?: Context): Result {
+  const ctx = parsed ? { ...parsed, input } : buildContext(input);
   const findings: Finding[] = [];
   const info: Info[] = [];
   for (const signal of signals) {

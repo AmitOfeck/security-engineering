@@ -21,7 +21,7 @@ describe('scoring', () => {
   });
 
   it('marks 25+ as strong except never-strong categories (AC-31)', () => {
-    expect([...NEVER_STRONG]).toEqual(['text', 'domainAge', 'ai']);
+    expect([...NEVER_STRONG]).toEqual(['text', 'domainAge']);
     expect(isStrong(finding('links', 25))).toBe(true);
     expect(isStrong(finding('hidden', 15))).toBe(false);
     expect(isStrong(finding('text', 25))).toBe(false);

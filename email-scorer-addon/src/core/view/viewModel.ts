@@ -39,6 +39,7 @@ const SOURCES: Record<Source, string> = {
   rdap: 'RDAP (domain registry)',
   urlhaus: 'URLhaus (abuse.ch)',
   user: 'Your blocklist',
+  ai: 'AI reading (Claude), quote checked',
 };
 
 /** Fixed reason templates. Email data never goes into these strings, only into evidence. */
@@ -65,6 +66,8 @@ export const REASONS: Record<RuleId, string> = {
   'user.blocked': 'You blocked this sender.',
   'domainAge.new': 'A domain in this email was registered less than 30 days ago. New domains are common in phishing.',
   'reputation.urlhaus': 'A domain in this email is on URLhaus, a list of confirmed malware sites.',
+  'ai.request': 'The AI found a request to do something sensitive. Each quote below was checked word for word against the email.',
+  'ai.pressure': 'The AI found pressure on the reader. Each quote below was checked word for word against the email.',
 };
 
 const INFO: Record<InfoId, string> = {
@@ -82,6 +85,12 @@ const INFO: Record<InfoId, string> = {
   'lookup.ageUnavailable': 'Domain age unavailable for:',
   'lookup.urlhausUnavailable': 'URLhaus check unavailable for:',
   'lookup.urlhausNotConfigured': 'URLhaus not configured: domains were not checked against it.',
+  'ai.sent':
+    'AI analysis is on: the visible text was sent to Anthropic (Claude) after cleaning. Hidden text removed; links cut to their domain; addresses, codes and long numbers masked; no headers or attachments. Characters sent:',
+  'ai.dropped': 'AI answers whose quote is not in the email were ignored:',
+  'ai.unavailable': 'AI analysis unavailable. The result uses the built-in checks only.',
+  'ai.notConfigured': 'AI analysis is on but not configured (no API key), so nothing was sent. The result uses the built-in checks only.',
+  'ai.skippedTrusted': 'AI analysis skipped for a trusted, verified sender, so nothing was sent.',
 };
 
 export const NEXT_STEPS = [
