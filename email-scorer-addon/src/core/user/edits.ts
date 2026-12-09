@@ -7,13 +7,19 @@ import type { StoredRaw, UserData } from './stored';
 
 export type Edit =
   | { kind: 'add'; list: ListName; text: string }
-  | { kind: 'remove'; list: ListName; index: number; size: number }
+  | { kind: 'remove'; list: ListName; index: number; version: string }
   | { kind: 'clearHistory' };
 
-export type EditOutcome = { write: Partial<StoredRaw> | null; notice: string };
+/** `refresh`: the list screen must be drawn again (it changed, or the card was stale). */
+export type EditOutcome = { write: Partial<StoredRaw> | null; notice: string; refresh: boolean };
 
 export function parseListName(value: unknown): ListName | null {
   return value === 'block' || value === 'allow' ? value : null;
+}
+
+/** A list version written by our card (see listVersion), or "" for anything else. */
+export function parseVersion(value: unknown): string {
+  return typeof value === 'string' && /^[0-9a-f]{1,8}$/.test(value) ? value : '';
 }
 
 /** A small non-negative integer written by our card, or NaN for anything else. */
@@ -26,22 +32,27 @@ const otherOf = (list: ListName): ListName => (list === 'block' ? 'allow' : 'blo
 const entriesOf = (user: UserData, list: ListName) => (list === 'block' ? user.blocklist : user.allowlist);
 
 export function applyEdit(user: UserData, edit: Edit): EditOutcome {
-  if (edit.kind === 'clearHistory') return { write: { history: '[]' }, notice: NOTICES.historyCleared };
+  if (edit.kind === 'clearHistory') return { write: { history: '[]' }, notice: NOTICES.historyCleared, refresh: true };
 
   if (edit.kind === 'remove') {
-    const next = removeAt(entriesOf(user, edit.list), edit.index, edit.size);
-    if (!next) return { write: null, notice: NOTICES.stale };
-    return { write: { [keyOf(edit.list)]: JSON.stringify(next) }, notice: NOTICES.removed };
+    const next = removeAt(entriesOf(user, edit.list), edit.index, edit.version);
+    if (!next) return { write: null, notice: NOTICES.stale, refresh: true };
+    return { write: { [keyOf(edit.list)]: JSON.stringify(next) }, notice: NOTICES.removed, refresh: true };
   }
 
   const other = otherOf(edit.list);
   const before = entriesOf(user, other);
   const added = addEntry(edit.list, entriesOf(user, edit.list), before, edit.text);
-  if (!added.ok) return { write: null, notice: ENTRY_ERRORS[added.error] };
+  // A rejected or duplicate entry changes nothing, so the card (and the typed text) stays.
+  if (!added.ok) return { write: null, notice: ENTRY_ERRORS[added.error], refresh: false };
   const moved = added.other.length !== before.length;
-  if (added.duplicate && !moved) return { write: null, notice: NOTICES.duplicate };
+  if (added.duplicate && !moved) return { write: null, notice: NOTICES.duplicate, refresh: false };
+  // The other list is written only when the entry moved out of it.
+  const write: Partial<StoredRaw> = { [keyOf(edit.list)]: JSON.stringify(added.entries) };
+  if (moved) write[keyOf(other)] = JSON.stringify(added.other);
   return {
-    write: { [keyOf(edit.list)]: JSON.stringify(added.entries), [keyOf(other)]: JSON.stringify(added.other) },
-    notice: moved ? NOTICES.moved[edit.list] : added.duplicate ? NOTICES.duplicate : NOTICES.added[edit.list],
+    write,
+    notice: moved ? NOTICES.moved[edit.list] : NOTICES.added[edit.list],
+    refresh: true,
   };
 }

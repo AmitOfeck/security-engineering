@@ -60,7 +60,7 @@ Storage keys: `blocklist`, `allowlist`, `history`, each a JSON array.
 - **Settings card:** "Blocklist (N)", "Trusted senders (N)" and "Scan history (N)" buttons, each pushing its screen, and a short explanation. Spec 4 adds its toggle as one more section.
 - **List screen:** one line per entry with a "Remove" button, a text input, and an "Add" button. The notification says what happened, with fixed text.
 - **History screen:** one line per scan: "5 min ago", then the defanged domain, score and verdict; and "Clear history".
-- **Callback parameters:** only `list` (`block` or `allow`), `index` and `size`. Remove checks that the list still has `size` entries and that `index` is in range; otherwise it re-renders with "The list changed. Try again."
+- **Callback parameters:** only `list` (`block` or `allow`), `index` and `version` (a fingerprint of the list the card showed). Remove checks that the stored list has the same fingerprint and that `index` is in range; otherwise it re-renders with "The list changed in another tab". A rejected entry only shows its message, so the typed text stays.
 
 ## Security
 | Threat | Mitigation | Enforced in |
@@ -69,7 +69,7 @@ Storage keys: `blocklist`, `allowlist`, `history`, each a JSON array.
 | TH-13 lookalike of an allowlisted domain | Exact ASCII match on host or subdomain; the impersonation check still runs | `user/lists.ts` |
 | TH-14 markup in entries | Strict syntax on write and on read; every value shown goes through `displayText` and `defang` | `user/lists.ts`, `user/stored.ts`, `view/settingsView.ts` |
 | TH-15 corrupt stored data | Per-key parsing with type checks, size limit, unknown fields rejected; storage read and write wrapped so they never throw into the analysis | `user/stored.ts`, `storage/userStore.ts`, `main.ts` |
-| TH-16 forged callback parameters | Parameters are `list`, `index`, `size` only, all checked; the sender is re-read from the open message; added text is validated like typed text | `actions.ts`, `user/lists.ts` |
+| TH-16 forged callback parameters | Parameters are `list`, `index`, `version` only, all checked; the sender is re-read from the open message; added text is validated like typed text | `actions.ts`, `user/lists.ts` |
 | TH-17 concurrent writes | Read-change-write under `LockService.getUserLock()`; busy lock → "Try again", history write skipped | `storage/userStore.ts` |
 | TH-18 content in history or logs | History type has four fields, enforced on write and read; nothing about lists or history is logged | `user/history.ts`, `main.ts` |
 | TH-19 trusting a free-mail domain | Free-mail domains rejected for the allowlist; the Trust button adds the full address for free mail | `user/lists.ts` |

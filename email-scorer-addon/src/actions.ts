@@ -6,7 +6,7 @@ import { renderResult } from './card/render';
 import { analyze } from './core/analyze';
 import { guard } from './core/guard';
 import type { MessageInput, Result } from './core/types';
-import { applyEdit, parseIndex, parseListName, type Edit } from './core/user/edits';
+import { applyEdit, parseIndex, parseListName, parseVersion, type Edit } from './core/user/edits';
 import { senderEntry, type ListName } from './core/user/lists';
 import { parseUserData, type UserData } from './core/user/stored';
 import { NOTICES, toHistoryView, toListView, toSettingsView } from './core/view/settingsView';
@@ -45,21 +45,21 @@ export function resultCard(input: MessageInput, user: UserData, now: number): { 
  * Reads the lists again under the user lock, applies the edit, writes the changed keys.
  * Returns the notice to show; the lists are re-read afterwards for the next card.
  */
-function edit(change: Edit): string {
+function edit(change: Edit): { notice: string; refresh: boolean } {
   const done = withUserLock(() => {
     const raw = readStored();
-    if (raw === null) return NOTICES.saveFailed;
+    if (raw === null) return { notice: NOTICES.saveFailed, refresh: false };
     const outcome = applyEdit(parseUserData(raw), change);
     if (outcome.write) {
       try {
         writeStored(outcome.write);
       } catch {
-        return NOTICES.saveFailed;
+        return { notice: NOTICES.saveFailed, refresh: false };
       }
     }
-    return outcome.notice;
+    return { notice: outcome.notice, refresh: outcome.refresh };
   });
-  return done ? done.value : NOTICES.busy;
+  return done ? done.value : { notice: NOTICES.busy, refresh: false };
 }
 
 export function onOpenSettings(): ActionResponse {
@@ -79,7 +79,9 @@ export function onOpenList(e: ActionEvent): ActionResponse {
 
 function listChange(list: ListName | null, change: (list: ListName) => Edit): ActionResponse {
   if (!list) return failed();
-  const notice = edit(change(list));
+  const { notice, refresh } = edit(change(list));
+  // Nothing changed (a rejected or duplicate entry): keep the card, so the typed text stays.
+  if (!refresh) return respond(null, 'update', notice);
   const user = loadUser();
   return respond(renderList(toListView(list, user)), 'update', notice, renderSettings(toSettingsView(user)));
 }
@@ -95,7 +97,7 @@ export function onRemoveEntry(e: ActionEvent): ActionResponse {
         kind: 'remove',
         list,
         index: parseIndex(param(e, 'index')),
-        size: parseIndex(param(e, 'size')),
+        version: parseVersion(param(e, 'version')),
       })),
     failed,
     log,
@@ -109,7 +111,7 @@ export function onOpenHistory(): ActionResponse {
 export function onClearHistory(): ActionResponse {
   return guard(
     () => {
-      const notice = edit({ kind: 'clearHistory' });
+      const { notice } = edit({ kind: 'clearHistory' });
       const user = loadUser();
       return respond(renderHistory(toHistoryView(user, Date.now())), 'update', notice, renderSettings(toSettingsView(user)));
     },
@@ -123,7 +125,7 @@ function addSender(e: ActionEvent, list: ListName): ActionResponse {
   const input = readMessage(e);
   const entry = senderEntry(input.from);
   if (!entry) return respond(null, 'update', NOTICES.noSender);
-  const notice = edit({ kind: 'add', list, text: entry });
+  const { notice } = edit({ kind: 'add', list, text: entry });
   // Re-analysis after a list change is not recorded in the history (D-39).
   return respond(resultCard(input, loadUser(), Date.now()).card, 'update', notice);
 }

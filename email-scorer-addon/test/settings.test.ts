@@ -1,6 +1,7 @@
 // The settings callbacks' pure part (edits.ts) and the settings screens' view-models (D-40, D-41).
 import { describe, expect, it } from 'vitest';
-import { applyEdit, parseIndex, parseListName } from '../src/core/user/edits';
+import { applyEdit, parseIndex, parseListName, parseVersion } from '../src/core/user/edits';
+import { listVersion } from '../src/core/user/lists';
 import { ENTRY_ERRORS } from '../src/core/user/lists';
 import { EMPTY_USER_DATA, parseUserData, type UserData } from '../src/core/user/stored';
 import { NOTICES, toHistoryView, toListView, toSettingsView } from '../src/core/view/settingsView';
@@ -20,6 +21,8 @@ describe('callback parameters are untrusted (D-41)', () => {
     for (const bad of ['Block', 'history', '', undefined, null, 1]) expect(parseListName(bad)).toBeNull();
     expect(parseIndex('3')).toBe(3);
     for (const bad of ['', '-1', '1.5', '1e2', '0x10', '9999', ' 1', undefined]) expect(parseIndex(bad)).toBeNaN();
+    expect(parseVersion('1a2b3c4d')).toBe('1a2b3c4d');
+    for (const bad of ['', 'XYZ', '123456789', '<b>', undefined]) expect(parseVersion(bad)).toBe('');
   });
 });
 
@@ -31,15 +34,21 @@ describe('edits (AC-8, AC-11, AC-12, AC-15)', () => {
   });
 
   it('rejects an invalid entry with its fixed message and writes nothing', () => {
-    expect(applyEdit(user({}), { kind: 'add', list: 'allow', text: 'co.uk' })).toEqual({ write: null, notice: ENTRY_ERRORS.publicSuffix });
-    expect(applyEdit(user({}), { kind: 'add', list: 'allow', text: '<b>x</b>' })).toEqual({ write: null, notice: ENTRY_ERRORS.invalid });
+    expect(applyEdit(user({}), { kind: 'add', list: 'allow', text: 'co.uk' })).toEqual({ write: null, notice: ENTRY_ERRORS.publicSuffix, refresh: false });
+    expect(applyEdit(user({}), { kind: 'add', list: 'allow', text: '<b>x</b>' })).toEqual({ write: null, notice: ENTRY_ERRORS.invalid, refresh: false });
   });
 
   it('ignores a duplicate without writing', () => {
     expect(applyEdit(user({ blocklist: ['example.com'] }), { kind: 'add', list: 'block', text: 'EXAMPLE.com' })).toEqual({
       write: null,
       notice: NOTICES.duplicate,
+      refresh: false,
     });
+  });
+
+  it('writes only the list it changed when nothing moves (code review)', () => {
+    const out = applyEdit(user({ allowlist: ['trusted.example.com'] }), { kind: 'add', list: 'block', text: 'evil.example.com' });
+    expect(Object.keys(out.write ?? {})).toEqual(['blocklist']);
   });
 
   it('moves an entry between lists', () => {
@@ -53,10 +62,12 @@ describe('edits (AC-8, AC-11, AC-12, AC-15)', () => {
 
   it('removes by position, and refuses a stale position', () => {
     const start = user({ blocklist: ['a.example.com', 'b.example.com'] });
-    const out = applyEdit(start, { kind: 'remove', list: 'block', index: 0, size: 2 });
+    const version = listVersion(start.blocklist);
+    const out = applyEdit(start, { kind: 'remove', list: 'block', index: 0, version });
     expect(roundTrip(start, out.write).blocklist).toEqual(['b.example.com']);
-    expect(applyEdit(start, { kind: 'remove', list: 'block', index: 0, size: 3 })).toEqual({ write: null, notice: NOTICES.stale });
-    expect(applyEdit(start, { kind: 'remove', list: 'block', index: Number.NaN, size: 2 })).toEqual({ write: null, notice: NOTICES.stale });
+    const stale = { write: null, notice: NOTICES.stale, refresh: true };
+    expect(applyEdit(start, { kind: 'remove', list: 'block', index: 0, version: listVersion(['other.example.com']) })).toEqual(stale);
+    expect(applyEdit(start, { kind: 'remove', list: 'block', index: Number.NaN, version })).toEqual(stale);
   });
 
   it('clears the history and keeps the lists', () => {
@@ -79,6 +90,13 @@ describe('settings screens show stored values as text (AC-9)', () => {
   it('drops hostile entries when they come from storage', () => {
     const data = parseUserData({ blocklist: JSON.stringify(['<b>x</b>.com', 'example.com']), allowlist: null, history: null });
     expect(toListView('block', data).entries).toEqual(['example[.]com']);
+  });
+
+  it('shows long entries in full, so two of them never look the same (code review)', () => {
+    const a = `${'a'.repeat(100)}.example.com`;
+    const view = toListView('block', user({ blocklist: [a, `${'a'.repeat(99)}b.example.com`] }));
+    expect(view.entries[0]).not.toBe(view.entries[1]);
+    expect(view.entries[0]).not.toContain('\u2026');
   });
 
   it('shows counts, the full state and the unavailable note', () => {

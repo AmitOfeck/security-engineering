@@ -13,6 +13,9 @@ import { readStored, withUserLock, writeStored } from './storage/userStore';
 
 type Card = GoogleAppsScript.Card_Service.Card;
 
+/** History is not worth delaying the result card for: if another tab holds the lock, skip it. */
+const HISTORY_LOCK_WAIT_MS = 300;
+
 export {
   onAddEntry,
   onBlockSender,
@@ -68,7 +71,7 @@ function recordHistory(scan: ReturnType<typeof scanFor>): void {
         const raw = readStored();
         if (raw === null) return;
         writeStored({ history: JSON.stringify(recordScan(parseUserData(raw).history, scan)) });
-      });
+      }, HISTORY_LOCK_WAIT_MS);
     },
     () => null,
     log,

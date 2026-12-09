@@ -1,7 +1,7 @@
 // UserData -> what the settings, list and history screens show (D-41). Like viewModel.ts, every
 // stored value passes through displayText() and defang() here, so the cards only map fields.
 import { timeAgo } from '../user/history';
-import { MAX_ENTRIES, type ListName } from '../user/lists';
+import { MAX_ENTRIES, MAX_ENTRY_LENGTH, listVersion, type ListName } from '../user/lists';
 import type { UserData } from '../user/stored';
 import { defang, displayText } from './text';
 import { VERDICTS } from './viewModel';
@@ -49,6 +49,8 @@ export type ListView = {
   help: string;
   /** Escaped and defanged entries, in stored order; the position is the Remove parameter (D-41). */
   entries: string[];
+  /** Fingerprint of the stored list, sent with Remove so a stale card is refused (D-41). */
+  version: string;
   emptyText: string | null;
   countText: string;
   full: boolean;
@@ -72,7 +74,9 @@ export function toListView(list: ListName, user: UserData): ListView {
     list,
     title: LISTS[list].title,
     help: LISTS[list].help,
-    entries: entries.map((e) => displayText(defang(e), SHORT)),
+    // Full length (entries are at most 128 characters), so two long entries never look the same.
+    entries: entries.map((e) => displayText(defang(e), MAX_ENTRY_LENGTH + 8)),
+    version: listVersion(entries),
     emptyText: entries.length === 0 ? 'The list is empty.' : null,
     countText: `${entries.length} of ${MAX_ENTRIES} entries`,
     full: entries.length >= MAX_ENTRIES,

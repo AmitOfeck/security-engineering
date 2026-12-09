@@ -3,6 +3,7 @@ import {
   ENTRY_ERRORS,
   MAX_ENTRIES,
   addEntry,
+  listVersion,
   matchEntry,
   normalizeEntry,
   removeAt,
@@ -80,13 +81,18 @@ describe('editing a list (AC-8, AC-11, AC-12)', () => {
     });
   });
 
-  it('removes by position only when the list still has the expected size', () => {
-    expect(removeAt(['a.com', 'b.com', 'c.com'], 1, 3)).toEqual(['a.com', 'c.com']);
-    expect(removeAt(['a.com', 'c.com'], 1, 3)).toBeNull(); // stale card
-    expect(removeAt(['a.com'], 5, 1)).toBeNull();
-    expect(removeAt(['a.com'], -1, 1)).toBeNull();
-    expect(removeAt(['a.com'], 0.5, 1)).toBeNull();
-    expect(removeAt(['a.com'], Number.NaN, 1)).toBeNull();
+  it('removes by position only when the list is still the one the card showed', () => {
+    const list = ['a.com', 'b.com', 'c.com'];
+    const v = listVersion(list);
+    expect(removeAt(list, 1, v)).toEqual(['a.com', 'c.com']);
+    expect(removeAt(['a.com', 'c.com'], 1, v)).toBeNull(); // stale card: an entry was removed
+    // Stale card with the same size: another tab removed a.com and added d.com (code review).
+    expect(removeAt(['b.com', 'c.com', 'd.com'], 2, v)).toBeNull();
+    expect(removeAt(list, 5, v)).toBeNull();
+    expect(removeAt(list, -1, v)).toBeNull();
+    expect(removeAt(list, 0.5, v)).toBeNull();
+    expect(removeAt(list, Number.NaN, v)).toBeNull();
+    expect(removeAt(list, 0, '')).toBeNull();
   });
 });
 

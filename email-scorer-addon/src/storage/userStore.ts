@@ -28,9 +28,9 @@ export function writeStored(values: Partial<StoredRaw>): void {
  * Runs a read-change-write under the user lock, so two Gmail tabs cannot overwrite each other's
  * edit (D-40). Returns null when the lock is busy.
  */
-export function withUserLock<T>(work: () => T): { value: T } | null {
+export function withUserLock<T>(work: () => T, waitMs = LOCK_WAIT_MS): { value: T } | null {
   const lock = LockService.getUserLock();
-  if (!lock.tryLock(LOCK_WAIT_MS)) return null;
+  if (!lock.tryLock(waitMs)) return null;
   try {
     return { value: work() };
   } finally {

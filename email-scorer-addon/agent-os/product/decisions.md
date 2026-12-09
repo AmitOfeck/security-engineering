@@ -549,7 +549,7 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
   - Three `UserProperties` keys, `blocklist`, `allowlist` and `history`, each a JSON array. They are read in one `getProperties()` call before the analysis.
   - Each key is parsed on its own. Invalid JSON, a non-array, or a value over 9 KB empties that key and sets "unavailable"; an invalid item inside an array is dropped. Unknown fields make a history item invalid.
   - A storage error never breaks the analysis. The card then shows "Your lists or history could not be read, so they were not applied", and the analysis runs as usual.
-  - Every read-change-write runs under `LockService.getUserLock()` with a 3-second `tryLock`. If the lock is busy, a list edit shows "Try again", and a history write is skipped.
+  - Every read-change-write runs under `LockService.getUserLock()`: a list edit waits up to 3 seconds, a history write up to 0.3 seconds so it never delays the result card. If the lock stays busy, a list edit shows "Try again", and the history write is skipped.
   - Nothing about the lists or history is logged.
 - **Why:**
   - Separate keys mean a corrupt history cannot hide the blocklist.
@@ -566,14 +566,15 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
   - "Settings" opens from the add-on's menu (a universal action) and from a button on the homepage and the result card. It shows "Blocklist (N)", "Trusted senders (N)" and "Scan history (N)", each opening its own screen.
   - A list screen shows each entry with a "Remove" button, a text field and an "Add" button. The history screen shows each scan and "Clear history".
   - The result card has "Block sender" and "Trust sender". They add the sender's registrable domain, or the full address when the domain is free mail. The callback reads the sender again from the open message; it does not take it from the card.
-  - Callback parameters carry only the list name, a position and the list size. "Remove" refuses if the list no longer has that size. No list value, and nothing from the email, is ever put into an action (D-28).
+  - Callback parameters carry only the list name, a position and a fingerprint of the whole list (a 32-bit FNV-1a hash of its entries). "Remove" refuses if the stored list no longer has that fingerprint. No list value, and nothing from the email, is ever put into an action (D-28).
+  - A rejected or duplicate entry shows its message and leaves the card as it is, so the typed text stays.
   - Notifications use fixed text.
 - **Why:**
   - One screen per list keeps each card under 100 widgets with 50 entries.
-  - A callback's parameters can be forged by anyone who can call the add-on, so they hold nothing that is trusted. Using a position keeps D-28's rule as written, and the size check stops a stale card from removing the wrong entry.
+  - A callback's parameters can be forged by anyone who can call the add-on, so they hold nothing that is trusted. Using a position keeps D-28's rule as written, and the fingerprint stops a stale card from removing the wrong entry. (A first version compared only the list size; the code review showed that a remove plus an add in another tab keeps the size.)
   - Blocking or trusting a whole free-mail domain would affect every user of that provider.
 - **Alternatives:**
   - All lists on one screen: simpler navigation, but 100 entries exceed the widget limit.
   - Pass the entry text to "Remove": clearer, but puts a value that can come from an email's sender into an action.
   - Separate "block address" and "block domain" buttons: more choice, twice the buttons.
-- **Trade-off:** A list change made in one tab is not seen by another tab's open card until it reloads; a stale "Remove" asks the user to try again. Spec 4 adds the AI switch as one more section of the Settings screen.
+- **Trade-off:** A list change made in one tab is not seen by another tab's open card until it reloads; a stale "Remove" asks the user to try again. A hash collision could in theory let a stale card through; the chance is about one in four billion per click. Spec 4 adds the AI switch as one more section of the Settings screen.

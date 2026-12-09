@@ -1,5 +1,5 @@
 // Settings, list and history screens (D-41). Like render.ts, this file only maps view-model fields
-// to widgets. Action parameters hold only a list name, a position and a size, never a list value
+// to widgets. Action parameters hold only a list name, a position and a list fingerprint, never a list value
 // or anything from the email (D-28, D-41).
 import type { HistoryView, ListView, SettingsView } from '../core/view/settingsView';
 
@@ -68,13 +68,12 @@ export function renderList(v: ListView): Card {
 
   const entries = CardService.newCardSection().setHeader(v.countText);
   if (v.emptyText) entries.addWidget(paragraph(v.emptyText));
-  const size = String(v.entries.length);
   v.entries.forEach((text, i) => {
     entries.addWidget(
       CardService.newDecoratedText()
         .setText(text)
         .setWrapText(true)
-        .setButton(button('Remove', CALLBACKS.removeEntry, { list: v.list, index: String(i), size })),
+        .setButton(button('Remove', CALLBACKS.removeEntry, { list: v.list, index: String(i), version: v.version })),
     );
   });
 

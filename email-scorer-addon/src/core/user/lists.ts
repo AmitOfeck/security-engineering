@@ -94,13 +94,23 @@ export function addEntry(list: ListName, entries: string[], other: string[], inp
   return { ok: true, entries: [...entries, entry], other: otherWithout, duplicate: false };
 }
 
+/** A short fingerprint of a list's exact contents (32-bit FNV-1a), so a stale card can be detected. */
+export function listVersion(entries: string[]): string {
+  let hash = 0x811c9dc5;
+  for (const ch of entries.join('\n')) {
+    hash ^= ch.charCodeAt(0);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16);
+}
+
 /**
- * Removes the entry at `index`, but only if the list still has `size` entries, so a stale card
- * cannot remove the wrong entry (D-41). Returns null when the request does not fit the list.
+ * Removes the entry at `index`, but only if the list is still exactly the one the card showed
+ * (same version), so a stale card cannot remove the wrong entry (D-41). Null when it does not fit.
  */
-export function removeAt(entries: string[], index: number, size: number): string[] | null {
-  if (!Number.isInteger(index) || !Number.isInteger(size)) return null;
-  if (size !== entries.length || index < 0 || index >= entries.length) return null;
+export function removeAt(entries: string[], index: number, version: string): string[] | null {
+  if (!Number.isInteger(index) || index < 0 || index >= entries.length) return null;
+  if (version !== listVersion(entries)) return null;
   return entries.filter((_, i) => i !== index);
 }
 
