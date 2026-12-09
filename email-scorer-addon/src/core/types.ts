@@ -19,13 +19,43 @@ export type MessageInput = {
   attachments: { name: string; contentType: string }[];
   /** The user's lists and history, read from storage by main.ts (D-15, D-40). Absent in spec 1 tests. */
   user?: UserData & { now: number };
+  /** Domain age and URLhaus results, fetched before analysis (spec 2). Absent when nothing was looked up. */
+  lookups?: Lookups;
 };
 
-/** Spec 1 categories. Later specs add their own (see NEVER_STRONG in scoring.ts). */
-export type Category = 'auth' | 'impersonation' | 'replyTo' | 'links' | 'attachments' | 'text' | 'hidden' | 'user';
+/** RDAP registration date (D-9, D-46). `registered` is an ISO date-time that passed validation. */
+export type AgeResult = { status: 'ok'; registered: string } | { status: 'unavailable' };
+/** URLhaus host answer (D-13, D-47). */
+export type UrlhausResult =
+  | { status: 'listed'; firstSeen: string | null }
+  | { status: 'notListed' }
+  | { status: 'unavailable' };
+/** One looked-up registrable domain. `null` means that source was not asked (D-43, D-47). */
+export type DomainLookup = { domain: string; age: AgeResult | null; urlhaus: UrlhausResult | null };
+export type Lookups = {
+  /** When the lookups ran (ISO). Domain age is measured from this moment (D-48). */
+  checkedAt: string;
+  domains: DomainLookup[];
+  /** Candidate domains beyond the cap that were not looked up (D-43). */
+  skipped: number;
+  urlhausConfigured: boolean;
+};
 
-/** Where a reason comes from, shown on the card (D-6 refinement 3). Later: 'rdap', 'urlhaus', 'ai'. */
-export type Source = 'gmail' | 'builtin' | 'user';
+/** Spec 1 categories, spec 2's domainAge and reputation, and spec 3's user. Later specs add their own (see NEVER_STRONG in scoring.ts). */
+export type Category =
+  | 'auth'
+  | 'impersonation'
+  | 'replyTo'
+  | 'links'
+  | 'attachments'
+  | 'text'
+  | 'hidden'
+  | 'domainAge'
+  | 'reputation'
+  | 'user';
+
+/** Where a reason comes from, shown on the card (D-6 refinement 3). Later: 'ai'. */
+export type Source = 'gmail' | 'builtin' | 'rdap' | 'urlhaus' | 'user';
 
 export type RuleId =
   | 'auth.dmarcFailEnforced'
@@ -47,7 +77,9 @@ export type RuleId =
   | 'hidden.addressesScanner'
   | 'hidden.block'
   | 'hidden.zeroWidthWords'
-  | 'user.blocked';
+  | 'user.blocked'
+  | 'domainAge.new'
+  | 'reputation.urlhaus';
 
 export type InfoId =
   | 'auth.verified'
@@ -57,7 +89,12 @@ export type InfoId =
   | 'user.allowed'
   | 'user.allowNotApplied'
   | 'user.newDomain'
-  | 'user.unavailable';
+  | 'user.unavailable'
+  | 'lookup.sent'
+  | 'lookup.skipped'
+  | 'lookup.ageUnavailable'
+  | 'lookup.urlhausUnavailable'
+  | 'lookup.urlhausNotConfigured';
 
 /** Evidence is raw email data. The view-model truncates, makes visible and escapes it (D-28). */
 export type Evidence = { kind: 'domain' | 'url' | 'text' | 'name'; value: string };

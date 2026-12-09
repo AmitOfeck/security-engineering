@@ -1,19 +1,28 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { RDAP_SERVERS } from '../src/core/lookup/rdapServers';
+import { URLHAUS_HOST_ENDPOINT } from '../src/core/lookup/requests';
 
 const manifest = JSON.parse(readFileSync('appsscript.json', 'utf8'));
 
-describe('manifest (AC-41)', () => {
-  it('requests exactly the two narrow Gmail scopes plus script.storage (D-16, spec 3 AC-20)', () => {
+describe('manifest (AC-41, spec 2 AC-15, spec 3 AC-20)', () => {
+  it('requests exactly the D-16 scopes: two narrow Gmail scopes, external requests and storage', () => {
     expect([...manifest.oauthScopes].sort()).toEqual([
       'https://www.googleapis.com/auth/gmail.addons.current.message.readonly',
       'https://www.googleapis.com/auth/gmail.addons.execute',
+      'https://www.googleapis.com/auth/script.external_request',
       'https://www.googleapis.com/auth/script.storage',
     ]);
   });
 
-  it('has no outbound URL allowlist in spec 1', () => {
-    expect(manifest.urlFetchWhitelist).toBeUndefined();
+  it('allows outbound calls only to the RDAP servers in the map and to URLhaus (D-42)', () => {
+    const expected = new Set([...Object.values(RDAP_SERVERS), URLHAUS_HOST_ENDPOINT]);
+    expect(new Set(manifest.urlFetchWhitelist)).toEqual(expected);
+    expect(manifest.urlFetchWhitelist).toHaveLength(expected.size);
+    for (const prefix of manifest.urlFetchWhitelist) {
+      expect(prefix).toMatch(/^https:\/\/[a-z0-9.-]+\/(\S+\/)?$/);
+      expect(prefix).not.toContain('*');
+    }
   });
 
   it('wires the contextual and homepage triggers to the global stubs', () => {

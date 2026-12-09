@@ -14,6 +14,9 @@ export const CATEGORIES: Record<Category, { cap: number; mode: Mode }> = {
   hidden: { cap: 30, mode: 'highest' },
   // The user's blocklist (D-37): one 70-point strong finding.
   user: { cap: 70, mode: 'highest' },
+  // Spec 2: domain age (D-12 category 7) and URLhaus reputation (D-13, D-47).
+  domainAge: { cap: 20, mode: 'highest' },
+  reputation: { cap: 35, mode: 'highest' },
 };
 
 /** A finding worth this much or more is strong (D-4)... */
@@ -22,7 +25,8 @@ export const STRONG_POINTS = 25;
 /**
  * ...unless its category is listed here. Text cues (D-1 signal 6), domain age (D-9) and AI
  * findings (D-10) can be manipulated or are estimates, so they never count as strong (D-12).
- * This list is the only code in spec 1 that names a later spec's category.
+ * `reputation` (URLhaus) is deliberately absent: D-13 makes a listing strong, the one declared
+ * exception to "external findings are never strong".
  */
 export const NEVER_STRONG: ReadonlySet<string> = new Set(['text', 'domainAge', 'ai']);
 

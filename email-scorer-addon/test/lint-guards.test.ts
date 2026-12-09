@@ -1,4 +1,5 @@
-// AC-22 and AC-25: the source never makes outbound calls and never reads attachment bytes.
+// AC-22 and AC-25: the source never reads attachment bytes. Spec 2 AC-16: outbound calls and the
+// cache only in src/net/.
 // The lint rule enforces this on every change; this test double-checks the source text.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -14,7 +15,7 @@ function files(dir: string): string[] {
 describe('forbidden APIs', () => {
   const all = files('src');
   const source = all.map((f) => readFileSync(f, 'utf8')).join('\n');
-  it.each(['UrlFetchApp', '.getBytes(', '.getDataAsString(', '.copyBlob(', '.getBlob(', 'setOpenLink'])(
+  it.each(['.getBytes(', '.getDataAsString(', '.copyBlob(', '.getBlob(', 'setOpenLink'])(
     'never uses %s',
     (api) => {
       expect(source.includes(api)).toBe(false);
@@ -28,5 +29,19 @@ describe('storage access', () => {
     const users = files('src').filter((f) => readFileSync(f, 'utf8').includes(api));
     expect(users.length).toBeGreaterThan(0);
     for (const f of users) expect(f.startsWith(join('src', 'storage'))).toBe(true);
+  });
+});
+
+// Spec 2, AC-16: outbound calls and the lookup cache are used only by the network adapter (D-44, D-45).
+describe('network access', () => {
+  it.each(['UrlFetchApp', 'CacheService'])('only src/net/ uses %s', (api) => {
+    const users = files('src').filter((f) => readFileSync(f, 'utf8').includes(api));
+    expect(users.length).toBeGreaterThan(0);
+    for (const f of users) expect(f.startsWith(join('src', 'net'))).toBe(true);
+  });
+
+  it('src/net/ never touches Gmail, the card or the log', () => {
+    const net = files(join('src', 'net')).map((f) => readFileSync(f, 'utf8')).join('\n');
+    for (const api of ['GmailApp', 'CardService', 'console', 'Logger']) expect(net.includes(api)).toBe(false);
   });
 });

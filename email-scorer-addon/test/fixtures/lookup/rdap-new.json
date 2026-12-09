@@ -1,0 +1,10 @@
+{
+  "objectClassName": "domain",
+  "ldhName": "EXAMPLE.NET",
+  "rdapConformance": ["rdap_level_0", "icann_rdap_response_profile_1"],
+  "events": [
+    { "eventAction": "registration", "eventDate": "2026-12-04T10:00:00Z" },
+    { "eventAction": "expiration", "eventDate": "2027-12-04T10:00:00Z" },
+    { "eventAction": "last update of RDAP database", "eventDate": "2026-12-09T11:59:00Z" }
+  ]
+}

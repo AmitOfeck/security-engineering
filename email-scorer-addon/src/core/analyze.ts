@@ -2,16 +2,18 @@
 import { buildContext, type Signal } from './context';
 import { attachmentsSignal } from './signals/attachments';
 import { authSignal } from './signals/auth';
+import { domainAgeSignal } from './signals/domainAge';
 import { hiddenTextSignal } from './signals/hiddenText';
 import { impersonationSignal } from './signals/impersonation';
 import { linksSignal } from './signals/links';
 import { replyToSignal } from './signals/replyTo';
+import { reputationSignal } from './signals/reputation';
 import { textSignal } from './signals/text';
 import { score } from './scoring';
 import { applyUserLists } from './user/apply';
 import type { Finding, Info, MessageInput, Result } from './types';
 
-/** Spec 1's local signals. Specs 2 and 4 add theirs here. */
+/** Spec 1's local signals, then spec 2's lookup signals (reputation first, so its "sent" line leads). Spec 4 adds its own. */
 export const SIGNALS: Signal[] = [
   authSignal,
   impersonationSignal,
@@ -20,6 +22,8 @@ export const SIGNALS: Signal[] = [
   attachmentsSignal,
   hiddenTextSignal,
   textSignal,
+  reputationSignal,
+  domainAgeSignal,
 ];
 
 export function analyze(input: MessageInput, signals: Signal[] = SIGNALS): Result {

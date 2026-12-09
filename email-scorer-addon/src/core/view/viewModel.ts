@@ -33,7 +33,13 @@ const OVERRIDES: Record<Exclude<Override, null>, string> = {
   noStrong: 'Verdict capped at Suspicious: no single finding is strong on its own.',
 };
 
-const SOURCES: Record<Source, string> = { gmail: 'Gmail', builtin: 'Built-in check', user: 'Your blocklist' };
+const SOURCES: Record<Source, string> = {
+  gmail: 'Gmail',
+  builtin: 'Built-in check',
+  rdap: 'RDAP (domain registry)',
+  urlhaus: 'URLhaus (abuse.ch)',
+  user: 'Your blocklist',
+};
 
 /** Fixed reason templates. Email data never goes into these strings, only into evidence. */
 export const REASONS: Record<RuleId, string> = {
@@ -57,6 +63,8 @@ export const REASONS: Record<RuleId, string> = {
   'hidden.block': 'The email contains a block of text you cannot see.',
   'hidden.zeroWidthWords': 'Words are split by invisible characters, a trick to evade filters.',
   'user.blocked': 'You blocked this sender.',
+  'domainAge.new': 'A domain in this email was registered less than 30 days ago. New domains are common in phishing.',
+  'reputation.urlhaus': 'A domain in this email is on URLhaus, a list of confirmed malware sites.',
 };
 
 const INFO: Record<InfoId, string> = {
@@ -69,6 +77,11 @@ const INFO: Record<InfoId, string> = {
   'user.allowNotApplied': 'This sender is on your trusted list, but Gmail did not verify it, so every check ran. Reason:',
   'user.newDomain': 'This sender domain is not in your scan history (last 20 scans).',
   'user.unavailable': 'Your lists or scan history could not be read, so they were not applied.',
+  'lookup.sent': 'Domain names sent for checks (RDAP registries, URLhaus):',
+  'lookup.skipped': 'More domains were not looked up (limit reached):',
+  'lookup.ageUnavailable': 'Domain age unavailable for:',
+  'lookup.urlhausUnavailable': 'URLhaus check unavailable for:',
+  'lookup.urlhausNotConfigured': 'URLhaus not configured: domains were not checked against it.',
 };
 
 export const NEXT_STEPS = [
@@ -78,12 +91,19 @@ export const NEXT_STEPS = [
 ];
 
 export const NOT_CHECKED =
-  'Not checked: QR codes and text in images, attachment contents, links inside attachments, text hidden through CSS classes.';
+  'Not checked: QR codes and text in images, attachment contents, links inside attachments, text hidden through CSS classes, reputation lists other than URLhaus.';
 
 const FOOTER = 'The score is a heuristic estimate. \u201cNo strong indicators\u201d does not mean the email is safe.';
 
-function evidenceText(evidence: Evidence[]): string {
-  const shown = evidence.slice(0, MAX_EVIDENCE_ITEMS).map((e) => {
+/**
+ * The "Domain names sent" line lists every name that left Google (at most 8, D-43, D-48), so the
+ * user sees exactly what was shared. Other lines keep the usual limit.
+ */
+const ALL_ITEMS_RULES: ReadonlySet<InfoId> = new Set<InfoId>(['lookup.sent']);
+const MAX_SENT_ITEMS = 8;
+
+function evidenceText(evidence: Evidence[], max = MAX_EVIDENCE_ITEMS): string {
+  const shown = evidence.slice(0, max).map((e) => {
     if (e.kind === 'domain' || e.kind === 'url') return displayText(defang(e.value), SHORT);
     if (e.kind === 'name') return displayText(e.value, SHORT);
     return displayText(defang(e.value), LONG);
@@ -93,7 +113,7 @@ function evidenceText(evidence: Evidence[]): string {
 }
 
 function infoText(info: Info): string {
-  const evidence = evidenceText(info.evidence);
+  const evidence = evidenceText(info.evidence, ALL_ITEMS_RULES.has(info.rule) ? MAX_SENT_ITEMS : MAX_EVIDENCE_ITEMS);
   return evidence ? `${INFO[info.rule]} ${evidence}` : INFO[info.rule];
 }
 
