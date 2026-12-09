@@ -9,10 +9,11 @@
 - Platform limits to respect:
   - 30 seconds per add-on execution;
   - 100 widgets per card;
-  - `UrlFetchApp` quotas (from spec 2);
+  - `UrlFetchApp`: 20,000 calls a day on a consumer account; one `fetchAll` per email, 5 s timeout (D-44);
+  - `CacheService`: values up to 100 KB, at most 6 hours (D-45);
   - `PropertiesService` size limits (from spec 3).
 
 ## Decided elsewhere
-- External enrichment: RDAP (D-9), URLhaus (D-13), the AI layer (D-10). Built in specs 2 and 4.
+- External enrichment: RDAP (D-9, D-42), URLhaus (D-13, D-47), built in spec 2; the AI layer (D-10), spec 4.
 - Storage for user settings and scan history: `UserProperties` (D-15). Built in spec 3.
 - OAuth scopes: D-16. Spec 1 uses only the two narrow Gmail scopes.

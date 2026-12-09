@@ -2,7 +2,7 @@
 
 A plain-language guide to each check the add-on runs: what it looks at, where that data sits in an email, how the check works physically, and how you can see it yourself in Gmail.
 
-No security background is assumed. For *why* we chose these checks and the sources behind them, see `../agent-os/product/research/signals.md`. For the decisions and exact weights, see `../agent-os/product/decisions.md` (D-1 to D-41).
+No security background is assumed. For *why* we chose these checks and the sources behind them, see `../agent-os/product/research/signals.md`. For the decisions and exact weights, see `../agent-os/product/decisions.md` (D-1 to D-48).
 
 The code snippets below illustrate the idea. The real code is in `../src/core/signals/`, one file per check.
 
@@ -312,6 +312,56 @@ Choose **Show original** and search the raw HTML for `display:none` or `font-siz
 
 ---
 
+## 8. Domain age (RDAP)
+
+### The problem
+An attacker who buys `secure-billing-portal.com` today and sets up SPF, DKIM and DMARC passes sender authentication honestly: they really own the domain. If the name does not imitate a brand, the checks above see nothing. What they cannot fake is the domain's birthday. Phishing domains are usually used within days of being registered, then dropped.
+
+### Where it is
+Not in the email. Every domain has a record at its **registry**, the company that runs its ending (Verisign runs `.com`). That record holds the registration date. **RDAP** is the official way to read it: a web address that answers in JSON, free and without a key. It replaced the old WHOIS text service.
+
+### How we check it
+1. Take the sender's domain and the domains of the links, reduced to the part you could buy (`login.secure-billing-portal.com` becomes `secure-billing-portal.com`).
+2. Ask that ending's registry:
+   ```
+   GET https://rdap.verisign.com/com/v1/domain/secure-billing-portal.com
+   ```
+   ```json
+   { "events": [ { "eventAction": "registration", "eventDate": "2026-12-04T10:00:00Z" } ] }
+   ```
+3. Registered less than 30 days ago: 20 points, always weak. New domains are not always bad (a new shop, a new product), so domain age alone can never make the verdict worse than "Suspicious".
+
+Which registry serves which ending is listed by IANA in one file. We copied the servers for 34 common endings into the code (decision D-42). Endings without an RDAP server at all, such as `.io`, `.co`, `.de` and `.il`, show "Domain age unavailable".
+
+### Try it yourself
+Open `https://rdap.org/domain/example.com` in a browser. Look for `"eventAction": "registration"`.
+
+---
+
+## 9. Reputation (URLhaus)
+
+### Where it is
+Also outside the email. URLhaus is a public list run by abuse.ch of web addresses that were caught spreading malware. Each entry is reported and reviewed.
+
+### How we check it
+We send the domain name, and only the domain name, to URLhaus:
+```
+POST https://urlhaus-api.abuse.ch/v1/host/      host=secure-billing-portal.com
+-> { "query_status": "ok", "firstseen": "2026-11-30 08:15:02 UTC", ... }   listed
+-> { "query_status": "no_results" }                                        not listed
+```
+A listed domain is 35 points and **strong**: it is a confirmed malware site, not an estimate (decision D-13). With one more strong finding from another check, the verdict is "Likely malicious".
+
+"Not listed" adds nothing, and the card does not say "clean". URLhaus collects malware downloads, not most password-phishing pages, so a missing entry proves little.
+
+### What leaves Google, and the rules around it
+- Only domain names, never full links, paths, addresses or text from the email. The card lists exactly which names were sent.
+- At most 8 domains per email. Your own domain, free mail, the big brands' own domains, email click-trackers and big shared platforms (Google, GitHub, Dropbox...) are never sent: they carry no signal (decision D-43).
+- All lookups run at the same time with a 5-second limit, and answers are remembered for up to 6 hours, per user (decisions D-44 and D-45).
+- If a lookup fails, is slow, or the answer looks wrong, the card says "unavailable". It never quietly counts as "nothing found" (decision D-46).
+
+---
+
 ## Your lists and history
 
 Three personal settings change the result. They are stored in your own Google account (Apps Script's per-user storage), and no one else can see them. Open them from the add-on's menu (**⋮ → Settings**), the homepage, or the buttons under a result.
@@ -352,6 +402,8 @@ In short (full detail in decisions D-4 to D-8, D-12, D-26 and D-27):
   impersonation          40     hidden text   30
   Reply-To               30     language      25
   links                  30 (the highest link finding, plus 5 for each other kind)
+  domain age             20 (always weak)
+  URLhaus                35
   ```
 - The total, capped at 100, maps to a verdict:
   ```
@@ -359,7 +411,7 @@ In short (full detail in decisions D-4 to D-8, D-12, D-26 and D-27):
   30 - 69   Suspicious
   70 - 100  Likely malicious
   ```
-- Two strong findings (25 points or more each) from different categories make the verdict "Likely malicious" regardless of the total.
+- Two strong findings (25 points or more each) from different categories make the verdict "Likely malicious" regardless of the total. Domain age is never strong. A URLhaus listing is the one outside fact that is.
 - With no strong finding at all, the verdict stops at "Suspicious", however high the total. The card says so when this rule applies (decision D-27). Language findings are never strong.
 - The card shows the score, the verdict, and every reason, sorted by points.
 - Your blocklist adds 70 points, and a trusted, Gmail-verified sender has its content findings removed (see "Your lists and history" above).
@@ -382,5 +434,7 @@ If the same mail also had a link whose text shows `paypal.com` but goes to an IP
 - Text hidden with CSS classes or an external stylesheet. We only read inline styles.
 - Mail in the Spam folder: Gmail does not run add-ons there at all.
 - The content of attachments. We read only the name and the type, never the file itself.
+- The age of domains on endings without RDAP (`.io`, `.co`, `.de`, `.il` and others), and any domain after the first 8 in one email.
+- Malware listed on a subdomain (`files.evil.example`): we ask URLhaus only about `evil.example`.
 
 This is why the best verdict says "No strong indicators" and never "Safe".
