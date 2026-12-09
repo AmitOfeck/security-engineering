@@ -806,7 +806,17 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
 - **Trade-off:** A sentence found by both the keywords and the AI counts twice, up to the cap of 25.
 
 ## D-55: Model and thinking
-- **Decision:** _Filled in after the latency measurement on the eval set (see the spec 4 report)._
+- **Decision:** `gemini-3.5-flash-lite` with `thinkingLevel: MINIMAL`, the lowest level this model has (it cannot turn thinking fully off).
+- **Why (measured on the 21-email eval set, 2026-12-09, two runs, see the spec 4 report):**
+  - Latency: median 1.5 s; 90th percentile 6.4 s to 7.9 s. 3 of 42 calls took longer than the add-on's 10 s timeout (10.6 s, 23.9 s, and one that had not answered after 60 s); in the add-on those show "AI analysis unavailable".
+  - The free tier was overloaded at times: in the first run, 7 of 21 calls got HTTP 503. The add-on does not retry (D-56); the eval does.
+  - It found the request in every reworded phishing email (P1 to P6) and in every injection email that had one, and invented no quote: 0 quotes were dropped.
+  - Cost: free on the free tier; at paid prices about $0.0004 per email.
+- **Alternatives:**
+  - `gemini-4-hydrogen` (free tier): only 5 requests a minute and 20 a day, and it rejects `MINIMAL` thinking. The daily limit ran out before it could be measured, and 20 emails a day is too few for an add-on anyway.
+  - A higher thinking level: slower, and the task is extraction, not reasoning.
+  - Claude Opus 5.5 or Haiku 5.5: the first plan; not measured, because the user chose a free provider (D-58).
+- **Trade-off:** A small model misreads some notices as requests: the "your password was changed" notice and a real supplier invoice each got +10 (bounded false positives, still "Suspicious" only because the crafted mails fail authentication).
 
 ## D-56: How the call is made, and how it fails
 - **Decision:**
@@ -853,7 +863,7 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
 ## D-58: The AI provider is the free Gemini API (test builds only)
 - **Decision:**
   - Spec 4 calls Google's Gemini API (`generateContent`, v1beta) with a key from Google AI Studio on the **free tier**, instead of Anthropic's Claude API, which D-10 named.
-  - Default model `gemini-3.5-flash-lite` (stable, free tier), with the lowest thinking level (`MINIMAL`); `gemini-4-hydrogen` is the comparison on the eval set (D-55).
+  - Model `gemini-3.5-flash-lite` (stable, free tier), with the lowest thinking level (`MINIMAL`) (D-55).
   - Everything else in D-10 and D-51 to D-57 is unchanged: fixed prompt, nonce tags, a closed JSON schema, quotes verified in code, capped weak points, opt-in per user.
   - The Settings help text says the free tier may use the text to improve Google's products and that people may review it, so the switch is for test mail only.
 - **Why:**

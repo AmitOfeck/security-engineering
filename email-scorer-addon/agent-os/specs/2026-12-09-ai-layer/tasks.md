@@ -15,11 +15,11 @@ The add-on stays deployable after every group. `npm run check` means lint, `tsc 
 - **Verify:** `npm run check`; `dist/appsscript.json` has the new prefix.
 
 ## Group 4: Evaluation
-- [ ] T4: Crafted eval emails and a runner that scores each with AI off and on against the real API; measure latency for gemini-3.5-flash-lite and gemini-4-hydrogen; record D-55 (AC-8, AC-9).
+- [x] T4: Crafted eval emails and a runner that scores each with AI off and on against the real API; measure latency for gemini-3.5-flash-lite (gemini-4-hydrogen could not be measured: free-tier limits); record D-55 (AC-8, AC-9).
 - **Verify:** the results table in `report.md`.
 
 ## Group 5: Documents
-- [ ] T5: README (the AI layer, data sent and to whom, cost, the D-14 production note, limitations, key setup), `docs/how-detection-works.md`, roadmap row, tech-stack standard (AC-14).
+- [x] T5: README (the AI layer, data sent and to whom, cost, the D-14 production note, limitations, key setup), `docs/how-detection-works.md`, roadmap row, tech-stack standard (AC-14).
 - **Verify:** read through; links resolve.
 
 ## Group 6: Verification

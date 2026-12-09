@@ -19,9 +19,8 @@ const EVAL_TIMEOUT_MS = 60_000;
 /** Paid-tier prices per 1M tokens (output includes thinking), to estimate production cost; the free tier costs $0. */
 const PRICES: Record<AiModel, { input: number; output: number }> = {
   'gemini-3.5-flash-lite': { input: 0.3, output: 2.5 },
-  'gemini-4-hydrogen': { input: 1.5, output: 7.5 },
 };
-/** The free tier has a low per-minute limit: on HTTP 429 the eval waits and tries again. */
+/** The free tier has a low per-minute limit and is often overloaded: on HTTP 429 or 503 the eval waits and tries again (the add-on does not, D-56). */
 const RETRY_WAIT_MS = 20_000;
 const MAX_TRIES = 4;
 const sleep = (ms: number) => new Promise((res) => setTimeout(res, ms));
@@ -60,7 +59,7 @@ async function runOne(file: string, model: AiModel, key: string) {
       status = 0;
       body = err instanceof Error ? err.name : 'error';
     }
-    if (status !== 429 || tries === MAX_TRIES) break;
+    if ((status !== 429 && status !== 503) || tries === MAX_TRIES) break;
     await sleep(RETRY_WAIT_MS);
   }
   const latencyMs = Date.now() - started;

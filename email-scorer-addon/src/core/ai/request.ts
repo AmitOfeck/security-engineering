@@ -6,12 +6,12 @@ import { AI_PRESSURE_TYPES, AI_REQUEST_TYPES } from '../types';
 /** The REST base for models; the manifest allowlists exactly this prefix (D-56). */
 export const GEMINI_MODELS_URL = 'https://generativelanguage.googleapis.com/v1beta/models/';
 /**
- * The two free-tier models compared on the eval set (D-55). Both run with the lowest thinking
- * level, which bounds latency; neither can turn thinking fully off.
+ * The model and its settings (D-55). The lowest thinking level bounds latency; this model cannot
+ * turn thinking fully off. gemini-4-hydrogen was tried and dropped: 5 requests a minute and 20 a
+ * day on the free tier, and no MINIMAL level.
  */
 export const AI_MODEL_OPTIONS = {
   'gemini-3.5-flash-lite': { thinkingConfig: { thinkingLevel: 'MINIMAL' } },
-  'gemini-4-hydrogen': { thinkingConfig: { thinkingLevel: 'MINIMAL' } },
 } as const;
 export type AiModel = keyof typeof AI_MODEL_OPTIONS;
 /** Chosen in D-55 from the latencies measured on the eval set. */
