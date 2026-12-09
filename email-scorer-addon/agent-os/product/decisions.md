@@ -168,6 +168,10 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
   Strong/weak labels for D-8's other findings: 25 points or more is strong, as D-4 defines, except categories 6 and 7, which are always weak.
 - **Why:** Gmail blocks or spam-folders DMARC failures under reject/quarantine, so a failure under `p=none` is the realistic spoofing case that reaches the inbox; it moves up to strong. Category 6 grows to hold the AI layer but stays weak (red-team requirement). Domain age is external and has legitimate exceptions, so it stays weak. Hidden instructions to a scanner have no legitimate use and the check is deterministic, so it is strong.
 - **Alternatives:** A lookalike domain alone (40) forced to "Likely malicious"; not adopted before calibration, because similarity checks can misfire on legitimate brand-related domains.
+- **Checked against DMARCbis (2026-12-09):** DMARC is now RFC 9989 (core), 9990 (aggregate reports) and 9991 (failure reports), May 2026, which obsolete RFC 7489. Nothing in them changes this table:
+  - RFC 9989 still defines `p=none` as "no expression of preference" (section 4.7), so a failure under it is still the case that reaches the inbox.
+  - The new DNS Tree Walk for finding the policy, and the removal of `pct`, happen inside Gmail's evaluation. We only read Gmail's `dmarc=` result and `p=` comment (D-2, D-20).
+  - Alignment is still relaxed or strict on the Organizational Domain (sections 3.2.10, 4.4).
 - **Trade-off:** Still an informed estimate. Before submission the weights are run against about 20 samples (half legitimate, half public phishing such as the `phishing_pot` collection) plus crafted prompt-injection emails, adjusted, and the results table goes in the README.
 
 ## D-13: URLhaus reputation lookup for link domains

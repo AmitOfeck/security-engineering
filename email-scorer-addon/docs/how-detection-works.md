@@ -75,6 +75,8 @@ See PayPal's policy:
 dig +short TXT _dmarc.paypal.com
 ```
 
+The standard is DMARCbis, published in May 2026: [RFC 9989](https://www.rfc-editor.org/info/rfc9989) for the protocol, with [RFC 9990](https://www.rfc-editor.org/info/rfc9990) and [RFC 9991](https://www.rfc-editor.org/info/rfc9991) for the reports domain owners receive. It replaces RFC 7489. The add-on does not run DMARC itself; it reads Gmail's result (below), so the update changes nothing in our checks.
+
 ### What Gmail does with this
 When a mail reaches Gmail, Gmail runs all three checks itself and writes the results into a header it adds at the top of the mail.
 
