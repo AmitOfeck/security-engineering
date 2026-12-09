@@ -1160,3 +1160,9 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** The repository has two projects, and the Gmail add-on pins Node.js 22.23.4 with `engine-strict`. With PenguWave on Node.js 26, a reviewer with one Node.js install could not run both. The range is the strictest one among our dependencies (`@angular-devkit/*`, used by the NestJS CLI). On 22.23.4 the full setup, lint, build and every test pass, with npm 10.9; the `ERR_REQUIRE_ESM` failure behind D-144 was on 22.11, before Node.js 22.12 loaded ES modules from `require`.
 - **Alternatives:** Keep Node.js 26 (two Node.js versions for one repository); drop `engine-strict` (a wrong version gives a confusing error instead of a clear one).
 - **Trade-off:** Node.js 22 is in maintenance LTS, not active LTS. It still gets security fixes until April 2027, past the life of this assignment.
+
+## D-156: `DB_SSL` turns on TLS for PostgreSQL
+- **Decision:** An optional `DB_SSL` variable, `true` or `false`, off when unset. With `true`, the PostgreSQL connection uses TLS and verifies the server's certificate (`rejectUnauthorized: true`) against Node.js's trusted CAs; a private CA is added with Node.js's own `NODE_EXTRA_CA_CERTS`. SQLite ignores it. Tests: `environment.spec.ts`, `database.module.spec.ts`.
+- **Why:** The README recommends PostgreSQL in production, where the database usually runs on another machine. Without TLS, passwords and event data would cross the network in clear text. A review found there was no way to turn it on.
+- **Alternatives:** Always on (breaks the local Docker database used by the PostgreSQL tests, which has no certificate); separate variables for a CA file and client certificates (more settings than this project needs; `NODE_EXTRA_CA_CERTS` covers a private CA).
+- **Trade-off:** One more variable. Mutual TLS (client certificates) is not supported.

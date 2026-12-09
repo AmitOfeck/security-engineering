@@ -127,7 +127,7 @@ Then:
 
 | Area | What to do |
 |---|---|
-| Database | Use PostgreSQL: set `DB_TYPE=postgres` and the `DB_*` variables, with no code change (CI runs the API tests on SQLite and PostgreSQL). A database user with no superuser rights. Daily backups. |
+| Database | Use PostgreSQL: set `DB_TYPE=postgres` and the `DB_*` variables, with no code change (CI runs the API tests on SQLite and PostgreSQL). Set `DB_SSL=true` so the connection uses TLS and checks the server's certificate ([`database.module.ts`](backend/src/database/database.module.ts)). A database user with no superuser rights. Daily backups. |
 | Secrets | `JWT_SECRET` and `DB_PASSWORD` from a secret store, never in the image. Use the `SEED_*` passwords for the first start only, then replace the demo users. |
 | HTTPS | A reverse proxy ends TLS, redirects HTTP and sets HSTS, and passes the original `Host` header. |
 | Client IP | Set `TRUST_PROXY` to the number of proxies in front of the app, for example `1`. The app then takes the client's address from `X-Forwarded-For`, counting back that many hops, so a client cannot fake it to dodge the per-IP login limits. Do not use `loopback` in production: `npm run setup` sets it for local development, where the Vite proxy is the only hop. |

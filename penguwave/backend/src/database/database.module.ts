@@ -35,6 +35,7 @@ export type DatabaseSettings = Pick<
   | 'DB_USER'
   | 'DB_PASSWORD'
   | 'DB_NAME'
+  | 'DB_SSL'
 >;
 
 export function dataSourceOptions(env: DatabaseSettings): DataSourceOptions {
@@ -55,6 +56,9 @@ export function dataSourceOptions(env: DatabaseSettings): DataSourceOptions {
       username: env.DB_USER,
       password: env.DB_PASSWORD,
       database: env.DB_NAME,
+      // TLS with certificate verification against Node.js's trusted CAs; a
+      // private CA can be added with NODE_EXTRA_CA_CERTS.
+      ssl: env.DB_SSL === 'true' ? { rejectUnauthorized: true } : false,
     };
   }
 
@@ -78,6 +82,7 @@ export function dataSourceOptions(env: DatabaseSettings): DataSourceOptions {
           DB_USER: config.get('DB_USER', { infer: true }),
           DB_PASSWORD: config.get('DB_PASSWORD', { infer: true }),
           DB_NAME: config.get('DB_NAME', { infer: true }),
+          DB_SSL: config.get('DB_SSL', { infer: true }),
         }),
     }),
   ],

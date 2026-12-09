@@ -28,6 +28,7 @@ export const KNOWN_VARIABLES = new Set([
   'DB_USER',
   'DB_PASSWORD',
   'DB_NAME',
+  'DB_SSL',
   'SEED_EVENTS_FILE',
   'SEED_ADMIN_PASSWORD',
   'SEED_ANALYST_PASSWORD',
@@ -101,6 +102,12 @@ export class Environment {
   @IsString()
   @IsNotEmpty()
   DB_NAME?: string;
+
+  // "true" encrypts the PostgreSQL connection with TLS and verifies the
+  // server's certificate. Off by default, for a local database.
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  DB_SSL?: 'true' | 'false';
 
   @IsString()
   @IsNotEmpty()
