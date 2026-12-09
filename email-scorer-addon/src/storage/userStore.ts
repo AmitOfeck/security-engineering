@@ -37,3 +37,16 @@ export function withUserLock<T>(work: () => T, waitMs = LOCK_WAIT_MS): { value: 
     lock.releaseLock();
   }
 }
+
+/** Script Properties key for the URLhaus Auth-Key (D-47). Set by hand in the Apps Script editor. */
+export const URLHAUS_KEY_PROPERTY = 'URLHAUS_AUTH_KEY';
+
+/**
+ * The URLhaus key, or null when it is not set (spec 2). Unlike readStored, a failure throws, so the
+ * caller shows "unavailable" rather than "not configured". The key is never logged or returned
+ * anywhere except to the network adapter.
+ */
+export function readUrlhausKey(): string | null {
+  const value = PropertiesService.getScriptProperties().getProperty(URLHAUS_KEY_PROPERTY);
+  return value && value.trim() ? value.trim() : null;
+}

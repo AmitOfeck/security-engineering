@@ -5,14 +5,17 @@ import { listButtons, renderHistory, renderList, renderSettings, respond, ENTRY_
 import { renderResult } from './card/render';
 import { analyze } from './core/analyze';
 import { guard } from './core/guard';
-import type { MessageInput, Result } from './core/types';
+import { planLookups } from './core/lookup/plan';
+import { failedLookups } from './core/lookup/run';
+import type { Lookups, MessageInput, Result } from './core/types';
 import { applyEdit, parseIndex, parseListName, parseVersion, type Edit } from './core/user/edits';
 import { senderEntry, type ListName } from './core/user/lists';
 import { parseUserData, type UserData } from './core/user/stored';
 import { NOTICES, toHistoryView, toListView, toSettingsView } from './core/view/settingsView';
 import { toViewModel } from './core/view/viewModel';
 import { readMessage, type GmailEvent } from './gmail/adapter';
-import { readStored, withUserLock, writeStored } from './storage/userStore';
+import { lookUp } from './net/adapter';
+import { readStored, readUrlhausKey, withUserLock, writeStored } from './storage/userStore';
 
 type Card = GoogleAppsScript.Card_Service.Card;
 type ActionResponse = GoogleAppsScript.Card_Service.ActionResponse;
@@ -35,9 +38,25 @@ export function loadUser(): UserData {
   return parseUserData(readStored());
 }
 
-/** Analyze with the user's lists and build the result card with the list buttons. */
+/**
+ * Domain age and URLhaus (spec 2), run before analysis. A failure here must never hide the local
+ * findings (TH-18): failures inside the batch are already "unavailable" lines, and this catch
+ * covers the rest (for example a missing permission) by marking every planned lookup unavailable.
+ */
+function lookUpSafely(input: MessageInput): Lookups | undefined {
+  const plan = planLookups(input);
+  try {
+    return lookUp(plan, readUrlhausKey());
+  } catch (err) {
+    log(JSON.stringify({ stage: 'lookup', error: err instanceof Error ? err.name : typeof err }));
+    return failedLookups(plan, Date.now());
+  }
+}
+
+/** Look up domains, analyze with the user's lists, and build the result card with the list buttons. */
 export function resultCard(input: MessageInput, user: UserData, now: number): { card: Card; result: Result } {
-  const result = analyze({ ...input, user: { ...user, now } });
+  const lookups = lookUpSafely(input);
+  const result = analyze({ ...input, ...(lookups ? { lookups } : {}), user: { ...user, now } });
   return { card: renderResult(toViewModel(result), listButtons(senderEntry(input.from) !== null)), result };
 }
 

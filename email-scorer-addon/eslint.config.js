@@ -4,9 +4,8 @@ import tseslint from 'typescript-eslint';
 
 const forbidden = (name, message) => ({ selector: `Identifier[name='${name}']`, message });
 
-// The add-on never opens links or attachments (D-1, D-3, spec 1 AC-22, AC-25).
+// The add-on never reads attachment bytes, and nothing from the email is clickable (D-1, D-3, D-28).
 const always = [
-  forbidden('UrlFetchApp', 'No outbound calls in spec 1.'),
   forbidden('getBytes', 'Attachment bytes are never read.'),
   forbidden('getDataAsString', 'Attachment bytes are never read.'),
   forbidden('copyBlob', 'Attachment bytes are never read.'),
@@ -17,6 +16,11 @@ const storage = [
   forbidden('PropertiesService', 'Only src/storage/ touches storage (D-40).'),
   forbidden('LockService', 'Only src/storage/ takes the user lock (D-40).'),
 ];
+// Spec 2: outbound calls and the lookup cache only in the network adapter (D-44, D-45).
+const network = [
+  forbidden('UrlFetchApp', 'Outbound calls only in src/net/ (D-44).'),
+  forbidden('CacheService', 'The lookup cache only in src/net/ (D-45).'),
+];
 
 export default tseslint.config(
   { ignores: ['dist/', 'node_modules/', 'coverage/'] },
@@ -24,13 +28,21 @@ export default tseslint.config(
   ...tseslint.configs.recommended,
   {
     files: ['src/**/*.ts'],
-    rules: { 'no-restricted-syntax': ['error', ...always, ...storage] },
+    rules: { 'no-restricted-syntax': ['error', ...always, ...storage, ...network] },
   },
   {
     // Spec 3: only the storage adapter touches UserProperties and the user lock (D-40).
     files: ['src/storage/**/*.ts'],
     rules: {
-      'no-restricted-syntax': ['error', ...always],
+      'no-restricted-syntax': ['error', ...always, ...network],
+      'no-restricted-globals': ['error', 'GmailApp', 'CardService', 'console', 'Logger'],
+    },
+  },
+  {
+    // Spec 2: only the network adapter calls UrlFetchApp and CacheService (D-44, D-45).
+    files: ['src/net/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': ['error', ...always, ...storage],
       'no-restricted-globals': ['error', 'GmailApp', 'CardService', 'console', 'Logger'],
     },
   },
