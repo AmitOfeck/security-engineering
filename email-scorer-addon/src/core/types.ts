@@ -41,11 +41,21 @@ export type Lookups = {
   urlhausConfigured: boolean;
 };
 
-/** Spec 1 categories. Later specs add their own (see NEVER_STRONG in scoring.ts). */
-export type Category = 'auth' | 'impersonation' | 'replyTo' | 'links' | 'attachments' | 'text' | 'hidden' | 'user';
+/** Spec 1 categories, spec 2's domainAge and reputation, and spec 3's user. Later specs add their own (see NEVER_STRONG in scoring.ts). */
+export type Category =
+  | 'auth'
+  | 'impersonation'
+  | 'replyTo'
+  | 'links'
+  | 'attachments'
+  | 'text'
+  | 'hidden'
+  | 'domainAge'
+  | 'reputation'
+  | 'user';
 
-/** Where a reason comes from, shown on the card (D-6 refinement 3). Later: 'rdap', 'urlhaus', 'ai'. */
-export type Source = 'gmail' | 'builtin' | 'user';
+/** Where a reason comes from, shown on the card (D-6 refinement 3). Later: 'ai'. */
+export type Source = 'gmail' | 'builtin' | 'rdap' | 'urlhaus' | 'user';
 
 export type RuleId =
   | 'auth.dmarcFailEnforced'
@@ -67,7 +77,9 @@ export type RuleId =
   | 'hidden.addressesScanner'
   | 'hidden.block'
   | 'hidden.zeroWidthWords'
-  | 'user.blocked';
+  | 'user.blocked'
+  | 'domainAge.new'
+  | 'reputation.urlhaus';
 
 export type InfoId =
   | 'auth.verified'
@@ -77,7 +89,12 @@ export type InfoId =
   | 'user.allowed'
   | 'user.allowNotApplied'
   | 'user.newDomain'
-  | 'user.unavailable';
+  | 'user.unavailable'
+  | 'lookup.sent'
+  | 'lookup.skipped'
+  | 'lookup.ageUnavailable'
+  | 'lookup.urlhausUnavailable'
+  | 'lookup.urlhausNotConfigured';
 
 /** Evidence is raw email data. The view-model truncates, makes visible and escapes it (D-28). */
 export type Evidence = { kind: 'domain' | 'url' | 'text' | 'name'; value: string };
