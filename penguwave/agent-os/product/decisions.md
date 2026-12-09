@@ -1166,3 +1166,9 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** The README recommends PostgreSQL in production, where the database usually runs on another machine. Without TLS, passwords and event data would cross the network in clear text. A review found there was no way to turn it on.
 - **Alternatives:** Always on (breaks the local Docker database used by the PostgreSQL tests, which has no certificate); separate variables for a CA file and client certificates (more settings than this project needs; `NODE_EXTRA_CA_CERTS` covers a private CA).
 - **Trade-off:** One more variable. Mutual TLS (client certificates) is not supported.
+
+## D-157: The dev proxy follows the API's `PORT`
+- **Decision:** `frontend/vite.config.ts` sends `/api` to `localhost:<PORT>`, where `PORT` comes from the environment, else from `backend/.env`, else 3001. The backend already reads `PORT` the same way, so one setting moves both. `PORT=3917 npm run dev` starts everything on another API port.
+- **Why:** A review found that with port 3001 taken, `npm run dev` failed with `EADDRINUSE` and the API could not move without editing code.
+- **Alternatives:** A separate `API_PORT` variable for the frontend (two settings that must match); a fixed port with a "port must be free" note (the previous behavior).
+- **Trade-off:** The frontend config reads one value from the backend's `.env`. Checked by hand (`PORT=3917 npm run dev` with 3001 and 5173 taken); there is no automated test of the Vite config.

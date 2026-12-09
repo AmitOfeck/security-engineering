@@ -58,7 +58,7 @@ PORT=3917 npm run dev
 To start fresh, stop the app, delete both `backend/data/penguwave.sqlite` and `backend/.env`, and run `npm run setup` again. Deleting only `.env` gives new passwords that the existing users do not have. Never commit `backend/.env`.
 
 ### Check the security yourself
-Sign in as the viewer: there is no Users link. Hiding a link is not security, so ask the API directly (use the viewer's password printed by setup):
+Sign in as the viewer: there is no Users link. Hiding a link is not security, so ask the API directly (use the viewer's password printed by setup; if the web app started on another port, use that port instead of 5173):
 ```bash
 TOKEN=$(curl -s -X POST http://localhost:5173/api/auth/login -H 'Content-Type: application/json' -d '{"email":"viewer@penguwave.io","password":"YOUR_VIEWER_PASSWORD"}' | sed -E 's/.*"token":"([^"]+)".*/\1/')
 curl -i http://localhost:5173/api/users -H "Authorization: Bearer $TOKEN"
