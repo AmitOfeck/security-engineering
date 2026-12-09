@@ -416,13 +416,13 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
 ## D-30: Large messages
 - **Decision:**
   - Cut the header block from `getRawContent()` with `indexOf` at the first blank line, before any regular expression runs.
-  - Parse at most the first 1 MB of HTML. If the body is longer, the card says the body was only partly checked.
-  - Attachment bytes are never read.
+  - Parse at most the first 1,000,000 characters of HTML. If the body is longer, the card says the body was only partly checked.
+  - Attachment contents are never parsed or sent. `getRawContent()` still loads the whole raw message once, attachments included, so the headers can be read.
 - **Why:**
   - The raw content includes base64 attachments (up to 25 MB). A regex over it, or a parse of a giant HTML body, risks the 30-second limit (TH-4).
   - Measured in Node: cutting a 25 MB message takes about 3 ms.
 - **Alternatives:** Read headers with `getHeader()` (returns only one copy, which breaks D-20); parse the whole HTML.
-- **Trade-off:** Content after the first 1 MB of HTML is not checked.
+- **Trade-off:** Content after the first 1,000,000 characters of HTML is not checked. Loading the raw message costs time on a large mail (a 9 MB attachment took 2.2 s in Gmail).
 
 ## D-31: Reply-To to an unrelated company domain
 - **Decision:**

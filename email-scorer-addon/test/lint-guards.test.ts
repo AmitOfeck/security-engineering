@@ -1,4 +1,4 @@
-// AC-22 and AC-25: the source never reads attachment bytes. Spec 2 AC-16: outbound calls and the
+// AC-22 and AC-25: the source never reads attachments through the attachment API. Spec 2 AC-16: outbound calls and the
 // cache only in src/net/.
 // The lint rule enforces this on every change; this test double-checks the source text.
 import { readFileSync, readdirSync, statSync } from 'node:fs';

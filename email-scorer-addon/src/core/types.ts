@@ -15,7 +15,7 @@ export type MessageInput = {
   htmlTruncated: boolean;
   /** Plain-text body; used for text rules only when there is no HTML. */
   plain: string;
-  /** Names and content types only. Attachment bytes are never read. */
+  /** Names and content types only. Attachment contents are never parsed or sent. */
   attachments: { name: string; contentType: string }[];
   /** The user's lists and history, read from storage by main.ts (D-15, D-40). Absent in spec 1 tests. */
   user?: UserData & { now: number };
