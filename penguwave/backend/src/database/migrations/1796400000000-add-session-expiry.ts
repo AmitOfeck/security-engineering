@@ -5,10 +5,10 @@ import {
 } from 'typeorm';
 
 /**
- * Adds the session's absolute expiry to every refresh token (D-61). Each
+ * Adds the session's absolute expiry to every refresh token. Each
  * rotated token copies it, so a session ends 8 hours after login however
  * often it is refreshed. Written with the schema API so it runs on SQLite
- * and Postgres alike (D-1).
+ * and Postgres alike.
  */
 export class AddSessionExpiry1796400000000 implements MigrationInterface {
   name = 'AddSessionExpiry1796400000000';

@@ -12,7 +12,7 @@ export interface PaginationProps {
   className?: string;
 }
 
-/** "Page p of n" with Previous and Next (D-11, D-129). */
+/** "Page p of n" with Previous and Next. */
 export const Pagination = ({ page, total, pageSize, onPageChange, className }: PaginationProps) => {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   return (

@@ -49,7 +49,7 @@ describe("Select", () => {
     expect(onValueChange).toHaveBeenCalledExactlyOnceWith("HIGH");
   });
 
-  it("D-124: never reports a value that is not one of its options", () => {
+  it("never reports a value that is not one of its options", () => {
     const onValueChange = vi.fn();
     render(<Select label="Severity" options={OPTIONS} value="ALL" onValueChange={onValueChange} />);
     const select = screen.getByRole("combobox");

@@ -28,6 +28,7 @@ export const KNOWN_VARIABLES = new Set([
   'DB_USER',
   'DB_PASSWORD',
   'DB_NAME',
+  'DB_SSL',
   'SEED_EVENTS_FILE',
   'SEED_ADMIN_PASSWORD',
   'SEED_ANALYST_PASSWORD',
@@ -37,7 +38,7 @@ export const KNOWN_VARIABLES = new Set([
   'TRUST_PROXY',
 ]);
 
-/** Smallest accepted signing key for HS256 (RFC 8725 §3.5, D-3). */
+/** Smallest accepted signing key for HS256 (RFC 8725 §3.5). */
 export const MIN_JWT_SECRET_BYTES = 32;
 
 /** A base64 value that decodes to at least `bytes` bytes. */
@@ -102,12 +103,18 @@ export class Environment {
   @IsNotEmpty()
   DB_NAME?: string;
 
+  // "true" encrypts the PostgreSQL connection with TLS and verifies the
+  // server's certificate. Off by default, for a local database.
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  DB_SSL?: 'true' | 'false';
+
   @IsString()
   @IsNotEmpty()
   SEED_EVENTS_FILE: string = 'data/mock_events.json';
 
   // Seed passwords are optional here: the seed requires one only when it
-  // creates that user (D-26). When present they must be 15-128 characters (D-17, D-60).
+  // creates that user. When present they must be 15-128 characters.
   @IsOptional()
   @IsString()
   @Length(15, 128)
@@ -128,13 +135,13 @@ export class Environment {
   @Length(15, 128)
   SEED_DISABLED_PASSWORD?: string;
 
-  // Signs access tokens (D-3, D-68). Generate with `openssl rand -base64 32`.
+  // Signs access tokens. Generate with `openssl rand -base64 32`.
   @IsString()
   @IsBase64()
   @DecodesToAtLeast(MIN_JWT_SECRET_BYTES)
   JWT_SECRET: string;
 
-  // Which proxy may set the client address (D-69). Never "trust everything".
+  // Which proxy may set the client address. Never "trust everything".
   @IsOptional()
   @Matches(/^(loopback|[1-5])$/, {
     message: 'TRUST_PROXY must be "loopback" or a hop count from 1 to 5',

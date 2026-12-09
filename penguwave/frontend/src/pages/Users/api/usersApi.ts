@@ -13,7 +13,7 @@ export const deleteUser = (id: string): Promise<MessageResponse> => {
   return request<MessageResponse>(`/users/${encodeURIComponent(id)}`, { method: "DELETE" });
 };
 
-/** Role, status or both; the server needs at least one (D-101). */
+/** Role, status or both; the server needs at least one. */
 export interface UserChanges {
   role?: Role;
   status?: UserStatus;

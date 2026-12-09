@@ -10,15 +10,64 @@ We got the frontend only, with no backend and several security flaws. This folde
 | `frontend/` | The web app: React, Vite |
 | `shared/` | Types used by both |
 
-More detail: the [threat model](docs/threat-model.md) (half a page), the [architecture](docs/architecture.md), and the [decision log](agent-os/product/decisions.md) (start with the "Key decisions" table).
+More detail: the [threat model](docs/threat-model.md) (half a page, written before the code), the [architecture](docs/architecture.md), and the [decision log](agent-os/product/decisions.md) (start with the "Key decisions" table).
 
-`agent-os/`, `.claude/` and `.archify/` hold how we worked: the specs, coding standards and the full decision log behind each change. They are optional reading; nothing above needs them.
+**Repository layout.** Besides the code, two kinds of files show how the work was done with an AI assistant. You do not need them to run or review the project:
+- `agent-os/`: the product documents, the [decision log](agent-os/product/decisions.md), the coding standards, and one folder per spec with its plan and test report.
+- `CLAUDE.md` and `.claude/commands/`: the instructions and the workflow commands the assistant followed.
+
+They show the process. The best evidence of the reasoning is the threat model and the decision log linked above.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+  B["Browser: React app<br/>access token in memory,<br/>refresh token in a cookie"]
+  P["Vite dev proxy (dev)<br/>or reverse proxy with TLS (production)"]
+  subgraph API["Backend API: NestJS, under /api"]
+    G["Guards: token check, then permission check,<br/>then rate limits"]
+    A["auth: login, refresh, logout, me"]
+    U["users: admin user management"]
+    E["events: list and read, scoped to the caller"]
+    S["seed: runs at startup"]
+  end
+  D[("Database<br/>SQLite in dev, PostgreSQL in production")]
+  J["backend/data/mock_events.json"]
+  B -->|"/api calls with Authorization: Bearer token"| P --> G
+  G --> A & U & E
+  A & U & E --> D
+  J -->|"copied once at startup"| S --> D
+```
+
+- **Browser.** The React app. It keeps the access token in memory and sends it as `Authorization: Bearer`; the refresh token is an `HttpOnly` cookie sent only to `/api/auth`.
+- **Proxy.** In development, Vite serves the app and forwards `/api` to the backend, so both share one origin. In production, a reverse proxy does the same and adds TLS (section 4).
+- **Guards.** Run on every request before any route code: [`auth.guard.ts`](backend/src/auth/guards/auth.guard.ts) checks the token, [`permissions.guard.ts`](backend/src/auth/guards/permissions.guard.ts) checks the route's permission, and the rate limiters count requests ([`auth-throttler.guard.ts`](backend/src/auth/guards/auth-throttler.guard.ts) on login and refresh, [`user-throttler.guard.ts`](backend/src/common/user-throttler.guard.ts) on events and users).
+- **auth** ([`auth/`](backend/src/auth)). Signs users in, issues and rotates tokens, and ends sessions. Sessions are stored as hashed refresh tokens ([`sessions/`](backend/src/sessions)).
+- **users** ([`users/`](backend/src/users)). Lists, creates, changes and deletes users; admins only.
+- **events** ([`events/`](backend/src/events)). Lists and reads security events, only the ones the caller may see.
+- **seed** ([`seed/`](backend/src/seed)). At startup, adds the default role permissions and the 50 mock events to the database when they are missing, and the four demo users on the first start only.
+- **Database.** SQLite, one file, by default. `DB_TYPE=postgres` switches to PostgreSQL with no code change ([`database.module.ts`](backend/src/database/database.module.ts)).
+
+**One protected call, `GET /api/events/evt-001`:**
+1. **Token check:** the token's signature, algorithm and expiry are valid, or `401`.
+2. **Permission check:** the route needs `events:read:own` or `events:read:all`, or `403`.
+3. **Rate limit:** at most 120 requests a minute for this user, or `429`.
+4. **Ownership filter:** the SQL query only matches events the caller may see; someone else's event is not found, so `404`.
+5. **Response:** the event as JSON.
+
+More detail, including every module and guard, is in the [architecture document](docs/architecture.md).
 
 ---
 
 ## 1. Run it
 
-You need **Node.js 26** (`node -v`; with nvm: `nvm install 26`) and free ports **3001** and **5173**. No database server or Docker: the data is one SQLite file.
+You need:
+- **Node.js 22.23.4**, the same version as the Gmail add-on (`.nvmrc`). Any 22.x from 22.22.3, 24.x from 24.15, or 26 also works. Check with `node -v`. To install it: with nvm, `nvm install` in this folder; without nvm, download Node.js 22 LTS from https://nodejs.org/en/download. An older Node.js stops `npm run setup` with `EBADENGINE` and the version it needs.
+- Free ports **3001** (the API) and **5173** (the web app). If one is taken, see "Ports" below.
+
+No database server or Docker: the data is one SQLite file.
 
 1. Install and create the settings file:
    ```bash
@@ -41,10 +90,16 @@ You need **Node.js 26** (`node -v`; with nvm: `nvm install 26`) and free ports *
 
 No password is fixed in the code: every machine gets its own ([D-152](agent-os/product/decisions.md#d-152-npm-run-setup-creates-the-env-file-with-random-secrets)).
 
+**Ports.** If port 3001 is taken, `npm run dev` stops with `EADDRINUSE`. Start it on another port instead:
+```bash
+PORT=3917 npm run dev
+```
+`PORT` moves the API, and the web app's `/api` proxy follows it ([`vite.config.ts`](frontend/vite.config.ts)). To keep the change, set `PORT` in `backend/.env`. If 5173 is taken, the web app picks the next free port and prints it; open that address instead.
+
 To start fresh, stop the app, delete both `backend/data/penguwave.sqlite` and `backend/.env`, and run `npm run setup` again. Deleting only `.env` gives new passwords that the existing users do not have. Never commit `backend/.env`.
 
 ### Check the security yourself
-Sign in as the viewer: there is no Users link. Hiding a link is not security, so ask the API directly (use the viewer's password printed by setup):
+Sign in as the viewer: there is no Users link. Hiding a link is not security, so ask the API directly (use the viewer's password printed by setup; if the web app started on another port, use that port instead of 5173):
 ```bash
 TOKEN=$(curl -s -X POST http://localhost:5173/api/auth/login -H 'Content-Type: application/json' -d '{"email":"viewer@penguwave.io","password":"YOUR_VIEWER_PASSWORD"}' | sed -E 's/.*"token":"([^"]+)".*/\1/')
 curl -i http://localhost:5173/api/users -H "Authorization: Bearer $TOKEN"
@@ -91,17 +146,19 @@ The server decides on every request. The web app only hides what you cannot use.
 | admin | `events:read:all`, `users:manage` |
 | analyst, viewer | `events:read:own` |
 
-The mapping is data in the `role_permissions` table, and the code checks permissions, never role names ([`permissions.ts`](backend/src/users/permissions.ts)).
+The code checks permissions, never role names. The defaults live in code ([`permissions.ts`](backend/src/users/permissions.ts)) and are copied into the `role_permissions` table, which the guards read. The seed runs on every start and adds any default row that is missing, so the defaults in code are the source of truth: a row deleted from the table comes back at the next start. The seed never deletes rows, so removing a permission for good means removing it from both `permissions.ts` and the table ([`seed.service.ts`](backend/src/seed/seed.service.ts)).
 
 Every request passes two guards:
 1. **Who are you?** [`auth.guard.ts`](backend/src/auth/guards/auth.guard.ts) checks the access token's signature, algorithm and expiry. Your role and permissions come from the token, so no database read is needed.
 2. **May you?** [`permissions.guard.ts`](backend/src/auth/guards/permissions.guard.ts) checks the permission the route needs. A route that does not declare one is refused (deny by default). On admin routes (`users:manage`) it also checks the database: the user is still active, the session is still alive, and the role still has the permission.
 
 Then:
+- **Events come from the database.** At startup the seed copies the 50 events from [`backend/data/mock_events.json`](backend/data/mock_events.json) into the database, and the API reads them from there, not from the file. This lets the access rule, filters and paging run inside one SQL query. The seed only adds events whose id is new; it never changes an existing one.
 - **You see only your own events.** One function turns your permissions into "all" or "only mine", and it becomes part of the SQL query: the list, the count and the lookup by id ([`event-scope.ts`](backend/src/events/event-scope.ts)). Someone else's event returns `404`, like a missing one.
 - **Only admins manage users.** Each route accepts only its own fields; anything else, such as `"role": "admin"` in the wrong place, gets `400`. Responses never include a password or hash ([`user.response.ts`](backend/src/users/user.response.ts)).
 - **There is always an admin.** An admin cannot demote, disable or delete themselves, and the last active admin cannot be removed, even by two admins at the same moment ([`users.service.ts`](backend/src/users/users.service.ts)).
-- **Input is checked.** Unknown fields get `400`, queries use bound parameters, bodies are at most 10 kB, and each user gets 120 requests a minute on events and users.
+- **Input is checked.** Unknown fields get `400`, queries use bound parameters, and bodies are at most 10 kB.
+- **Each user gets 120 requests a minute** on events and users, so a stolen token cannot copy all the data in seconds ([`user-throttler.guard.ts`](backend/src/common/user-throttler.guard.ts)).
 - **Security events are logged** as JSON lines (sign-ins, refusals, admin changes), never with passwords, tokens or emails ([`security-log.service.ts`](backend/src/common/security-log.service.ts)).
 - **Event text is shown as plain text**, never as HTML, so an event cannot run a script in the browser.
 
@@ -111,9 +168,10 @@ Then:
 
 | Area | What to do |
 |---|---|
-| Database | Set `DB_TYPE=postgres` and the `DB_*` variables; no code change. A database user with no superuser rights. Daily backups. |
+| Database | Use PostgreSQL: set `DB_TYPE=postgres` and the `DB_*` variables, with no code change (CI runs the API tests on SQLite and PostgreSQL). Set `DB_SSL=true` so the connection uses TLS and checks the server's certificate ([`database.module.ts`](backend/src/database/database.module.ts)). A database user with no superuser rights. Daily backups. |
 | Secrets | `JWT_SECRET` and `DB_PASSWORD` from a secret store, never in the image. Use the `SEED_*` passwords for the first start only, then replace the demo users. |
-| HTTPS | A reverse proxy ends TLS, redirects HTTP and sets HSTS. Set `TRUST_PROXY` to the number of proxies (never `true`), and pass the original `Host` header. |
+| HTTPS | A reverse proxy ends TLS, redirects HTTP and sets HSTS, and passes the original `Host` header. |
+| Client IP | Set `TRUST_PROXY` to the number of proxies in front of the app, for example `1`. The app then takes the client's address from `X-Forwarded-For`, counting back that many hops, so a client cannot fake it to dodge the per-IP login limits. Do not use `loopback` in production: `npm run setup` sets it for local development, where the Vite proxy is the only hop. |
 | One domain | Serve the app and `/api` from the same domain, so no CORS is needed and the cookie keeps working. |
 | Headers | The API already sends `helmet` headers and `no-store`. The proxy adds the frontend CSP, tested by `npm run preview` in `frontend/` ([`vite.config.ts`](frontend/vite.config.ts)). |
 | Instances | Run one instance. Before running more, move the rate limits to Redis and lock admin rows in PostgreSQL. |
@@ -122,20 +180,12 @@ Then:
 
 ---
 
-## 5. Beyond the brief
+## 5. Known limitations
 
-These go past what the assignment asks. Each one is small and deliberate:
+These are deliberate trade-offs, not oversights.
 
-- **Admin routes check the database on every request.** A disabled or demoted admin is stopped at once, not after 15 minutes ([D-150](agent-os/product/decisions.md#d-150-the-access-token-is-checked-without-the-database-except-on-admin-routes)).
-- **A per-user rate limit on events and users** (120 requests a minute), so a stolen token cannot copy all the data in seconds ([`user-throttler.guard.ts`](backend/src/common/user-throttler.guard.ts)).
-- **PostgreSQL by configuration.** SQLite runs with no install; `DB_TYPE=postgres` switches the database with no code change, and CI runs the API tests on both.
-- **The last admin is safe even when two admins act at the same moment**, so the system can never be left without an admin ([`users.service.ts`](backend/src/users/users.service.ts)).
-
----
-
-## 6. Known limitations
-
-- **Up to 15 minutes to cut off ordinary routes.** After logout, disabling, deleting a user or a role change, events and `/api/auth/me` accept the old access token until it expires. Admin routes and refresh stop at once ([D-150](agent-os/product/decisions.md#d-150-the-access-token-is-checked-without-the-database-except-on-admin-routes)).
+- **An access token works for up to 15 minutes after logout, disabling, deleting or a role change.** Events and `/api/auth/me` check only the token's signature and expiry, not the database. So a demoted admin can still read every event, and a stolen token still works after its owner logs out, until the token expires. Admin routes and refresh check the database and stop at once. We chose this to keep a database read off every request; a shorter token or a check on every route would close the window ([D-150](agent-os/product/decisions.md#d-150-the-access-token-is-checked-without-the-database-except-on-admin-routes)).
+- **Anyone can block one account's sign-in for up to an hour.** After 100 sign-in attempts for one email in an hour, counted across all IPs, that email gets `429` until the hour ends, even with the right password. This limit stops slow password guessing spread across many IPs; the cost is that it can be used to lock out a known user. Each block is logged ([`auth-throttler.guard.ts`](backend/src/auth/guards/auth-throttler.guard.ts)).
 - **One instance only:** rate limits and the last-admin lock live in memory.
 - **No MFA, password reset or self-service password change.** Admins set a user's first password.
 - **Look-alike emails from other alphabets** (such as a Cyrillic `а`) are not merged; only fullwidth look-alikes are.

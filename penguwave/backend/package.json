@@ -59,7 +59,7 @@
     "vitest": "^4.1.2"
   },
   "engines": {
-    "node": ">=26"
+    "node": "^22.22.3 || ^24.15.0 || >=26"
   },
   "allowScripts": {
     "better-sqlite3@13.2.0": true,

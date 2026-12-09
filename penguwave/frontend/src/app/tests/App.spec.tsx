@@ -52,7 +52,7 @@ const signedIn = (): FetchMock => {
   return mockApi().on("POST", "/api/auth/refresh", SESSION).on("GET", "/api/auth/me", json(200, ADMIN));
 };
 
-describe("route gate (K7)", () => {
+describe("route gate", () => {
   it("AC-4: nothing protected renders until the refresh and /me finish", async () => {
     let finishRefresh: (response: Response) => void = () => {};
     const api = mockApi()
@@ -161,7 +161,7 @@ describe("route gate (K7)", () => {
   });
 });
 
-describe("logout (K21)", () => {
+describe("logout", () => {
   const logOut = async (api: FetchMock) => {
     await startSession();
     renderApp("/events");
@@ -200,7 +200,7 @@ describe("logout (K21)", () => {
   });
 });
 
-describe("users page permission (K3)", () => {
+describe("users page permission", () => {
   const member = (role: string) => ({ ...ADMIN, id: "usr-x", email: `${role}@penguwave.io`, role, permissions: ["events:read:own"] });
 
   it.each([["analyst"], ["viewer"]])("AC-22: the %s sees the no-access message and no users request is sent", async (role) => {
@@ -246,7 +246,7 @@ describe("users page permission (K3)", () => {
   });
 });
 
-describe("switching users (D-52)", () => {
+describe("switching users", () => {
   it("AC-17: after the admin logs out and the analyst logs in, only the analyst's events are shown or cached", async () => {
     const ANALYST = { ...ADMIN, id: "usr-002", email: "analyst@penguwave.io", role: "analyst", permissions: ["events:read:own"] };
     const adminEvents = Array.from({ length: 20 }, (_, i) => makeEvent({ id: `evt-a${i}`, title: `Admin event ${i}` }));
@@ -294,7 +294,7 @@ describe("switching users (D-52)", () => {
     expect(await screen.findByRole("heading", { name: "Security Events" })).toBeInTheDocument();
   };
 
-  it("QA F-2: after the admin logs out on /users, the next user lands on /events, not on the admin's page", async () => {
+  it("after the admin logs out on /users, the next user lands on /events, not on the admin's page", async () => {
     const api = signedIn().on("POST", "/api/auth/logout", json(200, { message: "Logged out" }));
     await startSession();
     renderWithLocation("/users");
@@ -306,7 +306,7 @@ describe("switching users (D-52)", () => {
     expect(screen.getByTestId("location")).toHaveTextContent(/^\/events$/);
   });
 
-  it("QA F-2: after a logout in another tab, the next user lands on /events", async () => {
+  it("after a logout in another tab, the next user lands on /events", async () => {
     vi.stubGlobal("BroadcastChannel", FakeBroadcastChannel);
     const api = signedIn();
     await startSession();
@@ -320,7 +320,7 @@ describe("switching users (D-52)", () => {
     FakeBroadcastChannel.open.clear();
   });
 
-  it("QA F-2: an expired session still returns the same user to the page they were on", async () => {
+  it("an expired session still returns the same user to the page they were on", async () => {
     const api = signedIn();
     await startSession();
     renderWithLocation("/events", "?severity=HIGH");

@@ -19,8 +19,8 @@ const renderDetail = (pathname: string) => {
   );
 };
 
-describe("EventDetailPage (K30)", () => {
-  it("AC-30: requests the event and shows the F4 fields and the raw JSON", async () => {
+describe("EventDetailPage", () => {
+  it("AC-30: requests the event and shows the event fields and the raw JSON", async () => {
     const event = makeEvent({ id: "evt-001", tags: ["phishing", "lateral-movement"] });
     const api = installFetchMock().on("GET", "/api/events/evt-001", json(200, event));
     renderDetail("/events/evt-001");

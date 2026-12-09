@@ -21,7 +21,7 @@ const COLUMNS: Column<Row>[] = [
 const renderTable = (props: Partial<Parameters<typeof DataTable<Row>>[0]> = {}) =>
   render(<DataTable<Row> caption="Things" columns={COLUMNS} data={ROWS} getRowId={(row) => row.id} {...props} />);
 
-describe("DataTable (D-123)", () => {
+describe("DataTable", () => {
   it("renders one header cell per column and one row per item, named by its caption", () => {
     renderTable();
     const table = screen.getByRole("table", { name: "Things" });

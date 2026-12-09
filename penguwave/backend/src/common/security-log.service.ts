@@ -1,7 +1,7 @@
 import { Global, Injectable, Logger, Module } from '@nestjs/common';
 import type { Role, UserStatus } from '../../../shared/types/index.js';
 
-/** The security events of D-21. A fixed list, so free text cannot slip in. */
+/** The security events we log. A fixed list, so free text cannot slip in. */
 export type SecurityEventName =
   | 'auth.login'
   | 'auth.refresh_reuse'
@@ -16,7 +16,7 @@ export type SecurityEventName =
   | 'user.delete';
 
 /**
- * The only fields a security log entry may carry (D-21). There is no field
+ * The only fields a security log entry may carry. There is no field
  * for passwords, tokens, cookies, headers or request bodies, so they cannot
  * be logged through this service by mistake.
  */
@@ -28,14 +28,14 @@ export interface SecurityEvent {
   result: 'success' | 'failure' | 'denied';
   /**
    * What an admin action changed: the new values only, of fields that are
-   * never secret (D-97). Typed, so no free text, password or email fits.
+   * never secret. Typed, so no free text, password or email fits.
    */
   changes?: { role?: Role; status?: UserStatus };
 }
 
 /**
  * Writes one JSON line per security event through the application's JSON
- * logger (D-30). Values stay JSON fields and are never concatenated into a
+ * logger. Values stay JSON fields and are never concatenated into a
  * message string, so attacker-controlled text cannot forge log lines.
  */
 @Injectable()

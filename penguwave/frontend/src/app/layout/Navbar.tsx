@@ -6,9 +6,9 @@ import { APP_TEXT } from "@/app/constants";
 import styles from "./Navbar.module.css";
 
 /**
- * Links follow the user's permissions from /me (K14). Display only: the
+ * Links follow the user's permissions from /me. Display only: the
  * server checks every request. NavLink marks the current page with
- * aria-current="page" (K31).
+ * aria-current="page".
  */
 const Navbar = () => {
   const auth = useAuth();

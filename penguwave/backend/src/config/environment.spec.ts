@@ -146,6 +146,22 @@ describe('validateEnvironment', () => {
     });
   });
 
+  describe('DB_SSL', () => {
+    it.each(['true', 'false'])('accepts %s', (value) => {
+      expect(validateEnvironment({ ...postgres, DB_SSL: value }).DB_SSL).toBe(
+        value,
+      );
+    });
+
+    it.each(['yes', '1', 'TRUE', 'require'])('rejects %s', (value) => {
+      expect(errorOf({ ...postgres, DB_SSL: value })).toContain('DB_SSL');
+    });
+
+    it('is optional', () => {
+      expect(validateEnvironment(postgres).DB_SSL).toBeUndefined();
+    });
+  });
+
   it('AC-4: .env.example lists every variable the backend reads', () => {
     const example = readFileSync(
       join(import.meta.dirname, '..', '..', '.env.example'),
@@ -157,9 +173,12 @@ describe('validateEnvironment', () => {
   });
 });
 
-describe('.env.example (D-23, D-146)', () => {
+describe('.env.example', () => {
   // Every NAME= line, including commented ones such as "# TRUST_PROXY=loopback".
-  const text = readFileSync(join(import.meta.dirname, '../../.env.example'), 'utf8');
+  const text = readFileSync(
+    join(import.meta.dirname, '../../.env.example'),
+    'utf8',
+  );
   const documented = new Set(
     [...text.matchAll(/^#?\s*([A-Z][A-Z0-9_]*)=/gm)].map((match) => match[1]),
   );

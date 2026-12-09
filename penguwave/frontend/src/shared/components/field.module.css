@@ -1,4 +1,4 @@
-/* The label, control and hint shared by TextField and Select (D-130). */
+/* The label, control and hint shared by TextField and Select. */
 .field {
   display: flex;
   flex-direction: column;
@@ -51,7 +51,7 @@
   box-shadow: none;
 }
 
-/* Native selects get one chevron on every browser (D-133). */
+/* Native selects get one chevron on every browser. */
 select.control {
   appearance: none;
   min-width: var(--select-min-width);

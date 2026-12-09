@@ -15,7 +15,7 @@ type Reply = Response | Promise<Response>;
 type Handler = (request: RecordedRequest) => Reply;
 
 /**
- * A fake `fetch` (D-108): routes are matched by method and path, every request
+ * A fake `fetch`: routes are matched by method and path, every request
  * is recorded, and an unmatched request fails the test (checked in
  * `src/test/setup.ts`). Later routes for the same key replace earlier ones.
  */

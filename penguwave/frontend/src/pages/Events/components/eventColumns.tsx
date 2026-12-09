@@ -7,8 +7,8 @@ import { SeverityBadge } from "./SeverityBadge";
 import styles from "./eventColumns.module.css";
 
 /**
- * The columns of the events list (F2, D-123). Each title links to the event's
- * own page, so the keyboard reaches it (K26, K30).
+ * The columns of the events list. Each title links to the event's
+ * own page, so the keyboard reaches it.
  */
 export const eventColumns: Column<SecurityEvent>[] = [
   {

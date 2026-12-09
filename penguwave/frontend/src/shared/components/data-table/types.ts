@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { TableDensity } from "@/shared/components/table";
 
-/** One column: its header, and how a row's cell looks (D-123). */
+/** One column: its header, and how a row's cell looks. */
 export interface Column<T> {
   /** Unique within the table; used as the React key. */
   key: string;
@@ -18,6 +18,6 @@ export interface DataTableProps<T> {
   data: T[];
   getRowId: (row: T) => string;
   density?: TableDensity;
-  /** Shown in one full-width row when `data` is empty. Loading and errors come from QueryBoundary (D-125). */
+  /** Shown in one full-width row when `data` is empty. Loading and errors come from QueryBoundary. */
   emptyContent?: ReactNode;
 }

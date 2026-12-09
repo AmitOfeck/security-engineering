@@ -3,12 +3,12 @@ import { eventScope } from './event-scope.js';
 
 const caller = (permissions: string[]) => ({
   id: 'usr-042',
-  // Unknown strings never reach here in the app (D-82); the cast lets the
+  // Unknown strings never reach here in the app; the cast lets the
   // test prove they would not count anyway.
   permissions: permissions as Permission[],
 });
 
-describe('eventScope (D-84)', () => {
+describe('eventScope', () => {
   it('AC-15: events:read:all sees every event', () => {
     expect(eventScope(caller(['events:read:all']))).toEqual({ kind: 'all' });
   });

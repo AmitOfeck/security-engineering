@@ -6,7 +6,7 @@ How code in `frontend/` is written. Complements `security.md` and `tech-stack.md
 - Keep the given stack: React 19, Vite, TypeScript, react-router-dom, plus TanStack Query from spec 5b (D-52). No other UI framework or state library unless a spec justifies it.
 - TypeScript `strict`, plus `noUnusedLocals` and `noUnusedParameters`. No `any`; data from the network is typed at the API boundary.
 - `npm run lint` and `npm run build` (which type-checks) pass before every commit. CI runs them and `npm test` on every pull request (D-58).
-- Node.js 26, from `.nvmrc`, enforced by `engines` and `engine-strict=true` in `.npmrc` (D-144).
+- Node.js 22.23.4, from `.nvmrc` (D-155), enforced by `engines` and `engine-strict=true` in `.npmrc` (D-144).
 - Install scripts run only from the `allowScripts` list, approved by exact version (D-43, D-143). The production audit (`npm audit --omit=dev --audit-level=high`) blocks CI (D-143). New versions are taken only when they are at least 7 days old (D-51).
 
 ## Talking to the API

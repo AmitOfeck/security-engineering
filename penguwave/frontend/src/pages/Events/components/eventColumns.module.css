@@ -1,5 +1,5 @@
 /* Titles read as text and turn primary on hover, instead of a page of
-   underlined blue links (D-134). */
+   underlined blue links. */
 .title {
   color: var(--color-text-strong);
   font-weight: var(--font-weight-medium);

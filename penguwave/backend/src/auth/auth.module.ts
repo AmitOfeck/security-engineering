@@ -24,9 +24,9 @@ import { SessionsModule } from '../sessions/sessions.module.js';
     UsersModule,
     SessionsModule,
     // In-memory counters: one instance only. A shared store (e.g. Redis)
-    // is needed with several instances (D-63, README). Each guard applies
+    // is needed with several instances (README). Each guard applies
     // only its own limits: AuthThrottlerGuard the auth ones, UserThrottlerGuard
-    // the per-user one (D-80).
+    // the per-user one.
     ThrottlerModule.forRoot({
       throttlers: [...AUTH_THROTTLERS, USER_THROTTLER],
       errorMessage: 'Too many requests',
@@ -36,14 +36,14 @@ import { SessionsModule } from '../sessions/sessions.module.js';
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService<Environment, true>) => ({
-        // The decoded random bytes are the key, not the base64 text (D-3).
+        // The decoded random bytes are the key, not the base64 text.
         secret: Buffer.from(
           config.get('JWT_SECRET', { infer: true }),
           'base64',
         ),
         // HS256 only, on both sign and verify: `alg: none` and algorithm
         // switching are rejected (RFC 8725 §3.1). Type, issuer and audience
-        // keep other tokens from passing as access tokens (D-68).
+        // keep other tokens from passing as access tokens.
         signOptions: {
           algorithm: 'HS256',
           expiresIn: ACCESS_TOKEN_TTL_SECONDS,
@@ -64,7 +64,7 @@ import { SessionsModule } from '../sessions/sessions.module.js';
     AuthService,
     // Every route of the application requires a token unless @Public().
     { provide: APP_GUARD, useClass: AuthGuard },
-    // Then every route needs its declared permission (D-77). Registered
+    // Then every route needs its declared permission. Registered
     // second, so it runs after authentication and sees the caller.
     { provide: APP_GUARD, useClass: PermissionsGuard },
   ],

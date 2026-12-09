@@ -1,4 +1,4 @@
-/* A pill with a tinted background and a dot in the text color (D-134). */
+/* A pill with a tinted background and a dot in the text color. */
 .badge {
   display: inline-flex;
   align-items: center;

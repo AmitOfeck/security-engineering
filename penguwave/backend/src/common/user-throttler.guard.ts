@@ -15,9 +15,10 @@ import type { AuthenticatedRequest } from '../auth/decorators/auth.decorators.js
 import { SecurityLogService } from './security-log.service.js';
 
 /**
- * The per-user limit of D-80: 120 requests a minute, counted by user id
- * across every route that uses this guard, from any address. It runs after
- * the global guards, so the caller is already authenticated.
+ * The per-user limit, so a stolen token cannot copy all the data quickly:
+ * 120 requests a minute, counted by user id across every route that uses
+ * this guard, from any address. It runs after the global guards, so the
+ * caller is already authenticated.
  */
 export const USER_THROTTLER: ThrottlerOptions = {
   name: 'user',

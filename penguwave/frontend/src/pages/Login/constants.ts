@@ -1,4 +1,4 @@
-/** Every text the sign-in page shows (D-131). */
+/** Every text the sign-in page shows. */
 export const LOGIN_TEXT = {
   title: "Sign in",
   description: "Enter your credentials to access PenguWave",

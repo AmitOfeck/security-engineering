@@ -1,10 +1,10 @@
 /*
- * Design tokens (D-40, D-48). Every color, spacing, radius, shadow, duration
+ * Design tokens. Every color, spacing, radius, shadow, duration
  * and font size used by the app comes from here.
- * The look follows the modern-UI pass (D-132 to D-137): cool neutrals, an
+ * The look follows the modern-UI pass: cool neutrals, an
  * indigo primary, tinted status pills, soft layered shadows and short motion.
  * Every text color keeps WCAG AA (4.5:1) and every control border or focus
- * indicator keeps 3:1 (K28). Numbers are measured on white (#fff) and on the
+ * indicator keeps 3:1. Numbers are measured on white (#fff) and on the
  * page background (#f6f7f9): "white / page".
  */
 :root {
@@ -40,7 +40,7 @@
   --color-success-subtle: #ecfdf3; /* success text on it 5.40 */
   --color-neutral-subtle: #f2f4f7; /* muted text on it 5.23 */
 
-  /* Severity (F2): text color and the pill behind it */
+  /* Severity: text color and the pill behind it */
   --color-severity-high: #b42318; /* 6.57; 6.05 on its pill */
   --color-severity-high-bg: #fef3f2;
   --color-severity-medium: #b54708; /* 5.43; 5.20 on its pill */

@@ -15,7 +15,7 @@ import {
 } from './auth-helpers.js';
 import { CapturingLogger, createTestApp } from './test-app.js';
 
-/** Owners in the seed (D-19): admin 21 events, analyst 17, viewer 12. */
+/** Owners in the seed: admin 21 events, analyst 17, viewer 12. */
 const OWNER = { admin: 'usr-001', analyst: 'usr-002', viewer: 'usr-003' };
 const NOT_FOUND = { error: 'Event not found' };
 const FORBIDDEN = { error: 'Forbidden' };
@@ -78,7 +78,7 @@ async function setup() {
 
 type Setup = Awaited<ReturnType<typeof setup>>;
 
-/** Spec 2 helper's style: a non-seed user for tests that disable or delete. */
+/** A non-seed user for tests that disable or delete. */
 async function addAnalyst(db: DataSource, email: string): Promise<string> {
   const { hashPassword } = await import('../src/common/password.js');
   const id = `usr-events-${email.split('@')[0]}`;
@@ -107,7 +107,7 @@ function expectErrorBody(body: unknown): void {
   expect(typeof (body as { error: unknown }).error).toBe('string');
 }
 
-describe('Events: roles × endpoints (spec 3)', () => {
+describe('Events: roles × endpoints', () => {
   let s: Setup;
   /** Events requested by someone who may not see them: must not reach the log. */
   const refused: string[] = [];
@@ -189,7 +189,7 @@ describe('Events: roles × endpoints (spec 3)', () => {
     }
   });
 
-  it('AC-11: a user disabled or deleted after login keeps reading until the token expires, then cannot log in (D-150)', async () => {
+  it('AC-11: a user disabled or deleted after login keeps reading until the token expires, then cannot log in', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     try {
       const disabledId = await addAnalyst(s.db, 'events-disabled@penguwave.io');
@@ -230,7 +230,7 @@ describe('Events: roles × endpoints (spec 3)', () => {
     const repo = s.db.getRepository(RolePermission);
     await repo.delete({ role: 'viewer' });
     try {
-      // Permissions are put in the token at login (D-150).
+      // Permissions are put in the token at login.
       const viewer = await s.token(USERS.viewer);
       for (const path of ['/api/events', '/api/events/evt-001']) {
         expect((await s.get(path, viewer).expect(403)).body).toEqual(FORBIDDEN);
@@ -248,7 +248,7 @@ describe('Events: roles × endpoints (spec 3)', () => {
     }
   });
 
-  it('AC-13: a role changed in the database applies from the next login or refresh (D-150)', async () => {
+  it('AC-13: a role changed in the database applies from the next login or refresh', async () => {
     const users = s.db.getRepository(User);
     await users.update({ id: OWNER.analyst }, { role: 'admin' });
     await users.update({ id: OWNER.admin }, { role: 'analyst' });
@@ -268,7 +268,7 @@ describe('Events: roles × endpoints (spec 3)', () => {
     }
   });
 
-  it('AC-13: a permission added to a role applies from the next login or refresh (D-150)', async () => {
+  it('AC-13: a permission added to a role applies from the next login or refresh', async () => {
     const repo = s.db.getRepository(RolePermission);
     await repo.insert({ role: 'viewer', permission: 'events:read:all' });
     try {
@@ -354,7 +354,7 @@ describe('Events: roles × endpoints (spec 3)', () => {
   });
 });
 
-describe('Events: the scope holds through every filter (spec 3)', () => {
+describe('Events: the scope holds through every filter', () => {
   let s: Setup;
 
   beforeAll(async () => {
@@ -453,7 +453,7 @@ describe('Events: the scope holds through every filter (spec 3)', () => {
   });
 });
 
-describe('Events: query validation and response shapes (spec 3)', () => {
+describe('Events: query validation and response shapes', () => {
   let s: Setup;
   let admin: string;
 
@@ -478,7 +478,7 @@ describe('Events: query validation and response shapes (spec 3)', () => {
     expectErrorBody(res.body);
   };
 
-  // constructor, toString and valueOf: found by black-box QA (F-2).
+  // constructor, toString and valueOf: found by black-box testing.
   it.each([
     'foo=1',
     'a[b]=1',
@@ -599,7 +599,7 @@ describe('Events: query validation and response shapes (spec 3)', () => {
   });
 });
 
-describe('Events: search (spec 3)', () => {
+describe('Events: search', () => {
   let s: Setup;
   let admin: string;
 
@@ -706,8 +706,8 @@ describe('Events: search (spec 3)', () => {
     },
   );
 
-  // Found by black-box QA of spec 3 (F-1): on Postgres these gave a 500,
-  // and on SQLite `%00` matched every event in scope (D-90).
+  // Found by black-box testing: on Postgres these gave a 500,
+  // and on SQLite `%00` matched every event in scope.
   it.each([
     '/api/events?search=%00',
     '/api/events?search=a%00b',
@@ -726,7 +726,7 @@ describe('Events: search (spec 3)', () => {
   });
 });
 
-describe('Events: per-user rate limit (spec 3)', () => {
+describe('Events: per-user rate limit', () => {
   let s: Setup;
 
   beforeAll(async () => {

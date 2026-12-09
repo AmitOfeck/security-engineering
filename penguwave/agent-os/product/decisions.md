@@ -25,7 +25,7 @@ The architectural choices that shape the system most. Start here; each links to 
 | [D-77](#d-77-every-non-public-route-declares-what-it-needs) | Every route declares the permission it needs, and a route that forgets is refused, so authorization is deny by default like authentication |
 | [D-79](#d-79-authorization-failures-in-the-security-log) | Refused requests and by-id misses are logged without telling "missing" from "someone else's", so probing shows in the log without a second, unscoped way to read events |
 | [D-84](#d-84-the-scope-function-returns-all-own-or-none) | One scope function decides which events a caller may see, and every read (list, count, by id, tags) starts from it inside the SQL query |
-| [D-93](#d-93-disabling-a-user-ends-all-their-sessions-a-role-change-does-not) | Disabling a user ends all their sessions at once and re-enabling brings none back; deleting removes them; a role change keeps the session and applies on the next request |
+| [D-93](#d-93-disabling-a-user-ends-all-their-sessions-a-role-change-does-not) | Disabling a user ends all their sessions at once and re-enabling brings none back; deleting removes them; a role change keeps the session and applies at once on admin routes, within 15 minutes elsewhere (D-150) |
 | [D-95](#d-95-the-last-admin-rule-is-one-conditional-statement-under-an-in-process-lock) | The last-admin rule is one conditional SQL statement, and these changes run one at a time in the process, so two admins removing each other at once cannot both succeed; one instance only |
 | [D-104](#d-104-get-apiauthme-returns-the-callers-permissions) | The frontend shows links from the permissions `/me` returns, never from role names; display only, the server enforces |
 | [D-134](#d-134-depth-and-shape-a-radius-and-shadow-scale-cards-pills-and-a-translucent-bar) | The modern look is CSS only: a cool-neutral palette, cards, pills, short motion and a mobile reflow, with no component or markup changed (D-132 to D-137) |
@@ -38,10 +38,9 @@ The architectural choices that shape the system most. Start here; each links to 
 | [D-141](#d-141-an-out-of-range-page-in-the-url-is-replaced-with-the-last-page) | A page number past the end in the URL is replaced with the last page, so no one sees "Page 2 of 1" |
 | [D-142](#d-142-one-command-to-run-locally-a-root-npm-script-with-concurrently) | `npm run setup` and `npm run dev` from `penguwave/` start both apps on any OS; secrets in `.env` stay a deliberate manual step |
 | [D-143](#d-143-dependency-updates-inside-the-current-ranges-an-install-script-allowlist-and-a-blocking-frontend-audit) | Frontend dependencies updated inside their ranges, install scripts allowlisted as in the backend, and the production audit now blocks frontend CI |
-| [D-144](#d-144-nodejs-26-declared-and-enforced-in-both-apps) | Node.js 26 declared and enforced with `engine-strict` in both apps, so the wrong version fails at install with a clear message |
+| [D-144](#d-144-nodejs-26-declared-and-enforced-in-both-apps) | The Node.js version is declared and enforced with `engine-strict` in both apps, so the wrong version fails at install with a clear message (22.23.4 since D-155) |
 | [D-145](#d-145-the-frontend-csp-is-documented-and-enforced-by-vite-preview) | A strict CSP with no inline code, enforced by `vite preview` so the build is tested against the policy the README gives for production |
-| [D-153](#d-153-the-readme-labels-the-process-folders-as-optional-reading) | The README says the process folders (`agent-os/`, `.claude/`, `.archify/`) are optional reading, so a grader knows what to skip |
-| [D-154](#d-154-a-beyond-the-brief-section-in-the-readme) | The README names the four features that go past the assignment and why, so they read as deliberate, not as sprawl |
+| [D-153](#d-153-the-readme-labels-the-process-folders-as-optional-reading) | The README says the process folders (`agent-os/`, `CLAUDE.md`, `.claude/commands/`) are optional reading, so a grader knows what to skip |
 
 ## D-1: Backend stack — NestJS, TypeScript, TypeORM, SQLite
 - **Decision:** NestJS (TypeScript) with TypeORM over SQLite. Tests with Jest and supertest. *(Amended by D-36: NestJS 12, Vitest instead of Jest.)*
@@ -302,6 +301,7 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** In December 2026, Node.js 26 is the Active LTS line; Node.js 22 is in maintenance. The NestJS 12 CLI needs Node.js 22.22 or later, and its installation fails with npm 10, which Node.js 22 ships; Node.js 26 ships npm 11.
 - **Alternatives:** Node.js 24 (maintenance LTS, also ships npm 11); Node.js 22 with a manual npm upgrade (an extra step for the reviewer on an older line).
 - **Trade-off:** Native modules (`better-sqlite3`, `argon2`) must support Node.js 26; checked when they are added (T8, T10). A reviewer on an older Node.js must upgrade.
+- **Superseded by D-155:** the project now runs on Node.js 22.23.4.
 
 ## D-36: NestJS 12, ESM, Vitest and oxlint
 - **Decision:** The backend uses NestJS 12, the current major version, with the toolchain its CLI generates: an ES module project, Vitest with supertest for tests, and oxlint (type-aware) for linting, plus Prettier. Amends D-1 (Jest) and D-24 (NestJS 11).
@@ -1146,9 +1146,29 @@ The architectural choices that shape the system most. Start here; each links to 
 - **Why:** An independent review (2026-12-09, `docs/assignment-mapping.md`) found that a grader meets about 60 process files and cannot tell whether they must read them. The assignment asks for a clear, focused submission (A-0.1) and allows AI tools, and the process shows how we reasoned, so the folders stay and are labelled.
 - **Alternatives:** Delete the folders from the submission (loses the record of how decisions were made, which the assignment values); move them to a separate branch (the grader would not find them); leave them unlabelled (the grader may read them as noise).
 - **Trade-off:** The folders still add size to the repository. A grader who skips them misses the longer reasoning, which the README links reach anyway.
+- **Amended (2026-12-09):** `.archify/` is not committed, so the README no longer names it. The line became a short "Repository layout" note that points to the decision log and the threat model. The pasted spec-session prompt (`agent-os/spec-session-prompt.md`) was removed: it was a one-time session tool, not documentation.
 
 ## D-154: A "Beyond the brief" section in the README
 - **Decision:** README §5 lists, in one line each, the four features that go past the assignment: the database check on admin routes (D-150), the per-user rate limit (D-80), PostgreSQL by configuration, and the last-admin rule under concurrency (D-95). Known limitations becomes §6. Login rate limiting is not listed: it is a baseline defense against password guessing, not an extra.
 - **Why:** An independent review (2026-12-09, `docs/assignment-mapping.md`) said a grader could read these features as over-engineering against "keep it clear and focused" (A-0.1). Naming them as deliberate, with the reason, answers that without removing tested security code.
 - **Alternatives:** Remove the features (loses working, tested defenses close to submission; the per-user limit was the only real candidate); say nothing (the grader decides alone whether they are sprawl).
 - **Trade-off:** The README grows by about ten lines.
+- **Superseded (2026-12-09):** a second review found §5 repeated §2 and §3. Its points moved into §3 (per-user limit) and §4 (PostgreSQL); the other two were already in §2 and §3. Known limitations became §5 and now states the two main trade-offs (the 15-minute token window and the per-email lockout) plainly.
+
+## D-155: Node.js 22.23.4, the same version as the Gmail add-on
+- **Decision:** `.nvmrc` in `penguwave/`, `backend/` and `frontend/` is `22.23.4`, and `engines.node` is `^22.22.3 || ^24.15.0 || >=26`. `engine-strict=true` stays (D-144). Supersedes D-35.
+- **Why:** The repository has two projects, and the Gmail add-on pins Node.js 22.23.4 with `engine-strict`. With PenguWave on Node.js 26, a reviewer with one Node.js install could not run both. The range is the strictest one among our dependencies (`@angular-devkit/*`, used by the NestJS CLI). On 22.23.4 the full setup, lint, build and every test pass, with npm 10.9; the `ERR_REQUIRE_ESM` failure behind D-144 was on 22.11, before Node.js 22.12 loaded ES modules from `require`.
+- **Alternatives:** Keep Node.js 26 (two Node.js versions for one repository); drop `engine-strict` (a wrong version gives a confusing error instead of a clear one).
+- **Trade-off:** Node.js 22 is in maintenance LTS, not active LTS. It still gets security fixes until April 2027, past the life of this assignment.
+
+## D-156: `DB_SSL` turns on TLS for PostgreSQL
+- **Decision:** An optional `DB_SSL` variable, `true` or `false`, off when unset. With `true`, the PostgreSQL connection uses TLS and verifies the server's certificate (`rejectUnauthorized: true`) against Node.js's trusted CAs; a private CA is added with Node.js's own `NODE_EXTRA_CA_CERTS`. SQLite ignores it. Tests: `environment.spec.ts`, `database.module.spec.ts`.
+- **Why:** The README recommends PostgreSQL in production, where the database usually runs on another machine. Without TLS, passwords and event data would cross the network in clear text. A review found there was no way to turn it on.
+- **Alternatives:** Always on (breaks the local Docker database used by the PostgreSQL tests, which has no certificate); separate variables for a CA file and client certificates (more settings than this project needs; `NODE_EXTRA_CA_CERTS` covers a private CA).
+- **Trade-off:** One more variable. Mutual TLS (client certificates) is not supported.
+
+## D-157: The dev proxy follows the API's `PORT`
+- **Decision:** `frontend/vite.config.ts` sends `/api` to `localhost:<PORT>`, where `PORT` comes from the environment, else from `backend/.env`, else 3001. The backend already reads `PORT` the same way, so one setting moves both. `PORT=3917 npm run dev` starts everything on another API port.
+- **Why:** A review found that with port 3001 taken, `npm run dev` failed with `EADDRINUSE` and the API could not move without editing code.
+- **Alternatives:** A separate `API_PORT` variable for the frontend (two settings that must match); a fixed port with a "port must be free" note (the previous behavior).
+- **Trade-off:** The frontend config reads one value from the backend's `.env`. Checked by hand (`PORT=3917 npm run dev` with 3001 and 5173 taken); there is no automated test of the Vite config.

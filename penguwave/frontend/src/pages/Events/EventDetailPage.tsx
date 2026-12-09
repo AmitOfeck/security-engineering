@@ -7,7 +7,7 @@ import { useEvent } from "@/pages/Events/hooks/useEvent";
 import { EVENTS_TEXT } from "@/pages/Events/constants";
 import styles from "./EventDetailPage.module.css";
 
-/** One event on its own route, /events/:id (K30). */
+/** One event on its own route, /events/:id. */
 const EventDetailPage = () => {
   const { id = "" } = useParams();
   const event = useEvent(id);

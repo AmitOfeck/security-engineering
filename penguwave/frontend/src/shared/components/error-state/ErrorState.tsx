@@ -11,7 +11,7 @@ export interface ErrorStateProps extends Omit<ComponentProps<"div">, "children">
   onRetry?: () => void;
 }
 
-/** Shown when loading fails (F10). Announced at once; the message is text only. */
+/** Shown when loading fails. Announced at once; the message is text only. */
 export const ErrorState = ({ message, onRetry, className, ...rest }: ErrorStateProps) => {
   return (
     <div role="alert" className={cx(shared.inlineRow, className)} {...rest}>

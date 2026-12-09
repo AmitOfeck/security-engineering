@@ -28,9 +28,9 @@ import {
 import { User } from './user.entity.js';
 
 /**
- * The one owner of user data (D-72). Other modules read and, from spec 4,
+ * The one owner of user data. Other modules read and
  * change users only through this service; none of them registers the
- * `User` entity or reads the `users` table itself (D-76).
+ * `User` entity or reads the `users` table itself.
  */
 @Injectable()
 export class UsersService {
@@ -49,14 +49,15 @@ export class UsersService {
     return this.users.findOneBy({ id });
   }
 
-  /** Emails are stored in normal form (D-4, D-139). The result carries the hash: only login uses it. */
+  /** Emails are stored in normal form. The result carries the hash: only login uses it. */
   findByEmail(email: string): Promise<User | null> {
     return this.users.findOneBy({ email: normalizeEmail(email) });
   }
 
   /**
-   * The permissions of a role, read from `role_permissions` on every call:
-   * nothing is cached, so a change applies to the next request (D-82).
+   * The permissions of a role, read from `role_permissions` on every call.
+   * Nothing is cached, so a change applies to the next login, refresh or
+   * admin request; other routes use the permissions in the access token.
    * Strings that are not known permissions are dropped, so a typo in the
    * table can only take access away, never grant it.
    */
@@ -65,17 +66,17 @@ export class UsersService {
     return rows.map((row) => row.permission).filter(isPermission);
   }
 
-  /** Every user, in a fixed order on both databases (D-99, D-87). */
+  /** Every user, in a fixed order on both databases. */
   list(): Promise<User[]> {
     return this.users.find({ order: { email: 'ASC', id: 'ASC' } });
   }
 
   /**
-   * Creates an active user with a random id (D-20), an email in normal form
-   * (D-4, D-139) and an argon2id hash of the password (D-17). The unique
+   * Creates an active user with a random id, an email in normal form
+   * and an argon2id hash of the password. The unique
    * constraint decides whether the email is taken, so two racing creates
-   * give one user and one 409, never a 500 (D-100). The password never
-   * leaves this method; the log carries only ids and the new role (D-97).
+   * give one user and one 409, never a 500. The password never
+   * leaves this method; the log carries only ids and the new role.
    */
   async create(
     actorId: string,
@@ -113,9 +114,11 @@ export class UsersService {
 
   /**
    * Changes a user's role or status. Refused for the caller's own account
-   * (D-15), and refused with 409 when it would take `users:manage` from
-   * the last active user holding it (D-94). Disabling ends every session
-   * of the user (D-93); a role change applies on their next request (D-82).
+   *, and refused with 409 when it would take `users:manage` from
+   * the last active user holding it. Disabling ends every session
+   * of the user. A role change applies at once on admin routes, which
+   * read permissions from the database; other routes trust the access token
+   * until it expires, at most 15 minutes later.
    */
   update(
     actorId: string,
@@ -127,10 +130,10 @@ export class UsersService {
   }
 
   /**
-   * Deletes a user. Refused for the caller's own account (D-15) and for the
-   * last active user holding `users:manage` (D-94). Their refresh tokens go
+   * Deletes a user. Refused for the caller's own account and for the
+   * last active user holding `users:manage`. Their refresh tokens go
    * with them (`ON DELETE CASCADE`); their events stay, visible to admins
-   * only, and their id is never reused (D-20).
+   * only, and their id is never reused.
    */
   remove(actorId: string, id: string, ip: string | null): Promise<void> {
     return this.serialized(() => this.applyRemove(actorId, id, ip));
@@ -141,7 +144,7 @@ export class UsersService {
    * statement alone is not enough on Postgres: under READ COMMITTED two
    * admins removing each other each see the other as still active and
    * both succeed. One chain per process, so this holds for a single
-   * instance only (D-95); a failure releases the chain for the next call.
+   * instance only; a failure releases the chain for the next call.
    */
   private serialized<T>(work: () => Promise<T>): Promise<T> {
     const result = this.queue.then(work);
@@ -248,7 +251,7 @@ export class UsersService {
     return target;
   }
 
-  /** Active, and the role grants `users:manage` right now (D-94). */
+  /** Active, and the role grants `users:manage` right now. */
   private async isActiveManager(user: {
     role: string;
     status: string;
@@ -262,7 +265,7 @@ export class UsersService {
   /**
    * The last-admin rule inside the same statement as the change: it
    * applies only while another active user holds `users:manage`. Check and
-   * change are one atomic step, never a read followed by a write (D-95).
+   * change are one atomic step, never a read followed by a write.
    */
   private requireOtherActiveManager(
     query: UpdateQueryBuilder<User> | DeleteQueryBuilder<User>,

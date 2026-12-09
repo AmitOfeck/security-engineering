@@ -1,6 +1,6 @@
 import { containsPattern } from './events.service.js';
 
-describe('containsPattern (D-85)', () => {
+describe('containsPattern', () => {
   it.each([
     ['ransomware', '%ransomware%'],
     ['5.1%', '%5.1\\%%'],

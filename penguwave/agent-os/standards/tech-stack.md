@@ -11,7 +11,7 @@ Decisions behind these choices: `agent-os/product/decisions.md` (D-1, D-3, D-10,
 - In development, API calls go to `/api` and Vite proxies them to the backend (single origin).
 
 ## Backend
-- **Framework:** NestJS 12, TypeScript (strict mode), ES modules, Node.js 26 LTS. Located in `backend/` (D-35, D-36).
+- **Framework:** NestJS 12, TypeScript (strict mode), ES modules, Node.js 22 LTS (22.23.4, D-155). Located in `backend/` (D-35, D-36).
 - **Database:** SQLite through TypeORM, without Docker. Parameterized queries only; never interpolate input into SQL.
 - **Database portability (D-1):** the same code must run on SQLite and Postgres. Database choice lives only in the database config module. Services use repositories, never drivers. Portable types only (string ids, app-generated UUIDs for new records, UTC timestamps, string enums validated in code). No raw SQL; case-insensitive search via `LOWER(...) LIKE LOWER(...)`. Migrations written with TypeORM's schema API.
 - **Validation:** global `ValidationPipe` with `whitelist` and `forbidNonWhitelisted`; every request body and query is a DTO with class-validator rules.
@@ -24,4 +24,4 @@ Decisions behind these choices: `agent-os/product/decisions.md` (D-1, D-3, D-10,
 
 ## Running locally
 - Backend on port 3001, frontend on port 5173.
-- `npm run setup` then `npm run dev` from `penguwave/` installs and starts both (D-142). Node.js 26 for both apps (D-35, D-144).
+- `npm run setup` then `npm run dev` from `penguwave/` installs and starts both (D-142). Node.js 22.23.4 for both apps (D-144, D-155).

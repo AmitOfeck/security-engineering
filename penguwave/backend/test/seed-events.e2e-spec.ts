@@ -67,7 +67,7 @@ describe('Seed: permissions and events (e2e)', () => {
     ]);
   });
 
-  it('AC-4: keeps the owner of each event (D-19)', async () => {
+  it('AC-4: keeps the owner of each event', async () => {
     const repo = db.getRepository(SecurityEvent);
     expect(await repo.countBy({ userId: 'usr-001' })).toBe(21);
     expect(await repo.countBy({ userId: 'usr-002' })).toBe(17);
@@ -104,7 +104,7 @@ describe('Seed: permissions and events (e2e)', () => {
     expect(event.title).toBe('Changed by an admin');
   });
 
-  it('AC-10: accepts the word "unknown" as an IP and stores it unchanged (D-44)', async () => {
+  it('AC-10: accepts the word "unknown" as an IP and stores it unchanged', async () => {
     const event = await db
       .getRepository(SecurityEvent)
       .findOneByOrFail({ id: 'evt-024' });

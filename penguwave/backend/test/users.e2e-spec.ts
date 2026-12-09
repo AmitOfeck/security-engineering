@@ -104,7 +104,7 @@ async function setup() {
   };
   /**
    * A fresh admin with a token. The users routes share the per-user rate
-   * limit with events (D-98), so tests that send many requests use their
+   * limit with events, so tests that send many requests use their
    * own admin instead of the seed one.
    */
   const freshAdmin = async () => {
@@ -201,7 +201,7 @@ async function finish(s: Setup): Promise<void> {
   await s.app.close();
 }
 
-describe('Users: listing and access (spec 4)', () => {
+describe('Users: listing and access', () => {
   let s: Setup;
 
   beforeAll(async () => {
@@ -318,7 +318,7 @@ describe('Users: listing and access (spec 4)', () => {
       (await s.db.getRepository(User).findOneByOrFail({ id: USERS.viewer.id }))
         .status,
     ).toBe('active');
-    // The seed's disabled user cannot get a token at all (spec 2).
+    // The seed's disabled user cannot get a token at all.
     await login(s.app, USERS.disabled).expect(401);
   });
 
@@ -366,7 +366,7 @@ describe('Users: listing and access (spec 4)', () => {
   });
 });
 
-describe('Users: creating (spec 4)', () => {
+describe('Users: creating', () => {
   let s: Setup;
   let admin: Awaited<ReturnType<Setup['freshAdmin']>>;
 
@@ -412,7 +412,7 @@ describe('Users: creating (spec 4)', () => {
     expect(row.passwordHash.startsWith('$argon2id$')).toBe(true);
     expect(row.passwordHash).not.toContain(pw);
     const token = await s.token({ email: body.email, password: pw });
-    // `/me` also lists the permissions since spec 5b (D-104).
+    // `/me` also lists the permissions.
     expect((await me(s.app, token).expect(200)).body).toEqual({
       ...body,
       permissions: ['events:read:own'],
@@ -430,7 +430,7 @@ describe('Users: creating (spec 4)', () => {
     expect(await s.db.getRepository(User).count()).toBe(before);
   });
 
-  it('AC-2 (spec 6): a fullwidth look-alike of an existing email → 409, nothing added (D-139)', async () => {
+  it('AC-2: a fullwidth look-alike of an existing email → 409, nothing added', async () => {
     const before = await s.db.getRepository(User).count();
     const res = await create({
       email: '\uff41nalyst@penguwave.io',
@@ -441,7 +441,7 @@ describe('Users: creating (spec 4)', () => {
     expect(await s.db.getRepository(User).count()).toBe(before);
   });
 
-  it('AC-3 (spec 6): login with the fullwidth spelling signs in the same user (D-139)', async () => {
+  it('AC-3: login with the fullwidth spelling signs in the same user', async () => {
     const token = await s.token({
       email: '\uff41nalyst@penguwave.io',
       password: USERS.analyst.password,
@@ -652,7 +652,7 @@ describe('Users: creating (spec 4)', () => {
   });
 });
 
-describe('Users: the per-user rate limit is shared with events (spec 4)', () => {
+describe('Users: the per-user rate limit is shared with events', () => {
   let s: Setup;
 
   beforeAll(async () => {
@@ -688,7 +688,7 @@ describe('Users: the per-user rate limit is shared with events (spec 4)', () => 
   });
 });
 
-describe('Users: changing (spec 4)', () => {
+describe('Users: changing', () => {
   let s: Setup;
   let admin: Awaited<ReturnType<Setup['freshAdmin']>>;
 
@@ -713,7 +713,7 @@ describe('Users: changing (spec 4)', () => {
   ) => s.call('patch', `/api/users/${id}`, bearer, body, ip);
   const row = (id: string) => s.db.getRepository(User).findOneByOrFail({ id });
 
-  it('AC-16: a role change applies at once on admin routes and from the next refresh elsewhere (D-150); the refresh cookie keeps working', async () => {
+  it('AC-16: a role change applies at once on admin routes and from the next refresh elsewhere; the refresh cookie keeps working', async () => {
     const analyst = await s.addUser('analyst');
     const own = await s.session(analyst);
     await s.call('get', '/api/users', own.token).expect(403);
@@ -761,7 +761,7 @@ describe('Users: changing (spec 4)', () => {
       // Fresh-check route: 401, not 403, because the user is no longer active.
       await s.call('get', '/api/users', session.token).expect(401);
       await refresh(s.app, session.cookie).expect(401);
-      // Ordinary routes trust the token until it expires (D-150).
+      // Ordinary routes trust the token until it expires.
       await me(s.app, session.token).expect(200);
     }
 
@@ -779,7 +779,7 @@ describe('Users: changing (spec 4)', () => {
     ['role null', { role: null }],
     ['status locked', { status: 'locked' }],
     ['role Admin', { role: 'Admin' }],
-    // QA F-3: null is a value, not an absent field.
+    // null is a value, not an absent field.
     ['status null', { status: null }],
     ['role plus status null', { role: 'viewer', status: null }],
     ['role null plus status', { role: null, status: 'active' }],
@@ -951,7 +951,7 @@ describe('Users: changing (spec 4)', () => {
   });
 });
 
-describe('Users: deleting (spec 4)', () => {
+describe('Users: deleting', () => {
   let s: Setup;
   let admin: Awaited<ReturnType<Setup['freshAdmin']>>;
 
@@ -1075,7 +1075,7 @@ describe('Users: deleting (spec 4)', () => {
   });
 });
 
-describe('Users: at least one active admin remains (spec 4)', () => {
+describe('Users: at least one active admin remains', () => {
   let s: Setup;
   let users: UsersService;
   // An actor that is not an active admin, so the caller does not count (AC-26).
@@ -1160,7 +1160,7 @@ describe('Users: at least one active admin remains (spec 4)', () => {
   });
 });
 
-describe('Users: two admins removing each other at once (spec 4)', () => {
+describe('Users: two admins removing each other at once', () => {
   let s: Setup;
 
   beforeAll(async () => {
@@ -1173,7 +1173,7 @@ describe('Users: two admins removing each other at once (spec 4)', () => {
     await finish(s);
   });
 
-  /** Active users whose role grants users:manage right now (D-94). */
+  /** Active users whose role grants users:manage right now. */
   const activeManagers = async () => {
     const managers = await s.db
       .getRepository(RolePermission)

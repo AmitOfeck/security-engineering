@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { Pagination } from "../Pagination";
 import shared from "@/shared/components/shared.module.css";
 
-describe("Pagination (D-129)", () => {
+describe("Pagination", () => {
   it("shows the page out of the page count, at least one page", () => {
     const { rerender } = render(<Pagination page={2} total={45} pageSize={20} onPageChange={() => {}} />);
     expect(screen.getByRole("navigation", { name: "Pagination" })).toHaveTextContent("Page 2 of 3");

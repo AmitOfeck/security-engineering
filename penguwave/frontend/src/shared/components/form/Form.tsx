@@ -10,7 +10,7 @@ export interface FormProps extends ComponentProps<"form"> {
 }
 
 /**
- * Every form (D-128): stacks its fields, shows an optional title, and announces
+ * Every form: stacks its fields, shows an optional title, and announces
  * the submit error as text in one place. Other props go to the <form>.
  */
 export const Form = ({ title, error, className, children, ...rest }: FormProps) => (

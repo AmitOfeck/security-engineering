@@ -1,6 +1,6 @@
 import { normalizeEmail } from './email.js';
 
-describe('normalizeEmail (D-139)', () => {
+describe('normalizeEmail', () => {
   it('AC-1: folds fullwidth letters into plain ASCII', () => {
     expect(normalizeEmail('ＡＮＡＬＹＳＴ@penguwave.io')).toBe('analyst@penguwave.io');
     expect(normalizeEmail('ａnalyst@penguwave.io')).toBe('analyst@penguwave.io');

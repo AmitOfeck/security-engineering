@@ -55,7 +55,7 @@ describe('Rate limits on authentication (e2e, real limits)', () => {
     await login(app, USERS.analyst).expect(200);
   });
 
-  it('AC-4 (spec 6): a fullwidth look-alike shares the counter of the plain email (D-139)', async () => {
+  it('AC-4: a fullwidth look-alike shares the counter of the plain email', async () => {
     const ip = nextIp();
     const lookAlike = { email: '\uff41nalyst@penguwave.io' };
     for (let i = 0; i < 3; i++) {
@@ -106,7 +106,7 @@ describe('Rate limits on authentication (e2e, real limits)', () => {
   );
 
   it('AC-15: the 21st login or refresh in a minute from one address is a 429', async () => {
-    // Logout does not count since D-114; login and refresh share the budget.
+    // Logout does not count, so it can always end a session; login and refresh share the budget.
     const ip = nextIp();
     for (let i = 0; i < 20; i++) {
       await logout(app, undefined, ip).expect(200);
@@ -118,7 +118,7 @@ describe('Rate limits on authentication (e2e, real limits)', () => {
     await refresh(app).expect(401);
   });
 
-  it('QA F-1: logout still ends the session after the address used up its auth budget (D-114)', async () => {
+  it('logout still ends the session after the address used up its auth budget', async () => {
     const ip = nextIp();
     const session = await login(app, USERS.analyst, ip).expect(200);
     const cookie = refreshCookie(session);

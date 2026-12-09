@@ -15,7 +15,7 @@ const FIELDS: DetailField<Item>[] = [
 
 const ITEM: Item = { name: "Alpha", note: "<img src=x onerror=alert(1)>" };
 
-describe("DetailList (D-126)", () => {
+describe("DetailList", () => {
   it("renders one term and one definition per field, in order", () => {
     const { container } = render(<DetailList fields={FIELDS} item={ITEM} />);
     expect([...container.querySelectorAll("dt")].map((dt) => dt.textContent)).toEqual(["Name", "Note"]);

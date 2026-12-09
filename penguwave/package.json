@@ -1,13 +1,13 @@
 {
   "name": "penguwave-dev",
   "private": true,
-  "description": "Runs the PenguWave backend and frontend together for local development (D-142).",
+  "description": "Runs the PenguWave backend and frontend together for local development.",
   "scripts": {
     "setup": "npm ci && npm ci --prefix backend && npm ci --prefix frontend && node scripts/create-env.mjs",
     "dev": "concurrently --kill-others --names api,web --prefix-colors blue,magenta \"npm run start:dev --prefix backend\" \"npm run dev --prefix frontend\""
   },
   "engines": {
-    "node": ">=26"
+    "node": "^22.22.3 || ^24.15.0 || >=26"
   },
   "devDependencies": {
     "concurrently": "10.0.7"

@@ -8,14 +8,14 @@ import shared from "@/shared/components/shared.module.css";
 import styles from "./userColumns.module.css";
 
 export interface UserColumnsOptions {
-  /** The signed-in admin. The server refuses self-changes (D-15); the row says so up front. */
+  /** The signed-in admin. The server refuses self-changes; the row says so up front. */
   currentUserId: string | null;
   onRoleChange: (user: User, role: Role) => void;
   onStatusChange: (user: User, status: UserStatus) => void;
   onDelete: (user: User) => void;
 }
 
-/** The columns of the users list (D-123). Built from the page's handlers. */
+/** The columns of the users list. Built from the page's handlers. */
 export const buildUserColumns = ({
   currentUserId,
   onRoleChange,

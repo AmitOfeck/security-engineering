@@ -1,4 +1,4 @@
-/* A raised card with a soft primary glow around it (D-134). */
+/* A raised card with a soft primary glow around it. */
 .page {
   max-width: var(--modal-width);
   margin: var(--space-8) auto;

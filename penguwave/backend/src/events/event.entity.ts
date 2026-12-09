@@ -15,14 +15,14 @@ export class SecurityEvent {
   id: string;
 
   /**
-   * The analyst the event is assigned to (D-5). No foreign key: events stay
-   * when their owner is deleted (D-20). Never returned by the API (D-13).
+   * The analyst the event is assigned to. No foreign key: events stay
+   * when their owner is deleted. Never returned by the API.
    */
   @Index()
   @Column({ type: 'varchar', length: 64 })
   userId: string;
 
-  /** ISO-8601 UTC string; string order equals time order (D-28). */
+  /** ISO-8601 UTC string; string order equals time order. */
   @Index()
   @Column({ type: 'varchar', length: 24 })
   timestamp: string;

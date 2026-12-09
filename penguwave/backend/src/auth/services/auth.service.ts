@@ -19,7 +19,7 @@ export interface SessionTokens {
 
 /**
  * Login, refresh and logout. Every failure looks the same from outside;
- * the reason goes only to the security log, never to the client (D-15).
+ * the reason goes only to the security log, never to the client.
  */
 @Injectable()
 export class AuthService implements OnModuleInit {
@@ -76,8 +76,8 @@ export class AuthService implements OnModuleInit {
   /**
    * Rotates the refresh token. Returns null when the token is missing,
    * unknown, expired or reused, or the user is gone or disabled. Reuse
-   * revokes the session and is logged (D-3, D-21); a normal refresh is not
-   * logged (D-70).
+   * revokes the session and is logged; a normal refresh is not
+   * logged.
    */
   async refresh(
     token: string,
@@ -124,7 +124,7 @@ export class AuthService implements OnModuleInit {
   /**
    * The caller as the database has them now, or null if the user is gone or
    * disabled, or the session has ended. Used only for fresh-check routes
-   * (D-150); every other route trusts the access token.
+   *; every other route trusts the access token.
    */
   async currentUser(
     userId: string,
@@ -152,9 +152,9 @@ export class AuthService implements OnModuleInit {
     refreshToken: IssuedRefreshToken,
   ): Promise<SessionTokens> {
     // The token carries what the guard needs, so it can accept a request
-    // without the database (D-150). Login and refresh already checked that
+    // without the database. Login and refresh already checked that
     // the user is active; the permissions are those of the role right now.
-    // `sid` ties the token to its session for fresh-check routes (D-64).
+    // `sid` ties the token to its session for fresh-check routes.
     const accessToken = await this.jwt.signAsync({
       sub: user.id,
       sid: refreshToken.familyId,

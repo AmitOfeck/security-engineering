@@ -10,7 +10,7 @@ import {
 import { HttpAdapterHost } from '@nestjs/core';
 
 /**
- * Writes every error as `{ "error": "<message>" }` (C-3.3). Client errors keep
+ * Writes every error as `{ "error": "<message>" }`. Client errors keep
  * their message; anything else becomes a generic 500 and the details go only
  * to the log, never to the response.
  */

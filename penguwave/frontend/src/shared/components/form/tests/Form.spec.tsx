@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { Form } from "../Form";
 import styles from "../Form.module.css";
 
-describe("Form (D-128)", () => {
+describe("Form", () => {
   it("renders the fields and forwards form attributes and className", async () => {
     const onSubmit = vi.fn((e: React.FormEvent) => e.preventDefault());
     const { container } = render(

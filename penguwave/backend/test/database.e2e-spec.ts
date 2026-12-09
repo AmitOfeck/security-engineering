@@ -46,7 +46,7 @@ describe('Database schema (e2e)', () => {
     expect(await db.showMigrations()).toBe(false); // nothing pending
   });
 
-  it('AC-50: refresh tokens carry a required session expiry (D-61)', async () => {
+  it('AC-50: refresh tokens carry a required session expiry', async () => {
     const runner = db.createQueryRunner();
     try {
       const table = await runner.getTable('refresh_tokens');

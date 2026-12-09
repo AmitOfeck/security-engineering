@@ -49,7 +49,7 @@ afterEach(() => {
   FakeBroadcastChannel.open.clear();
 });
 
-describe("session (D-106, D-107)", () => {
+describe("session", () => {
   it("AC-12: three requests that get 401 together cause exactly one refresh, then each is retried once", async () => {
     const api = installFetchMock().on("POST", "/api/auth/refresh", session("new-token"));
     usersOnlyFor(api, "new-token");

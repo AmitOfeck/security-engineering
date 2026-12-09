@@ -18,13 +18,13 @@ import type {
 import { toEventResponse } from './event.response.js';
 import type { ListEventsQuery } from './list-events.query.js';
 
-/** Most events in a plain-array response (D-78), equal to the largest page. */
+/** Most events in a plain-array response, equal to the largest page. */
 export const PLAIN_LIST_LIMIT = 100;
 export const DEFAULT_PAGE_SIZE = 20;
 
 /**
  * A LIKE pattern that matches `text` literally anywhere: `\`, `%` and `_`
- * lose their wildcard meaning (D-85). Used with an explicit `ESCAPE '\'`,
+ * lose their wildcard meaning. Used with an explicit `ESCAPE '\'`,
  * because SQLite has no default escape character and Postgres has one.
  */
 export function containsPattern(text: string): string {
@@ -33,7 +33,7 @@ export function containsPattern(text: string): string {
 
 /**
  * Reads events for one caller. Every query starts from `scoped()`, which
- * puts the caller's scope into the SQL (D-84): the list, its total and the
+ * puts the caller's scope into the SQL: the list, its total and the
  * lookup by id cannot see more than the caller may, and tags are loaded only
  * for events that came out of the scoped query.
  */
@@ -74,7 +74,7 @@ export class EventsService {
       );
     }
     if (query.tag) {
-      // EXISTS, not a join: one row per event, so paging and total stay right (D-29).
+      // EXISTS, not a join: one row per event, so paging and total stay right.
       filtered.andWhere(
         (qb) =>
           `EXISTS ${qb
@@ -87,7 +87,7 @@ export class EventsService {
         { tag: query.tag },
       );
     }
-    // Newest first; the id breaks ties so pages never overlap (D-87).
+    // Newest first; the id breaks ties so pages never overlap.
     filtered.orderBy('e.timestamp', 'DESC').addOrderBy('e.id', 'ASC');
 
     if (query.page === undefined && query.pageSize === undefined) {
@@ -105,8 +105,8 @@ export class EventsService {
 
   /**
    * One event, if the caller may see it. A missing event and someone else's
-   * event give the same 404 (D-5), and both are logged the same way, so the
-   * log shows probing without a second, unscoped read (D-79).
+   * event give the same 404, and both are logged the same way, so the
+   * log shows probing without a second, unscoped read.
    */
   async findOne(
     user: AuthenticatedUser,
@@ -130,7 +130,7 @@ export class EventsService {
     return response;
   }
 
-  /** The starting point of every read: the caller's scope as SQL (D-84). */
+  /** The starting point of every read: the caller's scope as SQL. */
   private scoped(user: AuthenticatedUser): SelectQueryBuilder<SecurityEvent> {
     const query = this.events.createQueryBuilder('e');
     const scope = eventScope(user);
@@ -143,7 +143,7 @@ export class EventsService {
     return query;
   }
 
-  /** Tags for events already in scope, in one query, sorted (D-29, D-87). */
+  /** Tags for events already in scope, in one query, sorted. */
   private async withTags(events: SecurityEvent[]): Promise<EventResponse[]> {
     const ids = events.map((event) => event.id);
     const rows =

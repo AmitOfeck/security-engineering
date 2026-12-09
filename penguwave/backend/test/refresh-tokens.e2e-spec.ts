@@ -88,11 +88,11 @@ describe('Refresh-token sessions (e2e, real database)', () => {
       service.rotate(token),
     ]);
     expect(results.map((r) => r.status).sort()).toEqual(['reused', 'rotated']);
-    // The server stays strict (D-62): the session is gone.
+    // The server stays strict: the session is gone.
     expect(await service.isSessionActive(familyId)).toBe(false);
   });
 
-  it('AC-17 (spec 4): revokeAllForUser ends every session of that user and no other', async () => {
+  it('AC-17: revokeAllForUser ends every session of that user and no other', async () => {
     const first = await service.startSession('usr-002');
     const second = await service.startSession('usr-002');
     const other = await service.startSession('usr-003');

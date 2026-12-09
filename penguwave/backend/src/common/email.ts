@@ -1,5 +1,5 @@
 /**
- * The one form in which an email is stored and compared (D-4, D-139).
+ * The one form in which an email is stored and compared.
  *
  * - `trim()` drops surrounding spaces.
  * - `normalize('NFKC')` turns look-alike "compatibility" characters into

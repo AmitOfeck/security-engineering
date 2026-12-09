@@ -8,7 +8,7 @@ import {
 } from '../../../scripts/create-env.mjs';
 import { validateEnvironment } from './environment.js';
 
-// `npm run setup` writes backend/.env with this script (D-152).
+// `npm run setup` writes backend/.env with this script.
 const example = join(import.meta.dirname, '..', '..', '.env.example');
 
 /** NAME=value lines, as the backend's dotenv loader reads them. */
@@ -18,7 +18,7 @@ function parse(text: string): Record<string, string> {
   );
 }
 
-describe('create-env (D-152)', () => {
+describe('create-env', () => {
   const dir = mkdtempSync(join(tmpdir(), 'penguwave-env-'));
 
   it('AC-1: writes a .env the backend accepts, with every demo password set', () => {

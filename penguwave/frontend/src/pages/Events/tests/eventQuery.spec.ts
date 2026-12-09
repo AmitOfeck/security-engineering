@@ -3,7 +3,7 @@ import { parseEventQuery, toSearchParams } from "@/pages/Events/hooks/eventQuery
 
 const parse = (query: string) => parseEventQuery(new URLSearchParams(query));
 
-describe("event query in the URL (D-54, D-55)", () => {
+describe("event query in the URL", () => {
   it("AC-26: reads valid values", () => {
     expect(parse("severity=HIGH&search=phish&tag=lateral-movement&page=3")).toEqual({
       filters: { severity: "HIGH", search: "phish", tag: "lateral-movement" },

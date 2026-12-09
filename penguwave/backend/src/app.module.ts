@@ -34,7 +34,7 @@ import { UsersModule } from './users/users.module.js';
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
     {
       // Every body, query and parameter is validated against its DTO;
-      // unknown fields are rejected, not silently dropped (D-1).
+      // unknown fields are rejected, not silently dropped.
       provide: APP_PIPE,
       useValue: new StrictValidationPipe({
         whitelist: true,

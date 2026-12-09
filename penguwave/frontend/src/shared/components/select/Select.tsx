@@ -11,7 +11,7 @@ const sizeClass: Record<FieldSize, string> = {
 };
 
 /**
- * A labelled native select built from typed options (D-124). It reports only
+ * A labelled native select built from typed options. It reports only
  * values from `options`, so callers need no check of their own.
  * `className` styles the wrapper.
  */

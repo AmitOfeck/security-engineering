@@ -8,12 +8,12 @@ const sources = Object.entries(
 
 describe("source rules (frontend.md)", () => {
   it.each([
-    ["innerHTML", "renders HTML from data (K4)"],
-    ["dangerouslySetInnerHTML", "renders HTML from data (K4)"],
-    ["console.", "can leak tokens or passwords (K8)"],
-    ["localStorage", "is readable by any script (K9)"],
-    ["sessionStorage", "is readable by any script (K9)"],
-    ["style={{", "bypasses the design tokens (K24)"],
+    ["innerHTML", "renders HTML from data"],
+    ["dangerouslySetInnerHTML", "renders HTML from data"],
+    ["console.", "can leak tokens or passwords"],
+    ["localStorage", "is readable by any script"],
+    ["sessionStorage", "is readable by any script"],
+    ["style={{", "bypasses the design tokens"],
   ])("AC-53: no source file contains %s, which %s", (needle) => {
     const offenders = sources.filter(([, text]) => String(text).includes(needle)).map(([path]) => path);
     expect(offenders).toEqual([]);
@@ -35,8 +35,8 @@ const sharedNames = sharedTypes.flatMap((text) =>
   [...text.matchAll(/^export (?:const|interface|type|function) (\w+)/gm)].map((match) => match[1]),
 );
 
-describe("layout rules (D-118, D-121)", () => {
-  it("tests end in .spec and sit in a tests/ folder (D-118)", () => {
+describe("layout rules", () => {
+  it("tests end in .spec and sit in a tests/ folder", () => {
     const misplaced = allPaths.filter(
       (path) => /\.test\.tsx?$/.test(path) || (/\.spec\.tsx?$/.test(path) && !path.includes("/tests/")),
     );
@@ -47,14 +47,14 @@ describe("layout rules (D-118, D-121)", () => {
     expect(sharedNames).toEqual(expect.arrayContaining(["SecurityEvent", "User", "ROLES", "isRole"]));
   });
 
-  it("no source file declares again a type, list or guard from @shared/types (D-121)", () => {
+  it("no source file declares again a type, list or guard from @shared/types", () => {
     const declaration = new RegExp(`^\\s*(?:export\\s+)?(?:interface|type|const|function) (?:${sharedNames.join("|")})\\b`, "m");
     const offenders = sources.filter(([, text]) => declaration.test(String(text))).map(([path]) => path);
     expect(offenders).toEqual([]);
   });
 });
 
-describe("placement rules (D-129)", () => {
+describe("placement rules", () => {
   // A page component that uses nothing of its page (its hooks, constants or
   // the wire types) is generic and belongs in src/shared/components.
   it("every page component uses its page or the wire types", () => {
@@ -74,7 +74,7 @@ const stylesheets = Object.keys(import.meta.glob("/src/**/*.module.css")).map(
   (path) => [path, readFileSync(`.${path}`, "utf8")] as const,
 );
 
-describe("style rules (D-130)", () => {
+describe("style rules", () => {
   it("the check sees the CSS Modules", () => {
     expect(stylesheets.length).toBeGreaterThan(15);
   });

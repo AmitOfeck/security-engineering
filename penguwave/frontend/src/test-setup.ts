@@ -7,7 +7,7 @@ import { queryClient } from "@/app/queryClient";
 
 installDialogStubs();
 
-// Tests keep the retry rules (D-112) but not the wait between tries.
+// Tests keep the retry rules but not the wait between tries.
 queryClient.setDefaultOptions({
   ...queryClient.getDefaultOptions(),
   queries: { ...queryClient.getDefaultOptions().queries, retryDelay: 0 },
@@ -18,7 +18,7 @@ afterEach(() => {
   queryClient.clear();
   const mock = takeFetchMock();
   vi.unstubAllGlobals();
-  // Every request a test does not expect fails it (testing.md, D-108).
+  // Every request a test does not expect fails it (testing.md).
   if (mock && mock.unmatched.length > 0) {
     throw new Error(`Unexpected requests: ${mock.unmatched.join(", ")}`);
   }

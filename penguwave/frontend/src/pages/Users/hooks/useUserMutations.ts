@@ -18,7 +18,7 @@ export const useUserMutations = () => {
   const refetchUsers = () => queryClient.invalidateQueries({ queryKey: usersQueryKey });
   const showError = (error: unknown) => showToast({ tone: "error", text: messageFor(error) });
 
-  // The server assigns the id and sets the status to active (K15). The
+  // The server assigns the id and sets the status to active. The
   // variables hold the password, so the form resets this mutation when it
   // settles, and gcTime 0 drops it from the cache as soon as the form is gone.
   const create = useMutation({

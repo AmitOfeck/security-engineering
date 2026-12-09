@@ -23,10 +23,10 @@ import { toUserResponse } from './user.response.js';
 import { UsersService } from './users.service.js';
 
 /**
- * User management, for holders of `users:manage` only (C-5.4, D-77). The
+ * User management, for holders of `users:manage` only. The
  * permissions guard runs before validation, so anyone else gets 403 whatever
  * the body or id, and learns nothing about users. Requests count toward
- * the caller's per-user budget, shared with events (D-98).
+ * the caller's per-user budget, shared with events.
  */
 @RequirePermissions('users:manage')
 @UseGuards(UserThrottlerGuard)

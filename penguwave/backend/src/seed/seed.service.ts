@@ -24,7 +24,7 @@ type PasswordVariable =
   | 'SEED_VIEWER_PASSWORD'
   | 'SEED_DISABLED_PASSWORD';
 
-/** The seed users of D-19. Ids match the owners in the mock events (D-5). */
+/** The four demo users. Ids match the owners in the mock events. */
 const SEED_USERS: {
   id: string;
   email: string;
@@ -63,9 +63,9 @@ const SEED_USERS: {
 ];
 
 /**
- * Seeds the database on every start, after migrations (D-31). Insert-only: it
- * creates what is missing and never changes existing rows (D-26); users are
- * created on the first start only (D-102). Everything
+ * Seeds the database on every start, after migrations. Insert-only: it
+ * creates what is missing and never changes existing rows; users are
+ * created on the first start only. Everything
  * runs in one transaction, so a failure writes nothing and stops startup.
  */
 @Injectable()
@@ -98,11 +98,11 @@ export class SeedService implements OnApplicationBootstrap {
 
   /**
    * Creates the seed users on the first start only, while the users table is
-   * empty (D-102). After that, users are managed through the API: a deleted
+   * empty. After that, users are managed through the API: a deleted
    * seed user stays deleted, and its email may be reused. The table cannot
    * become empty again through the API, because one active admin always
-   * remains (D-95). The passwords' length was already checked with the rest
-   * of the configuration (D-17, D-32).
+   * remains. The passwords' length was already checked with the rest
+   * of the configuration.
    */
   private async seedUsers(manager: EntityManager): Promise<number> {
     const repo = manager.getRepository(User);

@@ -1,4 +1,4 @@
-// Runs the e2e suite against Postgres to check database portability (D-1).
+// Runs the e2e suite against Postgres to check database portability.
 // Starts a throwaway Postgres container bound to localhost, runs the suite
 // with DB_TYPE=postgres, and always removes the container. Needs Docker.
 import { spawnSync } from 'node:child_process';

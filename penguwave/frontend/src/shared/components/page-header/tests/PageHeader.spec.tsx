@@ -4,7 +4,7 @@ import { PageHeader } from "../PageHeader";
 import styles from "../PageHeader.module.css";
 import shared from "@/shared/components/shared.module.css";
 
-describe("PageHeader (D-127)", () => {
+describe("PageHeader", () => {
   it("renders the title as the page's h1, large by default", () => {
     render(<PageHeader title="Security Events" />);
     const heading = screen.getByRole("heading", { level: 1, name: "Security Events" });

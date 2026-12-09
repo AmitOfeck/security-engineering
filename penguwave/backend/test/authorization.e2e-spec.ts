@@ -47,7 +47,7 @@ class WhoAmIController {
   }
 }
 
-/** Test-only route that nobody marked: must be refused (D-77). */
+/** Test-only route that nobody marked: must be refused. */
 @Controller('test-unmarked')
 class UnmarkedController {
   @Get()
@@ -69,7 +69,7 @@ class MixedController {
 
 const FORBIDDEN = { error: 'Forbidden' };
 
-describe('Authorization: the caller on the request (spec 3)', () => {
+describe('Authorization: the caller on the request', () => {
   let app: INestApplication;
   let db: DataSource;
   const logger = new CapturingLogger();
@@ -132,7 +132,7 @@ describe('Authorization: the caller on the request (spec 3)', () => {
     }
   });
 
-  it('AC-13: a permission added in the database shows after refresh; the same token keeps the old ones until it expires (D-150)', async () => {
+  it('AC-13: a permission added in the database shows after refresh; the same token keeps the old ones until it expires', async () => {
     const repo = db.getRepository(RolePermission);
     const res = await login(app, USERS.viewer).expect(200);
     const token = res.body.token as string;
@@ -155,7 +155,7 @@ describe('Authorization: the caller on the request (spec 3)', () => {
     }
   });
 
-  it('AC-13b: users:manage removed from a role is refused at once on admin routes, with the same token (D-150)', async () => {
+  it('AC-13b: users:manage removed from a role is refused at once on admin routes, with the same token', async () => {
     const repo = db.getRepository(RolePermission);
     const token = await accessToken(app, USERS.admin);
     tokens.push(token);
@@ -174,7 +174,7 @@ describe('Authorization: the caller on the request (spec 3)', () => {
   });
 });
 
-describe('Authorization: every route declares what it needs (spec 3)', () => {
+describe('Authorization: every route declares what it needs', () => {
   let app: INestApplication;
   const logger = new CapturingLogger();
   const tokens: string[] = [];
@@ -236,7 +236,7 @@ describe('Authorization: every route declares what it needs (spec 3)', () => {
   );
 });
 
-describe('Authorization: the list of routes and their requirements (spec 3)', () => {
+describe('Authorization: the list of routes and their requirements', () => {
   let app: INestApplication;
 
   beforeAll(async () => {
@@ -295,7 +295,7 @@ describe('Authorization: the list of routes and their requirements (spec 3)', ()
     return routes;
   }
 
-  it('AC-5 (spec 3), AC-4 (spec 4): every route and what it requires', () => {
+  it('AC-5, AC-4: every route and what it requires', () => {
     expect(routeRequirements()).toEqual({
       'GET /api/health': 'public',
       'POST /api/auth/login': 'public',

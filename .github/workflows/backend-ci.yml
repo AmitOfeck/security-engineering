@@ -1,4 +1,4 @@
-# Backend CI (D-51): build, lint, tests on SQLite and Postgres, dependency audit.
+# Backend CI: build, lint, tests on SQLite and Postgres, dependency audit.
 name: Backend CI
 
 on:
@@ -40,13 +40,13 @@ jobs:
           cache: npm
           cache-dependency-path: penguwave/backend/package-lock.json
 
-      # Exact versions from the lock file; install scripts follow allowScripts (D-43).
+      # Exact versions from the lock file; install scripts follow allowScripts.
       - run: npm ci
       - run: npm run build
       - run: npm run lint
       - run: npm test
       - run: npm run test:e2e
-      # Same command as on a developer machine: a throwaway Postgres container (D-45).
+      # Same command as on a developer machine: a throwaway Postgres container.
       - run: npm run test:e2e:postgres
 
       # Fails only for high or critical findings in production dependencies.

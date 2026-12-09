@@ -9,4 +9,6 @@ Two security-focused projects:
 
 Each project has its own README covering architecture, how to run it, and known limitations.
 
+**Prerequisite for both:** Node.js 22.23.4 (the version in each project's `.nvmrc`; `nvm install` reads it, or get Node.js 22 LTS from https://nodejs.org/en/download).
+
 To try the Gmail add-on, start with its [install, test and deploy steps](email-scorer-addon/README.md#install-test-and-deploy).

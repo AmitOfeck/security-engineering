@@ -9,7 +9,7 @@ afterEach(() => {
   sessionStorage.clear();
 });
 
-describe("access token (K9)", () => {
+describe("access token", () => {
   it("AC-10: a successful login keeps the token in memory, never in browser storage", async () => {
     installFetchMock().on("POST", "/api/auth/login", json(200, { token: "access-token-value" }));
     await login("analyst@penguwave.io", "a-long-test-password");
