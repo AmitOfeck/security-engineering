@@ -23,7 +23,7 @@ const gmailAuth = args.includes('--gmail-auth');
 const rowsAt = args.indexOf('--rows');
 const rowsFile = rowsAt >= 0 ? args[rowsAt + 1] : undefined;
 const sets = args
-  .filter((a, i) => a.includes('=') && !a.startsWith('--') && i !== rowsAt + 1)
+  .filter((a, i) => a.includes('=') && !a.startsWith('--') && !(rowsAt >= 0 && i === rowsAt + 1))
   .map((a) => [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)] as [string, string]);
 
 function prepare(raw: string): string {
