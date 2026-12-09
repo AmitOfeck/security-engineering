@@ -20,6 +20,47 @@ They show the process. The best evidence of the reasoning is the threat model an
 
 ---
 
+## Architecture
+
+```mermaid
+flowchart LR
+  B["Browser: React app<br/>access token in memory,<br/>refresh token in a cookie"]
+  P["Vite dev proxy (dev)<br/>or reverse proxy with TLS (production)"]
+  subgraph API["Backend API: NestJS, under /api"]
+    G["Guards: token check, then permission check,<br/>then rate limits"]
+    A["auth: login, refresh, logout, me"]
+    U["users: admin user management"]
+    E["events: list and read, scoped to the caller"]
+    S["seed: runs at startup"]
+  end
+  D[("Database<br/>SQLite in dev, PostgreSQL in production")]
+  J["backend/data/mock_events.json"]
+  B -->|"/api calls with Authorization: Bearer token"| P --> G
+  G --> A & U & E
+  A & U & E --> D
+  J -->|"copied once at startup"| S --> D
+```
+
+- **Browser.** The React app. It keeps the access token in memory and sends it as `Authorization: Bearer`; the refresh token is an `HttpOnly` cookie sent only to `/api/auth`.
+- **Proxy.** In development, Vite serves the app and forwards `/api` to the backend, so both share one origin. In production, a reverse proxy does the same and adds TLS (section 4).
+- **Guards.** Run on every request before any route code: [`auth.guard.ts`](backend/src/auth/guards/auth.guard.ts) checks the token, [`permissions.guard.ts`](backend/src/auth/guards/permissions.guard.ts) checks the route's permission, and the rate limiters count requests ([`auth-throttler.guard.ts`](backend/src/auth/guards/auth-throttler.guard.ts) on login and refresh, [`user-throttler.guard.ts`](backend/src/common/user-throttler.guard.ts) on events and users).
+- **auth** ([`auth/`](backend/src/auth)). Signs users in, issues and rotates tokens, and ends sessions. Sessions are stored as hashed refresh tokens ([`sessions/`](backend/src/sessions)).
+- **users** ([`users/`](backend/src/users)). Lists, creates, changes and deletes users; admins only.
+- **events** ([`events/`](backend/src/events)). Lists and reads security events, only the ones the caller may see.
+- **seed** ([`seed/`](backend/src/seed)). At startup, adds the default role permissions and the 50 mock events to the database when they are missing, and the four demo users on the first start only.
+- **Database.** SQLite, one file, by default. `DB_TYPE=postgres` switches to PostgreSQL with no code change ([`database.module.ts`](backend/src/database/database.module.ts)).
+
+**One protected call, `GET /api/events/evt-001`:**
+1. **Token check:** the token's signature, algorithm and expiry are valid, or `401`.
+2. **Permission check:** the route needs `events:read:own` or `events:read:all`, or `403`.
+3. **Rate limit:** at most 120 requests a minute for this user, or `429`.
+4. **Ownership filter:** the SQL query only matches events the caller may see; someone else's event is not found, so `404`.
+5. **Response:** the event as JSON.
+
+More detail, including every module and guard, is in the [architecture document](docs/architecture.md).
+
+---
+
 ## 1. Run it
 
 You need:
