@@ -476,7 +476,6 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
 - **Alternatives:** Parse colors out of gradients: more code, and the image under the text still cannot be judged.
 - **Trade-off:** An attacker can set a background image to keep same-color text from being flagged. `display:none`, tiny fonts and the other D-25 rules still apply.
 
-
 ## D-36: What the allowlist skips, and when it applies
 - **Decision:**
   - The allowlist applies only when all of these hold:
@@ -578,3 +577,110 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
   - Pass the entry text to "Remove": clearer, but puts a value that can come from an email's sender into an action.
   - Separate "block address" and "block domain" buttons: more choice, twice the buttons.
 - **Trade-off:** A list change made in one tab is not seen by another tab's open card until it reloads; a stale "Remove" asks the user to try again. A hash collision could in theory let a stale card through; the chance is about one in four billion per click. Spec 4 adds the AI switch as one more section of the Settings screen.
+
+## D-42: RDAP servers come from an embedded map taken from IANA's file
+- **Decision:**
+  - `src/core/lookup/rdapServers.ts` maps 34 TLDs to their registry's RDAP base URL. The map is copied from IANA's bootstrap file `dns.json`, publication `2026-12-02T20:00:03Z`, and the file header says so.
+  - The TLDs: the large generic ones (`com`, `net`, `org`, `info`, `biz`), the cheap new ones common in abuse reports (`xyz`, `top`, `online`, `site`, `store`, `shop`, `icu`, `live`, `click`, `link`, `club`, `vip`, `tech`, `website`, `space`, `fun`, `pw`, `cc`, `tv`, `ai`), Google's (`app`, `dev`, `page`), and country codes with RDAP (`uk`, `fr`, `nl`, `ca`, `br`, `in`). Each server was called once and returned a registration date (2026-12-09).
+  - The add-on calls the registry directly, with redirects off. Any other TLD shows "Domain age unavailable".
+  - A test checks that every base URL in the map has an entry in the manifest's `urlFetchWhitelist`, and the reverse.
+- **Why:**
+  - D-16 asked to measure the redirect problem. IANA's file is a list, not a redirect. Redirector services are what redirect: `rdap.org/domain/google.com` answers `302` to Verisign. With an allowlist, that redirect needs every registry listed anyway, and it adds one more third party that sees every domain.
+  - RFC 9224 says clients should not download the bootstrap file on every request. Fetching it at run time means one more request, its own cache and a 70 KB parse inside the 30 s limit, to cover TLDs the allowlist would block anyway.
+  - Popular ccTLDs such as `io`, `co`, `me`, `de`, `il` and `ru` have no RDAP server in IANA's file, so no approach covers them.
+- **Alternatives:**
+  - Fetch IANA's file at run time and cache it: always current, but the allowlist must still list each registry by hand, so it gains nothing.
+  - Call `rdap.org` and follow redirects: one allowlist entry in theory, but redirects are not covered by the allowlist documentation, and a fourth party learns every domain.
+  - Every TLD in IANA's file (about 1,200 TLDs on about 60 servers): a much longer allowlist for TLDs that rarely appear in mail.
+- **Trade-off:** The map goes stale when a registry moves its server; the lookup then shows "unavailable", never a wrong result. Domains on TLDs outside the map get no age check. Refreshing the map is a manual step, noted in the README.
+
+## D-43: Which domains are looked up, and how many
+- **Decision:**
+  - The candidates are the sender's registrable domain, then the registrable domains of the `http(s)` links in the order they appear (after D-32's Google unwrapping). Duplicates are removed.
+  - Skipped, because they cannot carry signal or are not domains: IP addresses; the user's own domain (D-21); free-mail domains; the official domains of the listed brands (D-21); click-tracker and security-wrapper hosts (D-23); and a short list of large shared platforms (`google.com`, `googleusercontent.com`, `github.com`, `githubusercontent.com`, `microsoft.com`, `live.com`, `office.com`, `sharepoint.com`, `dropbox.com`, `apple.com`, `amazonaws.com`, `cloudfront.net`, `discord.com`, `discordapp.com`).
+  - At most **8** domains per email. The rest are counted in the line "N more domains were not looked up".
+  - Domains whose registrable domain sits on a private suffix (`evil.github.io`) are sent to URLhaus but not to RDAP, because RDAP can only answer for the platform (`github.io`), whose age says nothing.
+  - Only the registrable domain is sent, in ASCII (punycode) form, and only if it matches `^[a-z0-9.-]+$` and is at most 253 characters.
+- **Why:**
+  - Each domain costs up to two requests, so 8 domains is 16 requests: well inside the time budget (D-44) and 1,250 opened emails a day under the consumer quota of 20,000 fetches, before the cache.
+  - Phishing mails usually carry one to three domains of their own. The long tail of links in a newsletter is trackers and the sender's own site, which are skipped or deduplicated first.
+  - The sender comes first because D-9 names it first and it is always present.
+  - Large shared platforms are decades old, and URLhaus lists single malicious files on them (TH-20). Sending them leaks which services the user gets mail from, for no signal.
+- **Alternatives:**
+  - No cap: a crafted mail with hundreds of domains runs into the 30 s limit and the daily quota (TH-14).
+  - A cap of 3: misses a phishing domain placed after a few decoy links.
+  - Send full hosts (`files.evil.example`): better URLhaus matching, but the brief allows only registrable domains.
+- **Trade-off:** A malicious domain placed after eight others is not looked up; the card says how many were skipped. A malicious file on a skipped shared platform is not caught by URLhaus.
+
+## D-44: Lookups run in one `fetchAll` with a 5-second timeout per request
+- **Decision:**
+  - All requests for one email go into one `UrlFetchApp.fetchAll` call, with `timeoutSeconds: 5`, `followRedirects: false`, `muteHttpExceptions: true` and certificate checks on.
+  - If `fetchAll` throws (for example a timeout), every lookup in that batch is "unavailable", and the local analysis still runs.
+  - The lookup step runs after the message is read and before `analyze()`. `analyze()` and the signals stay pure and synchronous; they read the results from `MessageInput.lookups`.
+- **Why:**
+  - The add-on has 30 s per run. Spec 1 measured 0.8 to 2.2 s for reading and analysis. 5 s for the network leaves more than 20 s, of which D-10's AI call takes about 10 s in spec 4.
+  - The slowest registry measured answered in 1.3 s, so 5 s is about four times that.
+  - Redirects off means no request can reach a host the manifest does not list, whatever the allowlist does with redirects (TH-17).
+  - `muteHttpExceptions` lets one 404 or 500 become "unavailable" for that domain alone instead of failing the batch.
+- **Alternatives:**
+  - One `fetch` per domain in a loop: simpler, but the times add up.
+  - A longer timeout (10 s): more results from slow registries, but less room for spec 4.
+- **Trade-off:** The documentation does not promise that `fetchAll` runs in parallel; the measured time is in the spec 2 report. One timeout in the batch can make the whole batch "unavailable".
+
+## D-45: Lookup results are cached per user
+- **Decision:**
+  - `CacheService.getUserCache()`. Keys are `rdap:<domain>` and `urlhaus:<domain>`. Values are the parsed result only (a date, or "listed / not listed" with the first-seen date), never the raw response.
+  - Registration dates are kept 6 hours (the maximum). URLhaus answers are kept 1 hour.
+  - Failures and "unavailable" are not cached, so the next open tries again.
+- **Why:**
+  - Opening the same email twice, or many emails from one sender, should not repeat the requests (quota, speed, and less traffic to third parties).
+  - A registration date does not change. A URLhaus listing can appear at any time, so its answer is kept shorter.
+  - The user cache, not the script cache: a shared cache would let one user learn which domains another user received, by timing or by a cached result (TH-19).
+- **Alternatives:**
+  - Script cache: fewer requests across users, but the side channel above.
+  - No cache: simplest, but repeats every request on every open.
+- **Trade-off:** A domain listed in URLhaus less than an hour after a "not listed" answer is missed for up to an hour. The cache can drop entries early (the documentation says expiry is a suggestion), which only costs a repeat request.
+
+## D-46: API responses are untrusted
+- **Decision:**
+  - A response is read only if its HTTP status is 200 and its body is at most 256 KB. Anything else is "unavailable".
+  - RDAP: the body must be a JSON object whose `events` is an array. Only the event with `eventAction` exactly `registration` is used. Its `eventDate` must parse as an RFC 3339 date-time, be after 1985-01-01 (the first `.com` registrations), and be no more than one day in the future. Otherwise "unavailable".
+  - URLhaus: the body must be a JSON object whose `query_status` is a string. `ok` means listed, `no_results` means not listed, anything else is "unavailable". `firstseen` is used only if it parses as a date.
+  - Only the parsed date and status reach the card, through the evidence path (`displayText`, D-28). Raw response text never does.
+  - Nothing from a response is logged. Errors are logged by type only.
+- **Why:**
+  - TH-12: the response comes from a third party that can be broken, compromised or spoofed. The largest response measured was 17.5 KB, so 256 KB leaves room without letting a huge body slow down `JSON.parse`.
+  - A date in the future or before the domain system existed is a broken or hostile response. Treating it as "new" would add points from bad data.
+- **Alternatives:** Trust the JSON and read fields directly: shorter, but a missing field becomes `undefined` and then a wrong age.
+- **Trade-off:** A registry that formats dates oddly shows "unavailable" instead of an age.
+
+## D-47: What a URLhaus "listing" is, and where the key lives
+- **Decision:**
+  - A domain is listed when URLhaus answers `query_status: "ok"` for it: URLhaus holds at least one reported malware URL on that exact host. It is a strong finding worth 35 points (D-13), in a new category `reputation` with cap 35. `reputation` is not in `NEVER_STRONG`.
+  - `no_results` adds nothing. It is never shown as "clean" or "safe".
+  - The key is read from Script Properties under the fixed name `URLHAUS_AUTH_KEY`. It is sent only in the `Auth-Key` header to `urlhaus-api.abuse.ch`. It is never logged, put on the card, or stored in git. If it is missing, the card says "URLhaus not configured" and no URLhaus request is made.
+- **Why:**
+  - D-13 calls each entry a confirmed malicious site. URLhaus entries are reviewed malware-distribution URLs.
+  - D-14 puts keys in Script Properties. A fixed name keeps setup to one copy-paste step.
+- **Alternatives:**
+  - Count only hosts with an `online` URL: fewer old listings, but an attacker's domain whose file was taken down is still the attacker's domain.
+  - Look up full hosts: catches `files.evil.example`, but the brief sends only registrable domains (D-43).
+- **Trade-off:** URLhaus matches hosts exactly, so a listing on a subdomain is missed when we ask about the registrable domain. URLhaus covers malware delivery far better than credential phishing, so "not listed" means little; the card says nothing in that case. Anyone who can edit the script can read the key (D-14).
+
+## D-48: How lookup results appear on the card
+- **Decision:**
+  - **One finding per source**, listing every domain that triggered it: "A domain in this email was registered less than 30 days ago" (+20, RDAP, weak), with evidence such as `new-shop[.]example (registered 2026-12-04)`; and "A domain in this email is on URLhaus, a list of confirmed malware sites" (+35, URLhaus, strong).
+  - **Info lines** (0 points):
+    - "Domain names sent for checks (RDAP registries, URLhaus): a, b";
+    - "Domain age unavailable for: x" (failure, timeout, no date, or a TLD outside D-42's map);
+    - "URLhaus check unavailable for: x";
+    - "URLhaus not configured: domains were not checked against it.";
+    - "N more domains were not looked up."
+  - The "Not checked" line adds "reputation lists other than URLhaus".
+  - Age is measured from the time of the lookup. "Less than 30 days" means strictly less: 30 days is not new.
+- **Why:**
+  - Each category is capped (20 and 35), so one reason per category shows the real points. Several "+20" lines would add up to more than the score counts.
+  - The "sent" line shows the user what left Google and to whom (mission principle 3, D-9's privacy trade-off).
+  - Silence after a failure would read as "nothing found" (TH-18).
+- **Alternatives:** One reason per domain (repeats the category's points), or no "sent" line (less noise, but hides what was shared).
+- **Trade-off:** The card is longer when lookups fail. Evidence shows at most three domains, then "and N more".
