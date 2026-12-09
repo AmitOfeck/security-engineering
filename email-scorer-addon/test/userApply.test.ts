@@ -115,3 +115,12 @@ describe('history note and storage failure', () => {
     expect(toViewModel(result).info).toContain('Your lists or scan history could not be read, so they were not applied.');
   });
 });
+
+describe('history entry for a scan (D-39, AC-13)', () => {
+  it('holds exactly time, registrable domain, score and verdict', async () => {
+    const { scanFor } = await import('../src/core/user/apply');
+    const result = analyze(input({ from: '"Shop" <news@mail.shop.example.com>', subject: 'Your invoice' }));
+    expect(scanFor('"Shop" <news@mail.shop.example.com>', result, NOW)).toEqual({ t: NOW, d: 'example.com', s: result.score, v: result.verdict });
+    expect(scanFor('not an address', result, NOW).d).toBe('');
+  });
+});

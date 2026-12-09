@@ -13,9 +13,9 @@ The add-on stays deployable after every group. `npm run check` means lint, `tsc 
 - **Verify:** `npm run check`.
 
 ## Group 3: Storage adapter, screens and callbacks (deployable)
-- [ ] T5: `storage/userStore.ts` with the user lock; lint rule and guard test scoped to `src/storage/` (AC-19).
-- [ ] T6: `view/settingsView.ts` and `card/settings.ts`: settings, list and history screens; escaped values (AC-9).
-- [ ] T7: `actions.ts`, `main.ts`, `build.mjs` stubs, result-card buttons; manifest `script.storage` and the universal action (AC-17, AC-20).
+- [x] T5: `storage/userStore.ts` with the user lock; lint rule and guard test scoped to `src/storage/` (AC-19).
+- [x] T6: `view/settingsView.ts` and `card/settings.ts`: settings, list and history screens; escaped values (AC-9).
+- [x] T7: `actions.ts`, `main.ts`, `build.mjs` stubs, result-card buttons; manifest `script.storage` and the universal action (AC-17, AC-20).
 - **Verify:** `npm run check`; deploy and open Settings in Gmail.
 
 ## Group 4: Verification and documents

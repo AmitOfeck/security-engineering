@@ -3,8 +3,8 @@
 // Gmail verified the sender with DMARC. Nothing here gives negative points (D-5).
 import type { Context } from '../context';
 import { registrableDomain } from '../domain';
-import type { Category, Finding, Info, MessageInput } from '../types';
-import { isNewDomain } from './history';
+import type { Category, Finding, Info, MessageInput, Result } from '../types';
+import { isNewDomain, type Scan } from './history';
 import { matchEntry, senderOf } from './lists';
 
 /** The checks that read the body and attachments, which a verified trusted sender skips (D-36). */
@@ -53,4 +53,11 @@ export function applyUserLists(ctx: Context, user: MessageInput['user'], out: Ou
   const domain = ctx.fromHost?.domain ?? '';
   if (isNewDomain(user.history, domain, user.now)) info.push({ rule: 'user.newDomain', evidence: [], source: 'user' });
   return { findings, info };
+}
+
+/** The history entry for one analysis: exactly the four D-39 fields. */
+export function scanFor(from: string, result: Result, now: number): Scan {
+  const sender = senderOf(from);
+  const domain = sender ? registrableDomain(sender.host) : null;
+  return { t: now, d: domain ?? '', s: result.score, v: result.verdict };
 }

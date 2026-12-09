@@ -1,7 +1,9 @@
 // The only file that calls CardService (D-19). It maps view-model fields to widgets one to one.
 // Every string it receives is either a fixed template or was escaped by the view-model; it builds
-// no text from email data and attaches no actions, so nothing from the email is clickable (D-28).
+// no text from email data. The only actions are the fixed list buttons from settings.ts, which
+// carry no email data, so nothing from the email is clickable (D-28, D-41).
 import type { ViewModel } from '../core/view/viewModel';
+import { CALLBACKS } from './settings';
 
 type Card = GoogleAppsScript.Card_Service.Card;
 
@@ -21,7 +23,7 @@ function decorated(topLabel: string, text: string): GoogleAppsScript.Card_Servic
   return CardService.newDecoratedText().setTopLabel(topLabel).setText(text).setWrapText(true);
 }
 
-export function renderResult(vm: ViewModel): Card {
+export function renderResult(vm: ViewModel, lists?: GoogleAppsScript.Card_Service.CardSection): Card {
   const builder = CardService.newCardBuilder().setHeader(header(vm.verdictText));
 
   const summary = CardService.newCardSection().addWidget(
@@ -46,6 +48,7 @@ export function renderResult(vm: ViewModel): Card {
   details.addWidget(paragraph(vm.notChecked));
   details.addWidget(paragraph(`<i>${vm.footer}</i>`));
   builder.addSection(details);
+  if (lists) builder.addSection(lists);
 
   return builder.build();
 }
@@ -53,7 +56,15 @@ export function renderResult(vm: ViewModel): Card {
 export function renderHomepage(): Card {
   return CardService.newCardBuilder()
     .setHeader(header('Phishing and spoofing checks'))
-    .addSection(CardService.newCardSection().addWidget(paragraph('Open an email to analyze it.')))
+    .addSection(
+      CardService.newCardSection()
+        .addWidget(paragraph('Open an email to analyze it.'))
+        .addWidget(
+          CardService.newButtonSet().addButton(
+            CardService.newTextButton().setText('Settings').setOnClickAction(CardService.newAction().setFunctionName(CALLBACKS.openSettings)),
+          ),
+        ),
+    )
     .build();
 }
 
