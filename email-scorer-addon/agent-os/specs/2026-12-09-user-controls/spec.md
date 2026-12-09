@@ -52,7 +52,7 @@ Storage keys: `blocklist`, `allowlist`, `history`, each a JSON array.
 - **Match:** an address entry matches the From address exactly (lowercased, domain in ASCII). A domain entry matches the From host or any subdomain of it. A lookalike never matches, because matching is exact string comparison on ASCII.
 - **Blocklist (D-37):** a match adds the finding `user.blocked`, 70 points, category `user` (cap 70), source "Your blocklist". It is strong, so the score is at least 70 and the verdict is "Likely malicious". No DMARC condition.
 - **Allowlist (D-36):** applies only when not blocked, the entry matches, Gmail's DMARC result is `pass`, and the registrable domain of Gmail's `header.from` equals the registrable domain of the From host. Then findings in `links`, `attachments`, `hidden` and `text` are dropped, and the info line says so. Otherwise all checks count, and the info line says the list was not applied and why (no Gmail result, DMARC result `X`, or DMARC passed for another domain).
-- **History (D-39):** after each analysis, add `{t, d, s, v}` at the front; if the newest entry has the same domain, score and verdict and is under 10 minutes old, replace it instead (a repeat open). Keep 20. Button re-renders are not recorded. If the history has entries, none of them (other than a repeat of this scan) has this domain, and the domain is known, the card shows "This sender domain is not in your scan history (last 20 scans)", 0 points.
+- **History (D-39):** after each analysis, add `{t, d, s, v}` at the front; if the newest entry has the same domain, score and verdict and is under 10 minutes old, replace it instead (a repeat open). Keep 20. Button re-renders are not recorded. If the domain is known, the history has entries, and none of them has this domain (a scan of this same domain at the front, under 10 minutes old, is ignored as a repeat open), the card shows "This sender domain is not in your scan history (last 20 scans)", 0 points.
 - **Storage failure (D-40):** each key is parsed on its own. Invalid JSON, a non-array or a value over 9 KB makes that key empty and sets `unavailable`; an invalid item inside a valid array is dropped. With `unavailable`, the card shows "Your lists or history could not be read" and the analysis runs as usual.
 
 ### Screens (D-41)
@@ -86,7 +86,7 @@ T = test, M = manual check in Gmail.
 **Allowlist**
 3. (T, M) An allowlisted domain with DMARC pass skips the content checks, and the card says so. Sender checks still run.
 4. (T, M) An allowlisted domain with DMARC fail, none, or no Gmail result is scored normally, and the card says the allowlist was not applied and why.
-5. (T) A lookalike or a look-alike suffix (`examp1e.com`, `example.com.evil.test`, `evilexample.com`) of an allowlisted domain is not allowlisted.
+5. (T) A lookalike or a look-alike suffix (`examp1e.com`, `example.com.evil.net`, `evilexample.com`) of an allowlisted domain is not allowlisted.
 6. (T) DMARC pass for a different domain than the From domain does not apply the allowlist.
 
 **Entries**

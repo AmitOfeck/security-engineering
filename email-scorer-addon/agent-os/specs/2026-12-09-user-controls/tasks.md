@@ -7,9 +7,9 @@ The add-on stays deployable after every group. `npm run check` means lint, `tsc 
 - **Verify:** every choice in `shape.md` has its D-n entry.
 
 ## Group 2: Pure core (lists, history, stored data, analysis effect)
-- [ ] T2: `user/lists.ts`: normalize and validate entries, add, remove by index, match, sender entry (AC-5, AC-7, AC-8, AC-10, AC-11, AC-12).
-- [ ] T3: `user/history.ts` and `user/stored.ts`: parse stored JSON, record a scan, collapse repeats (AC-13, AC-14, AC-18).
-- [ ] T4: `user/apply.ts`, the `user` category and the new templates; `analyze()` applies the lists (AC-1 to AC-6, AC-16).
+- [x] T2: `user/lists.ts`: normalize and validate entries, add, remove by index, match, sender entry (AC-5, AC-7, AC-8, AC-10, AC-11, AC-12).
+- [x] T3: `user/history.ts` and `user/stored.ts`: parse stored JSON, record a scan, collapse repeats (AC-13, AC-14, AC-18).
+- [x] T4: `user/apply.ts`, the `user` category and the new templates; `analyze()` applies the lists (AC-1 to AC-6, AC-16).
 - **Verify:** `npm run check`.
 
 ## Group 3: Storage adapter, screens and callbacks (deployable)

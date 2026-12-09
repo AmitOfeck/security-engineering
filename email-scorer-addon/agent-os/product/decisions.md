@@ -533,7 +533,7 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
   - After each analysis, the add-on stores `{t, d, s, v}`: the time, the registrable domain of the sender, the score and the verdict. Nothing else: no subject, body, address or message id. The newest 20 are kept.
   - If the newest stored scan has the same domain, score and verdict and is under 10 minutes old, it is replaced instead of adding a second entry. This handles opening the same message twice.
   - Re-analysis after "Block sender" or "Trust sender" is not recorded.
-  - When the history is not empty and this domain is not in it (a repeat of this same scan does not count), the card shows the information line "This sender domain is not in your scan history (last 20 scans)". It adds 0 points.
+  - When the history is not empty and this domain is not in it (a scan of the same domain at the front, under 10 minutes old, is ignored, because it is most likely this message opened before), the card shows the information line "This sender domain is not in your scan history (last 20 scans)". It adds 0 points.
 - **Why:**
   - D-15 lists exactly these four fields. A message id, even hashed, would let the history be linked back to a message.
   - Without a message id, "same domain, score and verdict, minutes apart" is the closest honest test for a repeat open.
