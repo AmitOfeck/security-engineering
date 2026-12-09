@@ -105,7 +105,7 @@ The server decides on every request. The web app only hides what you cannot use.
 | admin | `events:read:all`, `users:manage` |
 | analyst, viewer | `events:read:own` |
 
-The mapping is data in the `role_permissions` table, and the code checks permissions, never role names ([`permissions.ts`](backend/src/users/permissions.ts)).
+The code checks permissions, never role names. The defaults live in code ([`permissions.ts`](backend/src/users/permissions.ts)) and are copied into the `role_permissions` table, which the guards read. The seed runs on every start and adds any default row that is missing, so the defaults in code are the source of truth: a row deleted from the table comes back at the next start. The seed never deletes rows, so removing a permission for good means removing it from both `permissions.ts` and the table ([`seed.service.ts`](backend/src/seed/seed.service.ts)).
 
 Every request passes two guards:
 1. **Who are you?** [`auth.guard.ts`](backend/src/auth/guards/auth.guard.ts) checks the access token's signature, algorithm and expiry. Your role and permissions come from the token, so no database read is needed.
