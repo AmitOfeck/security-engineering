@@ -23,7 +23,7 @@ The add-on stays deployable after every group. `npm run check` means lint, `tsc 
 - **Verify:** read through; links resolve.
 
 ## Group 6: Verification
-- [ ] T6: Deploy to the separate test project; the user adds the key; Gmail check with the switch off and on, one reworded phishing mail, one injection mail, and the key removed.
-- [ ] T7: `npm audit`, bundle size, `/code-review` and fixes (each security fix its own commit), then `report.md`.
+- [x] T6: Deploy to the separate test project; the user adds the key; Gmail check with the switch off and on, one reworded phishing mail, one injection mail, and the key removed.
+- [x] T7: `npm audit`, bundle size, `/code-review` and fixes (each security fix its own commit), then `report.md`.
 - **Verify:** `report.md` lists pass, fail or not verified for AC-1 to AC-14.
 - [x] T3b: Switch the provider to the free Gemini API after the user's decision (D-58).
