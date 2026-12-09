@@ -8,6 +8,7 @@ import { linksSignal } from './signals/links';
 import { replyToSignal } from './signals/replyTo';
 import { textSignal } from './signals/text';
 import { score } from './scoring';
+import { applyUserLists } from './user/apply';
 import type { Finding, Info, MessageInput, Result } from './types';
 
 /** Spec 1's local signals. Specs 2 and 4 add theirs here. */
@@ -31,5 +32,7 @@ export function analyze(input: MessageInput, signals: Signal[] = SIGNALS): Resul
     info.push(...out.info);
   }
   if (input.htmlTruncated) info.push({ rule: 'body.partial', evidence: [], source: 'builtin' });
-  return score(findings, info);
+  // The user's lists run last, on the signals' output (D-36, D-37).
+  const out = applyUserLists(ctx, input.user, { findings, info });
+  return score(out.findings, out.info);
 }

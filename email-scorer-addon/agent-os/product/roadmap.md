@@ -6,7 +6,7 @@ The add-on is built in five specs, in this order. Each spec has its own folder i
 |---|------|-----------|------|
 | 1 | Foundation and core analysis | D-1 to D-8, D-11, D-12, D-17 to D-31 | Project setup and the seven local checks. Also the scoring engine, the card, and the homepage. Only the two narrow Gmail scopes. |
 | 2 | External enrichment | D-9, D-13 | Domain age through RDAP and the URLhaus reputation lookup. Adds `script.external_request` and `urlFetchWhitelist`. |
-| 3 | User controls | D-15 | Blocklist, allowlist, scan history, and the settings screen. Adds `script.storage`. |
+| 3 | User controls | D-15, D-36 to D-41 | Blocklist, allowlist, scan history, and the settings screen. Adds `script.storage`. Built: `specs/2026-12-09-user-controls/`. |
 | 4 | AI layer | D-10 | Bounded evidence extraction. Its on/off switch lives in spec 3's settings screen. |
 | 5 | Calibration and delivery | D-8, D-12 | Samples and weight tuning, the final README, and screenshots. |
 

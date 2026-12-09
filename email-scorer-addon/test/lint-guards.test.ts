@@ -12,11 +12,21 @@ function files(dir: string): string[] {
 }
 
 describe('forbidden APIs', () => {
-  const source = files('src').map((f) => readFileSync(f, 'utf8')).join('\n');
-  it.each(['UrlFetchApp', '.getBytes(', '.getDataAsString(', '.copyBlob(', '.getBlob(', 'setOpenLink', 'PropertiesService'])(
+  const all = files('src');
+  const source = all.map((f) => readFileSync(f, 'utf8')).join('\n');
+  it.each(['UrlFetchApp', '.getBytes(', '.getDataAsString(', '.copyBlob(', '.getBlob(', 'setOpenLink'])(
     'never uses %s',
     (api) => {
       expect(source.includes(api)).toBe(false);
     },
   );
+});
+
+// Spec 3, AC-19: storage and the user lock are used only by the storage adapter (D-40).
+describe('storage access', () => {
+  it.each(['PropertiesService', 'LockService'])('only src/storage/ uses %s', (api) => {
+    const users = files('src').filter((f) => readFileSync(f, 'utf8').includes(api));
+    expect(users.length).toBeGreaterThan(0);
+    for (const f of users) expect(f.startsWith(join('src', 'storage'))).toBe(true);
+  });
 });

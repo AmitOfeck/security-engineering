@@ -476,3 +476,105 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
 - **Alternatives:** Parse colors out of gradients: more code, and the image under the text still cannot be judged.
 - **Trade-off:** An attacker can set a background image to keep same-color text from being flagged. `display:none`, tiny fonts and the other D-25 rules still apply.
 
+
+## D-36: What the allowlist skips, and when it applies
+- **Decision:**
+  - The allowlist applies only when all of these hold:
+    1. the sender is not on the blocklist (the blocklist wins);
+    2. an allowlist entry matches the From address or From host (D-38);
+    3. Gmail's own result says `dmarc=pass` (D-20);
+    4. the registrable domain of Gmail's `header.from` equals the registrable domain of the From address.
+  - When it applies, findings from the **content checks** are dropped: links, attachments, hidden text and the wording rules. The **sender checks** still run: authentication, impersonation and Reply-To. The card says which checks were skipped.
+  - When an entry matches but the test fails, every check counts, and the card says the allowlist was not applied and why: no Gmail result, the DMARC result, or DMARC passed for another domain.
+  - A free-mail domain (`gmail.com` and the rest of the D-21 list) cannot be added to the allowlist. The full address can.
+- **Why:**
+  - D-5 and D-15 require DMARC pass so a spoofed sender is never trusted. Condition 4 is the same test as `verifiedAs` in the impersonation check.
+  - DMARC proves who sent the mail, not that the body is harmless. The sender checks stay on so a lookalike domain the attacker owns (it passes DMARC on its own domain) is still flagged as impersonation even if the user trusted it by mistake.
+  - Everyone on `gmail.com` passes DMARC for `gmail.com`, so trusting the whole domain would trust every free-mail sender.
+- **Alternatives:**
+  - Skip every check, sender checks included: simpler, but a trusted lookalike would score 0.
+  - Skip only the noisy checks (links, wording) and keep attachments and hidden text: catches more from a hacked trusted account, but breaks D-15's plain "skips the content checks" and is harder to explain.
+  - Accept DMARC pass for any domain: lets an attacker pass DMARC on their own domain while showing the trusted one.
+- **Trade-off:** A trusted sender whose account was hacked can send a phishing link or file that the add-on does not flag. The card says the content checks were skipped, so the user can see it.
+
+## D-37: The blocklist adds a 70-point strong finding and needs no DMARC
+- **Decision:**
+  - A blocklist match adds the finding "You blocked this sender": 70 points, category `user` with a cap of 70, labelled "Your blocklist". At 70 points it is strong, so the score is at least 70 and the verdict is "Likely malicious".
+  - It applies whatever the DMARC result.
+- **Why:**
+  - Using a finding keeps D-4's model: the number and the verdict agree, the reason is listed like any other, and no new override rule is needed.
+  - The blocklist can only raise the score. If someone spoofs a blocked sender, the worst case is a false alarm on mail the user already said they do not want. Requiring DMARC would let a spoofer escape the user's own block.
+- **Alternatives:**
+  - A new override rule that sets the verdict but keeps the computed score: the card would show "10 / 100, Likely malicious", which needs explaining.
+  - 100 points: hides how much the checks themselves found.
+- **Trade-off:** Blocking a domain also flags real mail from it. If a user blocks `paypal.com` after a spoof, real PayPal mail is flagged until they remove the entry.
+
+## D-38: List entries: format, matching and limits
+- **Decision:**
+  - An entry is an email address or a domain. It is trimmed and lowercased, and the domain is converted to ASCII (punycode).
+  - An address needs a plain local part (letters, digits and `.!#$%&'*+/=?^_`{|}~-`, at most 64 characters) and a valid domain.
+  - A domain must end in a suffix on the Public Suffix List, must not be a suffix itself (`com`, `co.uk`, `github.io`), and must not be an IP address.
+  - At most 128 characters per entry and 50 entries per list. Exact duplicates are ignored. Adding an entry to one list removes it from the other.
+  - An address entry matches the From address exactly. A domain entry matches the From host and its subdomains (`example.com` matches `mail.example.com`).
+  - Stored entries are validated again when read, and invalid ones are dropped.
+- **Why:**
+  - Exact ASCII comparison means a lookalike (`examp1e.com`, `xn--exmple-cua.com`) never matches a trusted domain. Lowercased ASCII is the form Gmail and DNS compare.
+  - Rejecting public suffixes stops "trust all of `.com`" by mistake.
+  - 50 entries of 128 characters stay under 7 KB of JSON, below the 9 KB limit per stored value, and one entry per line keeps a list screen under the 100-widget limit.
+  - Validating on read treats storage as untrusted input (security standard).
+- **Alternatives:**
+  - Store only registrable domains: simpler, but a user could not block one subdomain or one address.
+  - Wildcards or patterns: more power, more ways to get it wrong.
+  - Larger lists split over several keys: more code for a personal list.
+- **Trade-off:** Quoted local parts (`"john doe"@example.com`) are not accepted. Local parts are compared case-insensitively, which RFC 5321 does not promise but every large provider does.
+
+## D-39: Scan history and the "not seen before" note
+- **Decision:**
+  - After each analysis, the add-on stores `{t, d, s, v}`: the time, the registrable domain of the sender, the score and the verdict. Nothing else: no subject, body, address or message id. The newest 20 are kept.
+  - If the newest stored scan has the same domain, score and verdict and is under 10 minutes old, it is replaced instead of adding a second entry. This handles opening the same message twice.
+  - Re-analysis after "Block sender" or "Trust sender" is not recorded.
+  - When the history is not empty and this domain is not in it (a scan of the same domain at the front, under 10 minutes old, is ignored, because it is most likely this message opened before), the card shows the information line "This sender domain is not in your scan history (last 20 scans)". It adds 0 points.
+- **Why:**
+  - D-15 lists exactly these four fields. A message id, even hashed, would let the history be linked back to a message.
+  - Without a message id, "same domain, score and verdict, minutes apart" is the closest honest test for a repeat open.
+  - The note is information, not a finding: 20 scans is a tiny window, so most legitimate senders would be "new", and a weak finding on most clean mail would be noise. D-5 also rules out a "seen before" credit.
+- **Alternatives:**
+  - Store a hash of the message id for exact de-duplication: rejected for the reason above.
+  - Make the note a 5-point weak finding: rejected as noise.
+  - Record every open: two entries for one message.
+- **Trade-off:** Two different messages from the same domain with the same score within 10 minutes count as one scan. The "not seen" note is weak context, not a first-time-sender check (D-3).
+
+## D-40: Storage layout and failure handling
+- **Decision:**
+  - Three `UserProperties` keys, `blocklist`, `allowlist` and `history`, each a JSON array. They are read in one `getProperties()` call before the analysis.
+  - Each key is parsed on its own. Invalid JSON, a non-array, or a value over 9 KB empties that key and sets "unavailable"; an invalid item inside an array is dropped. Unknown fields make a history item invalid.
+  - A storage error never breaks the analysis. The card then shows "Your lists or history could not be read, so they were not applied", and the analysis runs as usual.
+  - Every read-change-write runs under `LockService.getUserLock()`: a list edit waits up to 3 seconds, a history write up to 0.3 seconds so it never delays the result card. If the lock stays busy, a list edit shows "Try again", and the history write is skipped.
+  - Nothing about the lists or history is logged.
+- **Why:**
+  - Separate keys mean a corrupt history cannot hide the blocklist.
+  - Two Gmail tabs are two executions of the same user. Without a lock, two edits at once can lose one of them.
+  - Failing open (no lists) is the only way to still show the analysis. It cannot hide spoofing, because the allowlist then also does not apply.
+- **Alternatives:**
+  - One JSON object under one key: one corrupt byte loses everything.
+  - No lock: simpler, with a rare lost edit.
+  - Show an error card when storage fails: hides the analysis the user came for.
+- **Trade-off:** While storage is unreadable, a blocked sender is not flagged by the blocklist; the card says the lists were not applied.
+
+## D-41: Settings screens and card buttons
+- **Decision:**
+  - "Settings" opens from the add-on's menu (a universal action) and from a button on the homepage and the result card. It shows "Blocklist (N)", "Trusted senders (N)" and "Scan history (N)", each opening its own screen.
+  - A list screen shows each entry with a "Remove" button, a text field and an "Add" button. The history screen shows each scan and "Clear history".
+  - The result card has "Block sender" and "Trust sender". They add the sender's registrable domain, or the full address when the domain is free mail. The callback reads the sender again from the open message; it does not take it from the card.
+  - Callback parameters carry only the list name, a position and a fingerprint of the whole list (a 32-bit FNV-1a hash of its entries). "Remove" refuses if the stored list no longer has that fingerprint. No list value, and nothing from the email, is ever put into an action (D-28).
+  - A rejected or duplicate entry shows its message and leaves the card as it is, so the typed text stays.
+  - Notifications use fixed text.
+- **Why:**
+  - One screen per list keeps each card under 100 widgets with 50 entries.
+  - A callback's parameters can be forged by anyone who can call the add-on, so they hold nothing that is trusted. Using a position keeps D-28's rule as written, and the fingerprint stops a stale card from removing the wrong entry. (A first version compared only the list size; the code review showed that a remove plus an add in another tab keeps the size.)
+  - Blocking or trusting a whole free-mail domain would affect every user of that provider.
+- **Alternatives:**
+  - All lists on one screen: simpler navigation, but 100 entries exceed the widget limit.
+  - Pass the entry text to "Remove": clearer, but puts a value that can come from an email's sender into an action.
+  - Separate "block address" and "block domain" buttons: more choice, twice the buttons.
+- **Trade-off:** A list change made in one tab is not seen by another tab's open card until it reloads; a stale "Remove" asks the user to try again. A hash collision could in theory let a stale card through; the chance is about one in four billion per click. Spec 4 adds the AI switch as one more section of the Settings screen.

@@ -12,6 +12,8 @@ export const CATEGORIES: Record<Category, { cap: number; mode: Mode }> = {
   attachments: { cap: 35, mode: 'highest' },
   text: { cap: 25, mode: 'sum' },
   hidden: { cap: 30, mode: 'highest' },
+  // The user's blocklist (D-37): one 70-point strong finding.
+  user: { cap: 70, mode: 'highest' },
 };
 
 /** A finding worth this much or more is strong (D-4)... */

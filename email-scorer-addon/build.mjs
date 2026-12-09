@@ -4,7 +4,20 @@
 import { build } from 'esbuild';
 import { copyFile, mkdir, rm } from 'node:fs/promises';
 
-const triggers = ['onGmailMessage', 'onHomepage'];
+// Trigger functions, plus the card callbacks of spec 3 (src/card/settings.ts CALLBACKS).
+const triggers = [
+  'onGmailMessage',
+  'onHomepage',
+  'onSettings',
+  'onOpenSettings',
+  'onOpenList',
+  'onAddEntry',
+  'onRemoveEntry',
+  'onOpenHistory',
+  'onClearHistory',
+  'onBlockSender',
+  'onTrustSender',
+];
 const stubs = triggers.map((name) => `function ${name}(e) { return App.${name}(e); }`).join('\n');
 
 await rm('dist', { recursive: true, force: true });

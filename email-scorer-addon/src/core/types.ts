@@ -1,4 +1,5 @@
 // Shared types for the pure core (D-19). Nothing here touches Apps Script globals.
+import type { UserData } from './user/stored';
 
 /** What the Gmail adapter (or the .eml test loader) hands to the core. All of it is attacker-controlled. */
 export type MessageInput = {
@@ -16,13 +17,15 @@ export type MessageInput = {
   plain: string;
   /** Names and content types only. Attachment bytes are never read. */
   attachments: { name: string; contentType: string }[];
+  /** The user's lists and history, read from storage by main.ts (D-15, D-40). Absent in spec 1 tests. */
+  user?: UserData & { now: number };
 };
 
 /** Spec 1 categories. Later specs add their own (see NEVER_STRONG in scoring.ts). */
-export type Category = 'auth' | 'impersonation' | 'replyTo' | 'links' | 'attachments' | 'text' | 'hidden';
+export type Category = 'auth' | 'impersonation' | 'replyTo' | 'links' | 'attachments' | 'text' | 'hidden' | 'user';
 
 /** Where a reason comes from, shown on the card (D-6 refinement 3). Later: 'rdap', 'urlhaus', 'ai'. */
-export type Source = 'gmail' | 'builtin';
+export type Source = 'gmail' | 'builtin' | 'user';
 
 export type RuleId =
   | 'auth.dmarcFailEnforced'
@@ -43,9 +46,18 @@ export type RuleId =
   | 'text.urgency'
   | 'hidden.addressesScanner'
   | 'hidden.block'
-  | 'hidden.zeroWidthWords';
+  | 'hidden.zeroWidthWords'
+  | 'user.blocked';
 
-export type InfoId = 'auth.verified' | 'auth.unverified' | 'replyTo.otherDomain' | 'body.partial';
+export type InfoId =
+  | 'auth.verified'
+  | 'auth.unverified'
+  | 'replyTo.otherDomain'
+  | 'body.partial'
+  | 'user.allowed'
+  | 'user.allowNotApplied'
+  | 'user.newDomain'
+  | 'user.unavailable';
 
 /** Evidence is raw email data. The view-model truncates, makes visible and escapes it (D-28). */
 export type Evidence = { kind: 'domain' | 'url' | 'text' | 'name'; value: string };

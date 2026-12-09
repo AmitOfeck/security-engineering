@@ -1,0 +1,63 @@
+// How the user's lists and history change one analysis (D-36, D-37, D-39, D-40).
+// The blocklist can only add points; the allowlist can only drop content findings, and only when
+// Gmail verified the sender with DMARC. Nothing here gives negative points (D-5).
+import type { Context } from '../context';
+import { registrableDomain } from '../domain';
+import type { Category, Finding, Info, MessageInput, Result } from '../types';
+import { isNewDomain, type Scan } from './history';
+import { matchEntry, senderOf } from './lists';
+
+/** The checks that read the body and attachments, which a verified trusted sender skips (D-36). */
+export const CONTENT_CATEGORIES: ReadonlySet<Category> = new Set<Category>(['links', 'attachments', 'hidden', 'text']);
+
+export const BLOCKED_POINTS = 70;
+
+type Out = { findings: Finding[]; info: Info[] };
+
+/** Why a matching allowlist entry was not applied, or null when Gmail verified the sender (D-36). */
+function notVerifiedReason(ctx: Context): string | null {
+  const auth = ctx.gmailAuth;
+  if (!auth) return 'Gmail added no authentication result';
+  if (auth.dmarc !== 'pass') return `DMARC result: ${auth.dmarc ?? 'none'}`;
+  const verified = auth.headerFrom ? registrableDomain(auth.headerFrom) : null;
+  const from = ctx.fromHost?.domain ?? null;
+  if (!verified || verified !== from) return 'DMARC passed for a different domain';
+  return null;
+}
+
+export function applyUserLists(ctx: Context, user: MessageInput['user'], out: Out): Out {
+  if (!user) return out;
+  const info: Info[] = [...out.info];
+  let findings = out.findings;
+  if (user.unavailable) info.push({ rule: 'user.unavailable', evidence: [], source: 'user' });
+
+  const sender = senderOf(ctx.input.from);
+  const blocked = sender ? matchEntry(user.blocklist, sender) : null;
+  const allowed = sender && !blocked ? matchEntry(user.allowlist, sender) : null;
+
+  if (blocked) {
+    findings = [
+      ...findings,
+      { category: 'user', rule: 'user.blocked', points: BLOCKED_POINTS, evidence: [{ kind: 'domain', value: blocked }], source: 'user' },
+    ];
+  } else if (allowed) {
+    const reason = notVerifiedReason(ctx);
+    if (reason === null) {
+      findings = findings.filter((f) => !CONTENT_CATEGORIES.has(f.category));
+      info.push({ rule: 'user.allowed', evidence: [{ kind: 'domain', value: allowed }], source: 'user' });
+    } else {
+      info.push({ rule: 'user.allowNotApplied', evidence: [{ kind: 'text', value: reason }], source: 'user' });
+    }
+  }
+
+  const domain = ctx.fromHost?.domain ?? '';
+  if (isNewDomain(user.history, domain, user.now)) info.push({ rule: 'user.newDomain', evidence: [], source: 'user' });
+  return { findings, info };
+}
+
+/** The history entry for one analysis: exactly the four D-39 fields. */
+export function scanFor(from: string, result: Result, now: number): Scan {
+  const sender = senderOf(from);
+  const domain = sender ? registrableDomain(sender.host) : null;
+  return { t: now, d: domain ?? '', s: result.score, v: result.verdict };
+}

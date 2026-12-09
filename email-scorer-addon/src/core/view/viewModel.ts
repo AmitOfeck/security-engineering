@@ -22,7 +22,7 @@ export type ViewModel = {
   footer: string;
 };
 
-const VERDICTS: Record<Verdict, string> = {
+export const VERDICTS: Record<Verdict, string> = {
   none: 'No strong indicators',
   suspicious: 'Suspicious',
   malicious: 'Likely malicious',
@@ -33,7 +33,7 @@ const OVERRIDES: Record<Exclude<Override, null>, string> = {
   noStrong: 'Verdict capped at Suspicious: no single finding is strong on its own.',
 };
 
-const SOURCES: Record<Source, string> = { gmail: 'Gmail', builtin: 'Built-in check' };
+const SOURCES: Record<Source, string> = { gmail: 'Gmail', builtin: 'Built-in check', user: 'Your blocklist' };
 
 /** Fixed reason templates. Email data never goes into these strings, only into evidence. */
 export const REASONS: Record<RuleId, string> = {
@@ -56,6 +56,7 @@ export const REASONS: Record<RuleId, string> = {
   'hidden.addressesScanner': 'The email contains hidden text addressed to a scanner or AI assistant.',
   'hidden.block': 'The email contains a block of text you cannot see.',
   'hidden.zeroWidthWords': 'Words are split by invisible characters, a trick to evade filters.',
+  'user.blocked': 'You blocked this sender.',
 };
 
 const INFO: Record<InfoId, string> = {
@@ -63,6 +64,11 @@ const INFO: Record<InfoId, string> = {
   'auth.unverified': 'Could not verify sender: Gmail added no authentication result to this email.',
   'replyTo.otherDomain': 'Replies go to another domain:',
   'body.partial': 'The email body is very large; only its first part was checked.',
+  'user.allowed':
+    'You trust this sender and Gmail verified it (DMARC pass), so the content checks (links, attachments, hidden text, wording) were skipped. Sender checks still ran. Trusted entry:',
+  'user.allowNotApplied': 'This sender is on your trusted list, but Gmail did not verify it, so every check ran. Reason:',
+  'user.newDomain': 'This sender domain is not in your scan history (last 20 scans).',
+  'user.unavailable': 'Your lists or scan history could not be read, so they were not applied.',
 };
 
 export const NEXT_STEPS = [
