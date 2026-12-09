@@ -8,8 +8,9 @@ export function readGeminiKey(path = '.env.local'): { key: string } | { error: s
   let text: string;
   try {
     text = readFileSync(path, 'utf8');
-  } catch {
-    return { error: `No ${path} file found. ${KEY_HELP}` };
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code ?? 'unknown error';
+    return { error: code === 'ENOENT' ? `No ${path} file found. ${KEY_HELP}` : `Could not read ${path} (${code}). ${KEY_HELP}` };
   }
   const line = text.split('\n').find((l) => l.startsWith('GEMINI_API_KEY='));
   const key = line?.slice('GEMINI_API_KEY='.length).trim();
