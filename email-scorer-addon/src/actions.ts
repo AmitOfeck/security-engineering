@@ -80,7 +80,8 @@ export function onOpenList(e: ActionEvent): ActionResponse {
 function listChange(list: ListName | null, change: (list: ListName) => Edit): ActionResponse {
   if (!list) return failed();
   const notice = edit(change(list));
-  return respond(renderList(toListView(list, loadUser())), 'update', notice);
+  const user = loadUser();
+  return respond(renderList(toListView(list, user)), 'update', notice, renderSettings(toSettingsView(user)));
 }
 
 export function onAddEntry(e: ActionEvent): ActionResponse {
@@ -109,7 +110,8 @@ export function onClearHistory(): ActionResponse {
   return guard(
     () => {
       const notice = edit({ kind: 'clearHistory' });
-      return respond(renderHistory(toHistoryView(loadUser(), Date.now())), 'update', notice);
+      const user = loadUser();
+      return respond(renderHistory(toHistoryView(user, Date.now())), 'update', notice, renderSettings(toSettingsView(user)));
     },
     failed,
     log,

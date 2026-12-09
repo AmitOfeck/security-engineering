@@ -104,12 +104,19 @@ export function renderHistory(v: HistoryView): Card {
   return builder.build();
 }
 
-/** A card change plus an optional notification. `push` opens a new screen; `update` replaces this one. */
-export function respond(next: Card | null, mode: 'push' | 'update', notice?: string): ActionResponse {
+/**
+ * A card change plus an optional notification. `push` opens a new screen; `update` replaces this
+ * one. With `parent`, the screen below is replaced too, so Settings shows fresh counts when the
+ * user goes back (pop, update the parent, push the new screen again).
+ */
+export function respond(next: Card | null, mode: 'push' | 'update', notice?: string, parent?: Card): ActionResponse {
   const builder = CardService.newActionResponseBuilder();
   if (next) {
     const nav = CardService.newNavigation();
-    builder.setNavigation(mode === 'push' ? nav.pushCard(next) : nav.updateCard(next));
+    if (mode === 'push') nav.pushCard(next);
+    else if (parent) nav.popCard().updateCard(parent).pushCard(next);
+    else nav.updateCard(next);
+    builder.setNavigation(nav);
   }
   if (notice) builder.setNotification(CardService.newNotification().setText(notice));
   return builder.build();
