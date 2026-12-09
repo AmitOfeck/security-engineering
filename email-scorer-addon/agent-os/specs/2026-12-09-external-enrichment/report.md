@@ -33,7 +33,7 @@ Branch `spec/addon-2-enrichment`, rebased on main after spec 3 (PR 26). Date: 20
 | 10 | `test/lookup-run.test.ts`: no key means no URLhaus request, RDAP still runs. Gmail: "URLhaus not configured: domains were not checked against it" on both mails | pass |
 | 11 | (T) `test/lookup-plan.test.ts` checks the options on every request: pass. (M) Slow-endpoint timing in Gmail: **not measured**, see "Not verified" | partial |
 | 12 | `test/lookup-plan.test.ts`: links with paths, query, `user@` and an address produce request URLs and bodies with only the domain | pass |
-| 13 | `test/lookup-plan.test.ts`: cap 8, deduplication, sender first, skip list, TLD outside the map. Gmail: `moveo[.]co[.]il` shows "Domain age unavailable" (`.il` has no RDAP server) | pass |
+| 13 | `test/lookup-plan.test.ts`: cap 8, deduplication, sender first, skip list, TLD outside the map. Gmail: the test sender's company domain shows "Domain age unavailable" (its ending has no RDAP server) | pass |
 | 14 | `test/lookup-run.test.ts`: the second run is served from the cache; failures are not cached; an over-long key no longer turns the cache off | pass |
 | 15 | `test/manifest.test.ts` (4 scopes; allowlist = RDAP map + URLhaus). Gmail: the add-on asked for permission again after the deploy, and the user approved it | pass |
 | 16 | `eslint.config.js` scoped lists and `test/lint-guards.test.ts` (`UrlFetchApp`/`CacheService` only in `src/net/`, `PropertiesService` only in `src/storage/`) | pass |
@@ -44,7 +44,7 @@ Branch `spec/addon-2-enrichment`, rebased on main after spec 3 (PR 26). Date: 20
 | 21 | `test/enrichment.test.ts`: trusted DMARC-pass sender still gets the URLhaus and domain-age points (D-49) | pass |
 
 ### URLhaus in Gmail
-- **First run with the key:** both mails showed "URLhaus check unavailable for moveo[.]co[.]il, 0-72[.]com". The score and the RDAP finding stayed the same, as designed (AC-6).
+- **First run with the key:** both mails showed "URLhaus check unavailable" for the test sender's company domain and `0-72[.]com`. The score and the RDAP finding stayed the same, as designed (AC-6).
 - **Cause:** a temporary diagnostic function, removed afterwards, called URLhaus for `example.com` with the stored key. URLhaus answered `403 unknown_auth_key`. The stored value was the Apps Script project's own script ID (57 characters), pasted by mistake instead of the abuse.ch Auth-Key. The add-on code is not at fault. At the user's request the property was then deleted, so the card shows "URLhaus not configured" again.
 - The live URLhaus check was not done: no valid key was available.
 
@@ -89,5 +89,5 @@ Branch `spec/addon-2-enrichment`, rebased on main after spec 3 (PR 26). Date: 20
 - Apps Script project "Email Scorer (spec 2 test)" (script id `10UXS4puanLuShT7YKJ40oqVweJOXqA9cJ5rwMeH0Mtb5ryYKEgKPiV5V`) and its test deployment, installed in Gmail.
 - Script property `URLHAUS_AUTH_KEY`: deleted at the user's request (it held the script ID, not a key).
 - The OAuth grant the user approved for that project, and Google's security alert mail about it.
-- Two test mails in amitofeck1@gmail.com: "[Email Scorer spec 2 test] New-domain link" and "[Email Scorer spec 2 test] Normal mail".
+- Two test mails in the test account: "[Email Scorer spec 2 test] New-domain link" and "[Email Scorer spec 2 test] Normal mail".
 - Screenshots were not committed.

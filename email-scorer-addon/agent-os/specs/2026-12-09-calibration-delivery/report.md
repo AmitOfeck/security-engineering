@@ -94,17 +94,17 @@ Why the recall is low:
 - **D-62:** a DMARC failure with an unaligned SPF pass still scores 0 (mailing lists).
 
 ## End-to-end check
-Project "Email Scorer (final check, spec 5)", a new Apps Script project, pushed from this branch's build with clasp and installed as a test deployment. Checked in Gmail on the web (in-app browser, Hebrew UI), on crafted test mail only.
+Project "Email Scorer (final check, spec 5)", a new Apps Script project, pushed from this branch's build with clasp and installed as a test deployment. Checked in Gmail on the web (in-app browser, right-to-left UI), on crafted test mail only.
 
 | Check | Mail | Result |
 |---|---|---|
 | High-scoring mail | "[Email Scorer test] crafted high-risk sample" | Likely malicious, 100/100: disguised attachment 35, hidden text for an AI 30, raw IP link 25, link text mismatch 25, hidden block 15, sensitive request 10, AI request 10 |
 | Clean mail | "[Email Scorer test] normal sample" | No strong indicators, 0/100; SPF, DKIM and DMARC pass shown |
-| Blocklist | Blocked `moveo.co.il` from the high-risk mail, then opened the normal sample | Normal sample became Likely malicious 70/100, "You blocked this sender". Removed in Settings; the score went back to 0 |
-| Allowlist, verified sender | Trusted `moveo.co.il`, reopened the high-risk mail | 65/100, Likely malicious by the two-strong rule. Links, wording and AI were skipped; attachment and hidden-text checks still ran, as the card says |
+| Blocklist | Blocked the sender's company domain from the high-risk mail, then opened the normal sample | Normal sample became Likely malicious 70/100, "You blocked this sender". Removed in Settings; the score went back to 0 |
+| Allowlist, verified sender | Trusted the same company domain, reopened the high-risk mail | 65/100, Likely malicious by the two-strong rule. Links, wording and AI were skipped; attachment and hidden-text checks still ran, as the card says |
 | Allowlist, unverified sender | The one new mail, "[Email Scorer spec 5 test] Unverified trusted sender", from the account to itself | Gmail added no authentication result. After trusting the sender, the card said "on your trusted list, but Gmail did not verify it, so every check ran" |
 | History | Settings, Scan history | Time, sender domain (defanged), score and verdict only; the count went up with each scan. "This sender domain is not in your scan history" shown for the new sender |
-| Domain age | "[Email Scorer spec 2 test] New-domain link" | 20/100, weak: "registered less than 30 days ago" (2026-12-06). "Domain age unavailable for: moveo.co.il" (`.il` has no RDAP) |
+| Domain age | "[Email Scorer spec 2 test] New-domain link" | 20/100, weak: "registered less than 30 days ago" (2026-12-06). "Domain age unavailable" for the sender's company domain (its ending has no RDAP server) |
 | URLhaus | Every mail with a domain | "URLhaus not configured: domains were not checked against it" |
 | AI on | "[Email Scorer spec 4 test] Reworded request" | 15/100, two weak AI findings (gift cards, secrecy), quotes checked word for word; "Characters sent: 265" |
 | AI off | Same mail, AI switched off in Settings | 0/100; no AI line, nothing sent |
@@ -116,7 +116,7 @@ The user turned the AI switch on and added `GEMINI_API_KEY` before this check st
 1. `decisions.md` on `main` still had a `<<<<<<< HEAD` marker before D-50, left from the spec 4 rebase. Removed.
 2. D-16 still names "the Anthropic endpoint". D-58 supersedes it; the entry was left as history.
 3. The spec 4 report's eval table shows the old AI-off scores (L-mails at 40 to 50). It is a record of that run; the current numbers are in the README and `eval/results/`.
-4. The README said the add-on icon is in the "right side panel". In a Hebrew (right-to-left) Gmail it is on the left. The README now says "side panel".
+4. The README said the add-on icon is in the "right side panel". In a right-to-left Gmail it is on the left. The README now says "side panel".
 
 ## Not verified
 - **Gmail mobile apps:** not reachable from this setup.
