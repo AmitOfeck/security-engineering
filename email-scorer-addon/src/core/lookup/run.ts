@@ -26,6 +26,12 @@ export type LookupDeps = {
 const rdapKey = (domain: string): string => `rdap:${domain}`;
 const urlhausKey = (domain: string): string => `urlhaus:${domain}`;
 
+/** The Apps Script cache rejects keys over 250 characters, and one bad key fails the whole call. */
+export const MAX_CACHE_KEY = 250;
+const cacheable = (key: string): boolean => key.length <= MAX_CACHE_KEY;
+const onlyCacheable = (values: Record<string, string>): Record<string, string> =>
+  Object.fromEntries(Object.entries(values).filter(([key]) => cacheable(key)));
+
 function cachedAge(value: string | undefined, now: number): AgeResult | null {
   if (!value) return null;
   const registered = validRegistrationDate(value, now);
@@ -46,7 +52,9 @@ export function runLookups(plan: LookupPlan, deps: LookupDeps): Lookups | undefi
 
   let cached: Record<string, string> = {};
   try {
-    cached = deps.cache.getAll(plan.domains.flatMap((d) => [rdapKey(d.domain), urlhausKey(d.domain)]));
+    // A very long domain would make its key too long; it is looked up uncached, never letting
+    // it switch off the cache for the other domains (code review).
+    cached = deps.cache.getAll(plan.domains.flatMap((d) => [rdapKey(d.domain), urlhausKey(d.domain)]).filter(cacheable));
   } catch {
     // A cache failure only costs a repeat request.
   }
@@ -93,8 +101,10 @@ export function runLookups(plan: LookupPlan, deps: LookupDeps): Lookups | undefi
     apply.forEach((fn, i) => fn(responses[i] ?? null));
 
     try {
-      if (Object.keys(ages).length > 0) deps.cache.putAll(ages, RDAP_CACHE_SECONDS);
-      if (Object.keys(listings).length > 0) deps.cache.putAll(listings, URLHAUS_CACHE_SECONDS);
+      const freshAges = onlyCacheable(ages);
+      const freshListings = onlyCacheable(listings);
+      if (Object.keys(freshAges).length > 0) deps.cache.putAll(freshAges, RDAP_CACHE_SECONDS);
+      if (Object.keys(freshListings).length > 0) deps.cache.putAll(freshListings, URLHAUS_CACHE_SECONDS);
     } catch {
       // Not cached; the next open asks again.
     }

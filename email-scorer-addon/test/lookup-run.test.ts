@@ -171,6 +171,28 @@ describe('runLookups', () => {
     expect(lookups?.domains.map((d) => d.age)).toEqual([{ status: 'unavailable' }, null]);
   });
 
+  it('never lets one over-long cache key switch off the cache for the others (code review)', () => {
+    const long = `${'a'.repeat(63)}.${'b'.repeat(63)}.${'c'.repeat(63)}.${'d'.repeat(50)}.example.net`;
+    const plan: LookupPlan = { domains: [...PLAN.domains, { domain: long, privateSuffix: false, rdapBase: 'https://rdap.verisign.com/net/v1/' }], skipped: 0 };
+    const strict = memoryCache();
+    const guarded: LookupCache = {
+      getAll: (keys) => {
+        if (keys.some((k) => k.length > 250)) throw new Error('key too long');
+        return strict.getAll(keys);
+      },
+      putAll: (values, seconds) => {
+        if (Object.keys(values).some((k) => k.length > 250)) throw new Error('key too long');
+        strict.putAll(values, seconds);
+      },
+    };
+    const net = network(ANSWERS);
+    runLookups(plan, { fetchAll: net.fetchAll, cache: guarded, urlhausKey: 'KEY', now: NOW });
+    expect(strict.store.has('rdap:example.net')).toBe(true);
+    runLookups(plan, { fetchAll: net.fetchAll, cache: guarded, urlhausKey: 'KEY', now: NOW });
+    // The second run asks only about the long domain, which cannot be cached.
+    expect(net.batches[1]?.every((r) => `${r.url}${r.payload ?? ''}`.includes(long))).toBe(true);
+  });
+
   it('keeps going when the cache itself fails', () => {
     const broken: LookupCache = {
       getAll: () => {
