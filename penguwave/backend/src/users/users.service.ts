@@ -55,8 +55,9 @@ export class UsersService {
   }
 
   /**
-   * The permissions of a role, read from `role_permissions` on every call:
-   * nothing is cached, so a change applies to the next request (D-82).
+   * The permissions of a role, read from `role_permissions` on every call.
+   * Nothing is cached, so a change applies to the next login, refresh or
+   * admin request; other routes use the permissions in the access token.
    * Strings that are not known permissions are dropped, so a typo in the
    * table can only take access away, never grant it.
    */
@@ -115,7 +116,9 @@ export class UsersService {
    * Changes a user's role or status. Refused for the caller's own account
    * (D-15), and refused with 409 when it would take `users:manage` from
    * the last active user holding it (D-94). Disabling ends every session
-   * of the user (D-93); a role change applies on their next request (D-82).
+   * of the user (D-93). A role change applies at once on admin routes, which
+   * read permissions from the database; other routes trust the access token
+   * until it expires, at most 15 minutes later (D-150).
    */
   update(
     actorId: string,
