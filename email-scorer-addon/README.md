@@ -92,7 +92,7 @@ Assumptions, what was left out on purpose (VirusTotal, Spamhaus, a backend, open
 
 ## Install, test and deploy
 
-You need **Node 22.23.4** (from `.nvmrc`; at least 22.12) and npm. `.npmrc` sets `engine-strict`, so an older Node stops at `npm ci` with an `EBADENGINE` error. From the repository root:
+You need **Node 22.23.4** (from `.nvmrc`; at least 22.12) and npm. `.npmrc` sets `engine-strict`, so an older Node stops at `npm ci` with an `EBADENGINE` error. The steps use nvm; with another version manager, switch to 22.23.4 and check `node -v`. From the repository root:
 
 ```bash
 cd email-scorer-addon
@@ -110,7 +110,7 @@ npm ci
 npm run check
 ```
 
-`npm run check` runs ESLint, `tsc --noEmit`, the 254 Vitest tests and the build. CI (`.github/workflows/addon-ci.yml` at the repository root) runs the same, plus `npm audit`.
+`npm run check` runs ESLint, `tsc --noEmit`, the 255 Vitest tests and the build. CI (`.github/workflows/addon-ci.yml` at the repository root) runs the same, plus `npm audit`.
 
 Optional: `npm run calibrate -- phish=<folder> legit=<folder>` scores your own local `.eml` files, and `npm run eval` sends the crafted mails in `eval/emails/` to Gemini (put `GEMINI_API_KEY=<key>` in `.env.local` first; it is gitignored).
 
