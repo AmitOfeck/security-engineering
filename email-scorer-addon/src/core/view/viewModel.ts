@@ -95,8 +95,15 @@ export const NOT_CHECKED =
 
 const FOOTER = 'The score is a heuristic estimate. \u201cNo strong indicators\u201d does not mean the email is safe.';
 
-function evidenceText(evidence: Evidence[]): string {
-  const shown = evidence.slice(0, MAX_EVIDENCE_ITEMS).map((e) => {
+/**
+ * The "Domain names sent" line lists every name that left Google (at most 8, D-43, D-48), so the
+ * user sees exactly what was shared. Other lines keep the usual limit.
+ */
+const ALL_ITEMS_RULES: ReadonlySet<InfoId> = new Set<InfoId>(['lookup.sent']);
+const MAX_SENT_ITEMS = 8;
+
+function evidenceText(evidence: Evidence[], max = MAX_EVIDENCE_ITEMS): string {
+  const shown = evidence.slice(0, max).map((e) => {
     if (e.kind === 'domain' || e.kind === 'url') return displayText(defang(e.value), SHORT);
     if (e.kind === 'name') return displayText(e.value, SHORT);
     return displayText(defang(e.value), LONG);
@@ -106,7 +113,7 @@ function evidenceText(evidence: Evidence[]): string {
 }
 
 function infoText(info: Info): string {
-  const evidence = evidenceText(info.evidence);
+  const evidence = evidenceText(info.evidence, ALL_ITEMS_RULES.has(info.rule) ? MAX_SENT_ITEMS : MAX_EVIDENCE_ITEMS);
   return evidence ? `${INFO[info.rule]} ${evidence}` : INFO[info.rule];
 }
 

@@ -118,6 +118,13 @@ describe('failures are info lines, never points (AC-6 to AC-10)', () => {
     expect(vm.info).toContain('More domains were not looked up (limit reached): 3');
   });
 
+  it('lists all 8 sent domain names, not only the first 3 (code review)', () => {
+    const eight = Array.from({ length: 8 }, (_, i) => aged(`site${i}.example.net`, 900));
+    const sent = toViewModel(analyze(withLookups(eight))).info.find((l) => l.startsWith('Domain names sent')) ?? '';
+    for (let i = 0; i < 8; i += 1) expect(sent).toContain(`site${i}[.]example[.]net`);
+    expect(sent).not.toContain('more');
+  });
+
   it('shows no lookup lines when nothing was looked up', () => {
     expect(toViewModel(analyze(input())).info.some((l) => /URLhaus|Domain/.test(l))).toBe(false);
   });
