@@ -5,7 +5,7 @@ Date: 2026-12-09. Branch: `spec/addon-3-user-controls`.
 ## Summary
 
 - **Built:** a personal blocklist, a trusted-senders list (allowlist), a scan history of the last 20 scans, and the screens to manage them. The result card also gets "Block sender", "Trust sender" and "Settings" buttons. Everything is stored per user in `UserProperties`, through one small adapter (`src/storage/userStore.ts`).
-- **Result:** 20 of 21 acceptance criteria pass with test or Gmail evidence. AC-4 passes in tests but was not seen in Gmail, and AC-20 passes in tests while the consent screen itself was not seen. None fails.
+- **Result:** 21 of 21 acceptance criteria pass with test or Gmail evidence. AC-20 passes in tests while the consent screen itself was not seen. None fails.
 - **Code review:** 6 findings, all fixed. One was a security bug: a blocked sender could escape the blocklist with an unusual address (own commit `a0eee6e`).
 - **Gmail check:** found one more bug, stale counts on the Settings screen, which is fixed (`c86d6f8`).
 
@@ -30,7 +30,7 @@ T = automated test, M = manual check in Gmail (test deployment, the account used
 | 1 | Pass (T, M) | `userApply.test.ts` "forces Likely malicious with "You blocked this sender", even with no other finding (AC-1)". Gmail: a 0/100 mail became **70/100 "Likely malicious"**, reason "+70 · Your blocklist · strong: You blocked this sender", after "Block sender". |
 | 2 | Pass (T) | `userApply.test.ts` "blocks whatever the DMARC result, and wins over the allowlist (AC-2)". |
 | 3 | Pass (T, M) | `userApply.test.ts` "skips the content checks when Gmail says DMARC passed, and says so (AC-3)" and "keeps the sender checks: a trusted lookalike is still impersonation". Gmail: "Trust sender" on a mail with `dmarc=pass (p=reject)` showed "You trust this sender and Gmail verified it (DMARC pass), so the content checks … were skipped. Sender checks still ran." |
-| 4 | Pass (T); M not done | `userApply.test.ts` "scores normally and says why when DMARC fails, is none, or is missing (AC-4)": fail, none and a missing Gmail header. Not seen in Gmail: the test inbox has no mail from a trusted domain that fails DMARC, and creating one means sending mail (see "What was not verified"). |
+| 4 | Pass (T, M) | `userApply.test.ts` "scores normally and says why when DMARC fails, is none, or is missing (AC-4)": fail, none and a missing Gmail header. Gmail (after the merge, with the user's OK): a mail sent to yourself has no Authentication-Results header. With that address trusted, the card read "This sender is on your trusted list, but Gmail did not verify it, so every check ran. Reason: Gmail added no authentication result", and no "content checks skipped" line. The entry was removed afterwards. The "fail" and "none" cases are covered by tests only, since Gmail does not let the test account send a spoofed From. |
 | 5 | Pass (T) | `userLists.test.ts` "never matches a lookalike or a look-alike suffix" (`examp1e.com`, `example.com.evil.net`, `evilexample.com`, punycode, Cyrillic `а`); `userApply.test.ts` "does not treat a lookalike of a trusted domain as trusted (AC-5)". |
 | 6 | Pass (T) | `userApply.test.ts` "does not apply when DMARC passed for a different domain (AC-6)". |
 | 7 | Pass (T) | `userLists.test.ts` "rejects empty, too long, invalid, IP and public-suffix entries with a clear message (AC-7)" (`com`, `co.uk`, `github.io`). Gmail: `co.uk` and `<b>safe</b>.com` were rejected with their messages. |
@@ -85,7 +85,6 @@ The six gaps listed in `shape.md` are settled by D-36 to D-41, except item 6, th
 
 ## What was not verified
 
-- **AC-4 in Gmail (a trusted sender that fails DMARC):** no such mail exists in the test inbox. Gmail enforces its own senders' From, so a real spoof cannot be sent from the test accounts. A mail with no Gmail authentication result (for example one sent to yourself) would show the "not applied" line; sending one needs the user's OK, so I did not send it. The logic is covered by three unit cases.
 - **The consent screen** listing the three scopes (see gap 8).
 - **Two tabs at once:** the user lock was not exercised with real concurrent edits; it is used on every edit and every scan, and worked.
 - **The 50-entry limit in Gmail:** checked in unit tests only; the widget count of a full list screen (about 55) was not rendered.
