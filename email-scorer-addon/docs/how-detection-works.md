@@ -359,7 +359,7 @@ A listed domain is 35 points and **strong**: it is a confirmed malware site, not
 ### What leaves Google, and the rules around it
 - Only domain names, never full links, paths, addresses or text from the email. The card lists exactly which names were sent.
 - At most 8 domains per email. Your own domain, free mail, the big brands' own domains, email click-trackers and big shared platforms (Google, GitHub, Dropbox...) are never sent: they carry no signal (decision D-43).
-- All lookups run at the same time with a 5-second limit, and answers are remembered for up to 6 hours, per user (decisions D-44 and D-45).
+- All lookups run at the same time with a 5-second limit, and answers are remembered for up to 6 hours, per user (decisions D-44 and D-45). The 5-second limit is covered by unit tests only: it was not seen firing on Apps Script against a slow server.
 - If a lookup fails, is slow, or the answer looks wrong, the card says "unavailable". It never quietly counts as "nothing found" (decision D-46).
 
 ## 10. AI reading (optional, off by default)
@@ -401,7 +401,7 @@ AI analysis is on: the visible text was sent to the Google Gemini API after clea
 asks for gift cards: "pick up a few gift cards for the client meeting"
 AI answers whose quote is not in the email were ignored: 1
 ```
-If the call fails or is slow (10 seconds), the card says "AI analysis unavailable" and shows the built-in result. If there is no key, it says "AI analysis is on but not configured". The answer is remembered for 6 hours per message, so opening the same mail again costs nothing.
+If the call fails or is slow (10 seconds), the card says "AI analysis unavailable" and shows the built-in result. The 10-second limit is covered by unit tests only: it was not seen firing on Apps Script. If there is no key, it says "AI analysis is on but not configured". The answer is remembered for 6 hours per message, so opening the same mail again costs nothing.
 
 ---
 
@@ -478,7 +478,7 @@ If the same mail also had a link whose text shows `paypal.com` but goes to an IP
 - A mail sent from a real account that was hacked: authentication passes and there is no impersonation.
 - Text hidden with CSS classes or an external stylesheet. We only read inline styles.
 - Mail in the Spam folder: Gmail does not run add-ons there at all.
-- The content of attachments. We read only the name and the type, never the file itself.
+- The content of attachments. We check only the name and the type. The raw message, attachments included, is loaded once to read the headers, but file contents are never parsed or sent.
 - The age of domains on endings without RDAP (`.io`, `.co`, `.de`, `.il` and others), and any domain after the first 8 in one email.
 - With AI analysis on: the subject, the middle of a long mail, codes and link paths (masked before sending).
 - Malware listed on a subdomain (`files.evil.example`): we ask URLhaus only about `evil.example`.

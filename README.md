@@ -8,3 +8,5 @@ Two security-focused projects:
 | [`penguwave/`](penguwave/) | PenguWave, a security operations portal: a secure backend (authentication, authorization, persistent storage) for an existing React frontend. |
 
 Each project has its own README covering architecture, how to run it, and known limitations.
+
+To try the Gmail add-on, start with its [install, test and deploy steps](email-scorer-addon/README.md#install-test-and-deploy).

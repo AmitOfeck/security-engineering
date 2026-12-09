@@ -1,6 +1,7 @@
 // The only file that calls GmailApp (D-19). It reads the open message with the narrow
-// current-message scope and returns plain data. It never reads attachment bytes, and it
-// cuts the raw content to the header block before anything else looks at it (D-30).
+// current-message scope and returns plain data. Attachment contents are never parsed or sent:
+// getRawContent() loads the whole raw message once, attachments included, and it is cut to
+// the header block before anything else looks at it (D-30).
 import { MAX_HTML_CHARS } from '../core/context';
 import { cutHeaderBlock } from '../core/parse/headers';
 import type { MessageInput } from '../core/types';

@@ -75,7 +75,7 @@ function askAiSafely(input: MessageInput, ctx: ReturnType<typeof buildContext>, 
 /** Look up domains, ask the AI if it is on, analyze with the user's lists, and build the result card. */
 export function resultCard(input: MessageInput, user: UserData, now: number, messageId?: string): { card: Card; result: Result } {
   const lookups = lookUpSafely(input);
-  // Parsed once: the AI step and the analysis read the same context (the HTML can be 1 MB, D-30).
+  // Parsed once: the AI step and the analysis read the same context (the HTML can be 1,000,000 characters, D-30).
   const ctx = buildContext({ ...input, user: { ...user, now } });
   const ai = askAiSafely(input, ctx, user, messageId);
   const full: MessageInput = { ...input, ...(lookups ? { lookups } : {}), ...(ai ? { ai } : {}), user: { ...user, now } };

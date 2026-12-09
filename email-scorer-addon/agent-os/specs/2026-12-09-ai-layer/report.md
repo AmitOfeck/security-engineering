@@ -141,7 +141,7 @@ The Gmail check found one more bug: `msg-f:` message ids were rejected as cache 
 - The Apps Script project "Email Scorer (spec 4 test)", with its test deployment installed in Gmail and the Script Property `GEMINI_API_KEY`.
 - In Google AI Studio: a new project "Email Scorer AI test", with no billing, and the key "Email Scorer spec 4 test". Delete the key when testing is over.
 - `.env.local` in the worktree holds the same key. It is gitignored.
-- Two test emails in amitofeck1@gmail.com: "[Email Scorer spec 4 test] Reworded request" and "[Email Scorer spec 4 test] Injection attempt".
+- Two test emails in the test account: "[Email Scorer spec 4 test] Reworded request" and "[Email Scorer spec 4 test] Injection attempt".
 - The AI switch is on for this deployment (`ai = on` in UserProperties).
 
 ## Notes for spec 5

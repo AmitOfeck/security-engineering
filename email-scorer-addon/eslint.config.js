@@ -4,12 +4,12 @@ import tseslint from 'typescript-eslint';
 
 const forbidden = (name, message) => ({ selector: `Identifier[name='${name}']`, message });
 
-// The add-on never reads attachment bytes, and nothing from the email is clickable (D-1, D-3, D-28).
+// Attachment contents are never parsed or sent, and nothing from the email is clickable (D-1, D-3, D-28).
 const always = [
-  forbidden('getBytes', 'Attachment bytes are never read.'),
-  forbidden('getDataAsString', 'Attachment bytes are never read.'),
-  forbidden('copyBlob', 'Attachment bytes are never read.'),
-  forbidden('getBlob', 'Attachment bytes are never read.'),
+  forbidden('getBytes', 'Attachment contents are never parsed or sent (D-30).'),
+  forbidden('getDataAsString', 'Attachment contents are never parsed or sent (D-30).'),
+  forbidden('copyBlob', 'Attachment contents are never parsed or sent (D-30).'),
+  forbidden('getBlob', 'Attachment contents are never parsed or sent (D-30).'),
   forbidden('setOpenLink', 'Nothing from the email is clickable (D-28).'),
 ];
 const storage = [
