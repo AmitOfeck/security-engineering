@@ -16,7 +16,7 @@ export type AiDeps = {
   /** Sends one request; may throw (timeout, network, a host the allowlist blocks). */
   fetch(request: FetchRequest): RawResponse;
   cache: { get(key: string): string | null; put(key: string, value: string, seconds: number): void };
-  /** The Anthropic API key, or null when it is not configured. */
+  /** The Gemini API key, or null when it is not configured. */
   key: string | null;
   /** A fresh random value for this request's delimiters. */
   nonce: string;

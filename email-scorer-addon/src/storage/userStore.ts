@@ -57,14 +57,14 @@ export function readUrlhausKey(): string | null {
   return value && value.trim() ? value.trim() : null;
 }
 
-/** Script Properties key for the Anthropic API key (D-56). Set by hand in the Apps Script editor. */
-export const ANTHROPIC_KEY_PROPERTY = 'ANTHROPIC_API_KEY';
+/** Script Properties key for the Gemini API key (D-56). Set by hand in the Apps Script editor. */
+export const GEMINI_KEY_PROPERTY = 'GEMINI_API_KEY';
 
 /**
- * The Anthropic API key, or null when it is not set (spec 4). Like readUrlhausKey, a failure throws,
+ * The Gemini API key, or null when it is not set (spec 4). Like readUrlhausKey, a failure throws,
  * so the caller shows "unavailable" rather than "not configured". Never logged or shown.
  */
-export function readAnthropicKey(): string | null {
-  const value = PropertiesService.getScriptProperties().getProperty(ANTHROPIC_KEY_PROPERTY);
+export function readGeminiKey(): string | null {
+  const value = PropertiesService.getScriptProperties().getProperty(GEMINI_KEY_PROPERTY);
   return value && value.trim() ? value.trim() : null;
 }

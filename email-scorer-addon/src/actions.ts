@@ -19,7 +19,7 @@ import { toViewModel } from './core/view/viewModel';
 import { readMessage, type GmailEvent } from './gmail/adapter';
 import { lookUp } from './net/adapter';
 import { askAi } from './net/ai';
-import { readAnthropicKey, readStored, readUrlhausKey, withUserLock, writeStored } from './storage/userStore';
+import { readGeminiKey, readStored, readUrlhausKey, withUserLock, writeStored } from './storage/userStore';
 
 type Card = GoogleAppsScript.Card_Service.Card;
 type ActionResponse = GoogleAppsScript.Card_Service.ActionResponse;
@@ -65,7 +65,7 @@ function askAiSafely(input: MessageInput, ctx: ReturnType<typeof buildContext>, 
   const plan = planAi(ctx, user.aiEnabled, trustedAndVerified(ctx, user), messageId);
   if (plan.kind !== 'send') return plan.kind === 'skippedTrusted' ? { status: 'skippedTrusted' } : undefined;
   try {
-    return askAi(plan, readAnthropicKey());
+    return askAi(plan, readGeminiKey());
   } catch (err) {
     log(JSON.stringify({ stage: 'ai', error: err instanceof Error ? err.name : typeof err }));
     return { status: 'unavailable', sentChars: Array.from(plan.text).length };

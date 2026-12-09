@@ -1,22 +1,21 @@
-// The Anthropic Messages API request, as plain data (D-10 safeguards 2, 3 and 10). The network
+// The Gemini API generateContent request, as plain data (D-10 safeguards 2, 3 and 10). The network
 // adapter sends it unchanged, so the tests here inspect exactly what leaves Google.
 import type { FetchRequest } from '../lookup/requests';
 import { AI_PRESSURE_TYPES, AI_REQUEST_TYPES } from '../types';
 
-export const ANTHROPIC_MESSAGES_URL = 'https://api.anthropic.com/v1/messages';
-/** The API version header the current API reference uses. */
-export const ANTHROPIC_VERSION = '2026-10-21';
+/** The REST base for models; the manifest allowlists exactly this prefix (D-56). */
+export const GEMINI_MODELS_URL = 'https://generativelanguage.googleapis.com/v1beta/models/';
 /**
- * The two models compared on the eval set (D-55). Opus 5.5 always thinks, so the lowest effort is
- * the only way to bound its latency; Haiku 5.5 can run without thinking.
+ * The two free-tier models compared on the eval set (D-55). Both run with the lowest thinking
+ * level, which bounds latency; neither can turn thinking fully off.
  */
 export const AI_MODEL_OPTIONS = {
-  'claude-opus-5-5': { output_config: { effort: 'low' } },
-  'claude-haiku-5-5': { output_config: {}, thinking: { type: 'disabled' } },
+  'gemini-3.5-flash-lite': { thinkingConfig: { thinkingLevel: 'MINIMAL' } },
+  'gemini-4-hydrogen': { thinkingConfig: { thinkingLevel: 'MINIMAL' } },
 } as const;
 export type AiModel = keyof typeof AI_MODEL_OPTIONS;
 /** Chosen in D-55 from the latencies measured on the eval set. */
-export const AI_MODEL: AiModel = 'claude-opus-5-5';
+export const AI_MODEL: AiModel = 'gemini-3.5-flash-lite';
 /** The output is a few short quotes; this bounds the cost and the size of a hostile answer (D-56). */
 export const AI_MAX_TOKENS = 1024;
 /** Fits beside spec 2's 5 s lookups inside the 30 s add-on limit (D-44, D-56). */
@@ -27,8 +26,8 @@ export const AI_PROMPT_VERSION = 'v1';
 /**
  * The output schema (D-51). Closed enums and a quote string only: there is no field for a score,
  * a verdict or free text, so the model cannot hand back an explanation or exfiltrate anything that
- * is not already in the email (quotes are verified, D-53). Length limits are not supported by
- * structured outputs, so they are enforced in code (response.ts).
+ * is not already in the email (quotes are verified, D-53). Length limits are not enforced by the
+ * API during decoding, so they are enforced in code (response.ts).
  */
 export const AI_SCHEMA = {
   type: 'object',
@@ -89,21 +88,23 @@ export function userTurn(text: string, nonce: string): string {
   return `Extract the requests and pressure from this email. The CODE for this email is ${nonce}.\n<email_${nonce}>\n${text}\n</email_${nonce}>`;
 }
 
-/** POST /v1/messages with structured outputs (`output_config.format`). The key goes only in its header. */
+/** POST models/{model}:generateContent with a JSON schema. The key goes only in its header, never in the URL. */
 export function buildAiRequest(text: string, nonce: string, key: string, model: AiModel = AI_MODEL): FetchRequest {
-  const options = AI_MODEL_OPTIONS[model];
   const body = {
-    model,
-    max_tokens: AI_MAX_TOKENS,
-    system: SYSTEM_PROMPT,
-    messages: [{ role: 'user', content: userTurn(text, nonce) }],
-    output_config: { ...options.output_config, format: { type: 'json_schema', schema: AI_SCHEMA } },
-    ...('thinking' in options ? { thinking: options.thinking } : {}),
+    systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+    contents: [{ role: 'user', parts: [{ text: userTurn(text, nonce) }] }],
+    generationConfig: {
+      responseMimeType: 'application/json',
+      responseJsonSchema: AI_SCHEMA,
+      maxOutputTokens: AI_MAX_TOKENS,
+      candidateCount: 1,
+      ...AI_MODEL_OPTIONS[model],
+    },
   };
   return {
-    url: ANTHROPIC_MESSAGES_URL,
+    url: `${GEMINI_MODELS_URL}${model}:generateContent`,
     method: 'post',
-    headers: { 'x-api-key': key, 'anthropic-version': ANTHROPIC_VERSION },
+    headers: { 'x-goog-api-key': key },
     contentType: 'application/json',
     payload: JSON.stringify(body),
     timeoutSeconds: AI_TIMEOUT_SECONDS,

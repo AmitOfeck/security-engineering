@@ -39,7 +39,7 @@ const SOURCES: Record<Source, string> = {
   rdap: 'RDAP (domain registry)',
   urlhaus: 'URLhaus (abuse.ch)',
   user: 'Your blocklist',
-  ai: 'AI reading (Claude), quote checked',
+  ai: 'AI reading (Gemini), quote checked',
 };
 
 /** Fixed reason templates. Email data never goes into these strings, only into evidence. */
@@ -86,7 +86,7 @@ const INFO: Record<InfoId, string> = {
   'lookup.urlhausUnavailable': 'URLhaus check unavailable for:',
   'lookup.urlhausNotConfigured': 'URLhaus not configured: domains were not checked against it.',
   'ai.sent':
-    'AI analysis is on: the visible text was sent to Anthropic (Claude) after cleaning. Hidden text removed; links cut to their domain; addresses, codes and long numbers masked; no headers or attachments. Characters sent:',
+    'AI analysis is on: the visible text was sent to the Google Gemini API after cleaning. Hidden text removed; links cut to their domain; addresses, codes and long numbers masked; no headers or attachments. Characters sent:',
   'ai.dropped': 'AI answers whose quote is not in the email were ignored:',
   'ai.unavailable': 'AI analysis unavailable. The result uses the built-in checks only.',
   'ai.notConfigured': 'AI analysis is on but not configured (no API key), so nothing was sent. The result uses the built-in checks only.',

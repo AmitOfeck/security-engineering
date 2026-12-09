@@ -27,7 +27,7 @@ export const NOTICES = {
 export const UNAVAILABLE = 'Your lists or scan history could not be read. Changes may not be saved.';
 
 export const AI_HELP =
-  'When on, the visible text of each email you open is sent to Anthropic (Claude) to find requests and pressure that the keyword checks miss. Before sending, hidden text is removed, links are cut to their domain, and addresses, codes and long numbers are masked. The sender, headers and attachments are never sent. AI findings are capped and weak: they can never decide a verdict alone. Anthropic deletes API inputs within 30 days and does not train on them.';
+  'When on, the visible text of each email you open is sent to the Google Gemini API to find requests and pressure that the keyword checks miss. Before sending, hidden text is removed, links are cut to their domain, and addresses, codes and long numbers are masked. The sender, headers and attachments are never sent. AI findings are capped and weak: they can never decide a verdict alone. This test build uses the free tier, where Google may use the text to improve its products and people may review it: use it only with test mail.';
 
 export type SettingsView = {
   block: string;

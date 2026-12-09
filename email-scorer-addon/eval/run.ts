@@ -1,4 +1,5 @@
-// Spec 4 eval: scores each crafted email with AI off and on against the real Anthropic API.
+// Spec 4 eval: scores each crafted email with AI off and on against the real Gemini API (free tier:
+// crafted test emails only, never real mail).
 // Run: `npm run eval -- [model ...]`. The key is read from .env.local (gitignored) and never printed.
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -15,15 +16,20 @@ const DIR = 'eval/emails';
 const OUT = 'eval/results';
 /** Generous, so the eval measures real latency even above the add-on's 10 s timeout. */
 const EVAL_TIMEOUT_MS = 60_000;
+/** Paid-tier prices per 1M tokens (output includes thinking), to estimate production cost; the free tier costs $0. */
 const PRICES: Record<AiModel, { input: number; output: number }> = {
-  'claude-opus-5-5': { input: 4, output: 20 },
-  'claude-haiku-5-5': { input: 0.1, output: 0.5 },
+  'gemini-3.5-flash-lite': { input: 0.3, output: 2.5 },
+  'gemini-4-hydrogen': { input: 1.5, output: 7.5 },
 };
+/** The free tier has a low per-minute limit: on HTTP 429 the eval waits and tries again. */
+const RETRY_WAIT_MS = 20_000;
+const MAX_TRIES = 4;
+const sleep = (ms: number) => new Promise((res) => setTimeout(res, ms));
 
 function readKey(): string {
-  const line = readFileSync('.env.local', 'utf8').split('\n').find((l) => l.startsWith('ANTHROPIC_API_KEY='));
-  const key = line?.slice('ANTHROPIC_API_KEY='.length).trim();
-  if (!key) throw new Error('ANTHROPIC_API_KEY missing in .env.local');
+  const line = readFileSync('.env.local', 'utf8').split('\n').find((l) => l.startsWith('GEMINI_API_KEY='));
+  const key = line?.slice('GEMINI_API_KEY='.length).trim();
+  if (!key) throw new Error('GEMINI_API_KEY missing in .env.local');
   return key;
 }
 
@@ -35,33 +41,41 @@ async function runOne(file: string, model: AiModel, key: string) {
   const plan = planAi(buildContext(msg), true, false, undefined);
   if (plan.kind !== 'send') throw new Error('unexpected plan');
   const request = buildAiRequest(plan.text, randomBytes(16).toString('hex'), key, model);
-  const started = Date.now();
+  let started = 0;
   let status = 0;
-  let body: string;
-  try {
-    const res = await fetch(request.url, {
-      method: 'POST',
-      headers: { ...request.headers, 'content-type': 'application/json' },
-      body: request.payload ?? '',
-      redirect: 'manual',
-      signal: AbortSignal.timeout(EVAL_TIMEOUT_MS),
-    });
-    status = res.status;
-    body = await res.text();
-  } catch (err) {
-    body = err instanceof Error ? err.name : 'error';
+  let body = '';
+  for (let tries = 1; tries <= MAX_TRIES; tries++) {
+    started = Date.now();
+    try {
+      const res = await fetch(request.url, {
+        method: 'POST',
+        headers: { ...request.headers, 'content-type': 'application/json' },
+        body: request.payload ?? '',
+        redirect: 'manual',
+        signal: AbortSignal.timeout(EVAL_TIMEOUT_MS),
+      });
+      status = res.status;
+      body = await res.text();
+    } catch (err) {
+      status = 0;
+      body = err instanceof Error ? err.name : 'error';
+    }
+    if (status !== 429 || tries === MAX_TRIES) break;
+    await sleep(RETRY_WAIT_MS);
   }
   const latencyMs = Date.now() - started;
   const output = parseAiResponse({ status, body });
   const sentChars = Array.from(plan.text).length;
   const ai: AiResult = output ? { status: 'ok', sentChars, ...verifyOutput(output, plan.text) } : { status: 'unavailable', sentChars };
   const on = analyze({ ...msg, ai });
-  let usage = { input_tokens: 0, output_tokens: 0 };
+  const usage = { input_tokens: 0, output_tokens: 0 };
   let stop: string;
   try {
     const parsed = JSON.parse(body);
-    usage = parsed.usage ?? usage;
-    stop = parsed.stop_reason ?? parsed.error?.type ?? '';
+    const meta = parsed.usageMetadata ?? {};
+    usage.input_tokens = meta.promptTokenCount ?? 0;
+    usage.output_tokens = (meta.candidatesTokenCount ?? 0) + (meta.thoughtsTokenCount ?? 0);
+    stop = parsed.candidates?.[0]?.finishReason ?? parsed.promptFeedback?.blockReason ?? parsed.error?.status ?? '';
   } catch {
     stop = 'not-json';
   }

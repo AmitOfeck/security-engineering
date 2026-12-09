@@ -47,8 +47,9 @@ export function validateOutput(value: unknown): AiOutput | null {
 }
 
 /**
- * A Messages API response: HTTP 200, within the size cap, finished normally (`end_turn`; a refusal
- * or a cut-off answer is not used), with exactly one text block that holds the JSON.
+ * A generateContent response: HTTP 200, within the size cap, no blocked prompt, exactly one
+ * candidate that finished normally (`STOP`; a safety stop or a cut-off answer is not used). Its
+ * text parts that are not thoughts are joined and must hold the JSON.
  */
 export function parseAiResponse(response: RawResponse): AiOutput | null {
   if (response.status !== 200 || response.body.length > MAX_AI_RESPONSE_CHARS) return null;
@@ -58,13 +59,16 @@ export function parseAiResponse(response: RawResponse): AiOutput | null {
   } catch {
     return null;
   }
-  if (!isObject(message) || message.stop_reason !== 'end_turn' || !Array.isArray(message.content)) return null;
-  const texts = message.content.filter((block) => isObject(block) && block.type === 'text');
-  if (texts.length !== 1) return null;
-  const text = (texts[0] as Record<string, unknown>).text;
-  if (typeof text !== 'string') return null;
+  if (!isObject(message) || !Array.isArray(message.candidates) || message.candidates.length !== 1) return null;
+  if (isObject(message.promptFeedback) && message.promptFeedback.blockReason !== undefined) return null;
+  const candidate: unknown = message.candidates[0];
+  if (!isObject(candidate) || candidate.finishReason !== 'STOP' || !isObject(candidate.content)) return null;
+  const parts = candidate.content.parts;
+  if (!Array.isArray(parts)) return null;
+  const texts = parts.filter((p): p is Record<string, unknown> => isObject(p) && p.thought !== true && typeof p.text === 'string');
+  if (texts.length === 0) return null;
   try {
-    return validateOutput(JSON.parse(text));
+    return validateOutput(JSON.parse(texts.map((p) => p.text as string).join('')));
   } catch {
     return null;
   }

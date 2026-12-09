@@ -136,7 +136,8 @@ describe('AI switch (spec 4 AC-1)', () => {
     expect(toSettingsView(user({})).aiOn).toBe(false);
     expect(toSettingsView(user({ aiEnabled: true })).aiOn).toBe(true);
     const help = toSettingsView(user({})).aiHelp;
-    expect(help).toContain('Anthropic');
+    expect(help).toContain('Gemini');
+    expect(help).toContain('test mail');
     expect(help).toContain('never sent');
   });
 });
