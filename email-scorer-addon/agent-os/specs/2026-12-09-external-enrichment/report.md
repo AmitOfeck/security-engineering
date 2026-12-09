@@ -45,8 +45,8 @@ Branch `spec/addon-2-enrichment`, rebased on main after spec 3 (PR 26). Date: 20
 
 ### URLhaus in Gmail
 - **First run with the key:** both mails showed "URLhaus check unavailable for moveo[.]co[.]il, 0-72[.]com". The score and the RDAP finding stayed the same, as designed (AC-6).
-- **Cause:** a temporary diagnostic function, removed afterwards, called URLhaus for `example.com` with the stored key. URLhaus answered `403 unknown_auth_key`. The stored value is 57 characters long with no surrounding spaces, so it is not a valid abuse.ch Auth-Key. The add-on code is not at fault.
-- The live URLhaus check is pending a valid key.
+- **Cause:** a temporary diagnostic function, removed afterwards, called URLhaus for `example.com` with the stored key. URLhaus answered `403 unknown_auth_key`. The stored value was the Apps Script project's own script ID (57 characters), pasted by mistake instead of the abuse.ch Auth-Key. The add-on code is not at fault. At the user's request the property was then deleted, so the card shows "URLhaus not configured" again.
+- The live URLhaus check was not done: no valid key was available.
 
 ## Decisions (in `agent-os/product/decisions.md`)
 - **D-42:** an embedded map of 34 TLDs from IANA's RDAP bootstrap file (publication 2026-12-02); calls go straight to the registry, with no redirector.
@@ -87,7 +87,7 @@ Branch `spec/addon-2-enrichment`, rebased on main after spec 3 (PR 26). Date: 20
 
 ## Left in the Google account
 - Apps Script project "Email Scorer (spec 2 test)" (script id `10UXS4puanLuShT7YKJ40oqVweJOXqA9cJ5rwMeH0Mtb5ryYKEgKPiV5V`) and its test deployment, installed in Gmail.
-- Script property `URLHAUS_AUTH_KEY` in that project (the user's value).
+- Script property `URLHAUS_AUTH_KEY`: deleted at the user's request (it held the script ID, not a key).
 - The OAuth grant the user approved for that project, and Google's security alert mail about it.
 - Two test mails in amitofeck1@gmail.com: "[Email Scorer spec 2 test] New-domain link" and "[Email Scorer spec 2 test] Normal mail".
 - Screenshots were not committed.
