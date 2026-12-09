@@ -1,3 +1,4 @@
+import { loadEnv } from "vite";
 import { defineConfig } from "vitest/config";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
@@ -20,8 +21,18 @@ export const CONTENT_SECURITY_POLICY = [
   "form-action 'self'",
 ].join("; ");
 
+/**
+ * The backend's port for the dev proxy: PORT from the environment, else PORT
+ * from backend/.env (the file the backend reads), else 3001. One setting moves
+ * both, so a busy 3001 is fixed without editing code.
+ */
+const apiPort = (mode: string): string => {
+  const backendDir = fileURLToPath(new URL("../backend", import.meta.url));
+  return loadEnv(mode, backendDir, "PORT").PORT || "3001";
+};
+
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [react()],
   // Imports use @/ for src (D-119) and @shared for the types shared with the backend (D-121).
   resolve: {
@@ -38,7 +49,7 @@ export default defineConfig({
     // TRUST_PROXY=loopback, sees the browser's address for rate limits and
     // security logs instead of the proxy's (D-69).
     proxy: {
-      "/api": { target: "http://localhost:3001", xfwd: true },
+      "/api": { target: `http://localhost:${apiPort(mode)}`, xfwd: true },
     },
   },
   preview: {
@@ -48,4 +59,4 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./src/test-setup.ts"],
   },
-});
+}));

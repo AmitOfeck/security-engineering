@@ -9,7 +9,7 @@ The PenguWave web app, built with React 19, Vite and TypeScript. It has a login 
 
 To run the whole project (backend and frontend together), follow [`../README.md`](../README.md). It takes one command: `npm run dev` from `penguwave/`.
 
-To run only the frontend, the backend must already run on port 3001:
+To run only the frontend, the backend must already run. The `/api` proxy targets port 3001, or `PORT` from the environment or `backend/.env` when it is set:
 
 1. Install Node.js 22.23.4 (`nvm use` reads `.nvmrc`). On an older version, `npm ci` stops with `EBADENGINE`.
 2. Install the dependencies from the lock file:

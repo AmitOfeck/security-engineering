@@ -24,7 +24,7 @@ They show the process. The best evidence of the reasoning is the threat model an
 
 You need:
 - **Node.js 22.23.4**, the same version as the Gmail add-on (`.nvmrc`). Any 22.x from 22.22.3, 24.x from 24.15, or 26 also works. Check with `node -v`. To install it: with nvm, `nvm install` in this folder; without nvm, download Node.js 22 LTS from https://nodejs.org/en/download. An older Node.js stops `npm run setup` with `EBADENGINE` and the version it needs.
-- Free ports **3001** and **5173**.
+- Free ports **3001** (the API) and **5173** (the web app). If one is taken, see "Ports" below.
 
 No database server or Docker: the data is one SQLite file.
 
@@ -48,6 +48,12 @@ No database server or Docker: the data is one SQLite file.
 | `disabled@penguwave.io` | analyst, disabled | Cannot sign in |
 
 No password is fixed in the code: every machine gets its own ([D-152](agent-os/product/decisions.md#d-152-npm-run-setup-creates-the-env-file-with-random-secrets)).
+
+**Ports.** If port 3001 is taken, `npm run dev` stops with `EADDRINUSE`. Start it on another port instead:
+```bash
+PORT=3917 npm run dev
+```
+`PORT` moves the API, and the web app's `/api` proxy follows it ([`vite.config.ts`](frontend/vite.config.ts)). To keep the change, set `PORT` in `backend/.env`. If 5173 is taken, the web app picks the next free port and prints it; open that address instead.
 
 To start fresh, stop the app, delete both `backend/data/penguwave.sqlite` and `backend/.env`, and run `npm run setup` again. Deleting only `.env` gives new passwords that the existing users do not have. Never commit `backend/.env`.
 
