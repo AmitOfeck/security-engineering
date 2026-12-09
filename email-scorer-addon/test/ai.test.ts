@@ -110,6 +110,9 @@ describe('what is sent (D-10 safeguards 7 and 8, D-51; AC-2)', () => {
     expect(maskText('mail a.b+c@sub.example.co.uk now')).toBe('mail [email] now');
     expect(maskText('see https://user:pw@evil.example/a?b=c#d.')).toBe('see [link: evil.example]');
     expect(maskText('write to john@www.example.com')).toBe('write to [email]');
+    expect(maskText('go to evil.example/reset?token=abcdefghijk&u=john now')).toBe('go to [link: evil.example] now');
+    expect(maskText('Login.Evil.Example?sid=x and mail.example#top')).toBe('[link: login.evil.example] and [link: mail.example]');
+    expect(maskText('evil.example and and/or 1.5/2')).toBe('evil.example and and/or 1.5/2');
     expect(maskText('code G-7A9B2C or 12 345 678 or 2026-12-09')).toBe('code G-[code] or [number] or [number]');
     expect(maskText('within 24 hours, 3 invoices, Windows update')).toBe('within 24 hours, 3 invoices, Windows update');
   });

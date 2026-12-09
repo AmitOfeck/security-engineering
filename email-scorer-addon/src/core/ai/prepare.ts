@@ -18,6 +18,8 @@ const CONTROLS = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g;
 const EMAIL = /[A-Za-z0-9._%+'-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g;
 /** A web address with a scheme, or one starting with `www.`. Everything after the host is dropped. */
 const URL = /(?<![\w@.-])(?:https?:\/\/|www\.)[^\s<>"'()[\]{}]+/gi;
+/** A link without a scheme or `www.` (`evil.example/reset?t=...`): a host, then a path, query or fragment. */
+const BARE_LINK = /(?<![\w@.\-/:])(?:[a-z0-9-]+\.)+[a-z]{2,}[/?#][^\s<>"'()[\]{}]*/gi;
 const URL_HOST = /^(?:https?:\/\/)?(?:[^@/?#\s]*@)?([^/:?#\s]+)/i;
 /** A word of 6+ letters and digits with at least 2 digits: one-time codes, IBAN parts, reference ids. */
 const ALNUM_WORD = /\b[A-Za-z0-9]{6,}\b/g;
@@ -49,7 +51,7 @@ function linkHost(url: string): string {
 
 /**
  * Masks what the provider does not need to judge intent (D-51): addresses, the path and query of
- * every link (they can carry tokens), codes and long numbers. Order matters: links before addresses
+ * every link, with or without a scheme (they can carry tokens), codes and long numbers. Order matters: links before addresses
  * (so a `user:pw@host` link loses its password with its path), codes before digit runs (so
  * `AB123456` is one mask).
  */
@@ -57,6 +59,7 @@ export function maskText(text: string): string {
   return text
     .replace(URL, linkHost)
     .replace(EMAIL, MASKS.email)
+    .replace(BARE_LINK, linkHost)
     .replace(ALNUM_WORD, (word) => ((word.match(/\d/g) ?? []).length >= 2 && /[A-Za-z]/.test(word) ? MASKS.code : word))
     .replace(DIGIT_RUN, MASKS.number);
 }
