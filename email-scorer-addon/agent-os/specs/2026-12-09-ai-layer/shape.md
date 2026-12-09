@@ -27,7 +27,7 @@ It also covers an evaluation set run against the real API, and the docs.
 ## What it must not cover
 - Any change to how the score is computed, beyond adding AI findings to category `text`.
 - Other AI providers, a backend, or weight calibration (spec 5).
-- A model-reported overall intent. It changes D-10, so it was put to the user (D-50).
+- A model-reported overall intent. It changes D-10, so it was put to the user, who rejected it on 2026-12-09 (D-50).
 - Images, attachments and headers. They are never sent.
 
 ## Decisions served
@@ -96,7 +96,7 @@ The user authorized the agent to take its own recommendation on each choice and 
 
 | D | Choice |
 |---|---|
-| D-50 | The output shape: D-10's starting schema unchanged; overall intent and Jev rejected (intent put to the user) |
+| D-50 | The output shape: D-10's starting schema unchanged; overall intent (rejected by the user) and Jev rejected |
 | D-51 | Visible body only, no subject; masks for links, addresses, codes, digit runs; 6,000-character budget |
 | D-52 | Quote verification: normalized substring of the sent text, 8 to 200 characters, 5 per list |
 | D-53 | Scoring: `ai.request` 10 and `ai.pressure` 5 in category `text`, never strong |
