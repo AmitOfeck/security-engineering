@@ -41,11 +41,11 @@ The list is open: we may choose from it, or add other capabilities.
 
 Recommended (not required): install/run instructions and screenshots, so a reviewer can see it working without installing.
 
-## Open decisions
-To be settled in `/shape-spec` and recorded in `agent-os/product/decisions.md`.
+## Decisions that were open at the start
+All settled and recorded in `agent-os/product/decisions.md`.
 - **O1** Which signals to implement, and why those. **Decided:** D-1, D-2, D-3, revised by D-9 to D-11.
-- **O2** Scoring model: how signals combine into a score and verdict thresholds. **Decided:** D-4 to D-8, updated by D-12.
-- **O3** External enrichment: which service(s), how API keys are protected, and the privacy cost of sending email data out. **Decided:** D-9, D-10, D-13.
+- **O2** Scoring model: how signals combine into a score and verdict thresholds. **Decided:** D-4 to D-8, updated by D-12, D-27 and D-60; checked against samples in spec 5 (D-59 to D-62).
+- **O3** External enrichment: which service(s), how API keys are protected, and the privacy cost of sending email data out. **Decided:** D-9, D-10, D-13; the AI provider changed to Gemini in D-58.
 - **O4** Backend service or Apps Script only. **Decided:** D-14.
 - **O5** Which of X-4 and X-5 to build, and where that data is stored. **Decided:** D-15.
-- **O6** OAuth scopes requested (informed by the feasibility spike). **Decided:** D-16.
+- **O6** OAuth scopes requested (informed by the feasibility spike). **Decided:** D-16; the outbound allowlist is final after D-42 and D-56.

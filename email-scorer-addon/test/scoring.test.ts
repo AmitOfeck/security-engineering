@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { analyze } from '../src/core/analyze';
 import { NEVER_STRONG, categoryTotal, isStrong, score } from '../src/core/scoring';
+import { toViewModel } from '../src/core/view/viewModel';
+import { emlToInput } from './eml';
 import { finding } from './helpers';
 
 describe('scoring', () => {
@@ -42,6 +46,26 @@ describe('scoring', () => {
     expect(result.score).toBe(80);
     expect(result.verdict).toBe('suspicious');
     expect(result.override).toBe('noStrong');
+  });
+
+  it('one strong finding alone is at least Suspicious (D-60)', () => {
+    for (const rule of ['auth.dmarcFailNone', 'links.textMismatch', 'links.ipHost'] as const) {
+      const result = score([finding(rule === 'auth.dmarcFailNone' ? 'auth' : 'links', 25, rule)], []);
+      expect(result.score).toBe(25);
+      expect(result.verdict).toBe('suspicious');
+      expect(result.override).toBe('oneStrong');
+    }
+    // A strong finding already at 30 or more needs no override, and weak findings below 30 are untouched.
+    expect(score([finding('attachments', 30)], []).override).toBeNull();
+    expect(score([finding('hidden', 15), finding('text', 10)], []).verdict).toBe('none');
+  });
+
+  it('a spoofed sender under DMARC p=none with no other finding is Suspicious, not "No strong indicators" (D-60)', async () => {
+    const raw = readFileSync(new URL('./fixtures/spoof-dmarc-none.eml', import.meta.url), 'utf8').replace(/^From: .*$/m, 'From: billing@example.com');
+    const result = analyze(await emlToInput(raw));
+    expect(result.findings.map((f) => f.rule)).toEqual(['auth.dmarcFailNone']);
+    expect(result.verdict).toBe('suspicious');
+    expect(toViewModel(result).overrideText).toContain('one finding is strong');
   });
 
   it('two strong findings in the same category do not trigger the override (AC-34)', () => {

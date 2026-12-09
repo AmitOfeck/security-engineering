@@ -1,5 +1,5 @@
-// The scoring engine (D-4, D-5, D-8, D-12, D-26, D-27): additive points, per-category caps,
-// strong or weak findings, and two override rules. Points are never negative (D-5).
+// The scoring engine (D-4, D-5, D-8, D-12, D-26, D-27, D-60): additive points, per-category caps,
+// strong or weak findings, and three override rules. Points are never negative (D-5).
 import type { Category, Finding, Info, Override, Result, ScoredFinding, Verdict } from './types';
 
 type Mode = 'highest' | 'links' | 'sum';
@@ -78,6 +78,10 @@ export function score(findings: Finding[], info: Info[]): Result {
     // Two strong findings from different categories (D-4).
     verdict = 'malicious';
     override = 'twoStrong';
+  } else if (strongCategories.size === 1 && verdict === 'none') {
+    // One strong finding is at least Suspicious, so "No strong indicators" never sits next to one (D-60).
+    verdict = 'suspicious';
+    override = 'oneStrong';
   } else if (strongCategories.size === 0 && verdict === 'malicious') {
     // Weak findings alone stop at Suspicious (D-4, D-27).
     verdict = 'suspicious';

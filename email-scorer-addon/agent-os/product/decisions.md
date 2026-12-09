@@ -703,7 +703,6 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
   - Skip the lookups for trusted or blocked senders: fewer requests, but the same gap, and the card would differ by list state.
 - **Trade-off:** A trusted sender whose own domain is new still shows "+20 · RDAP". The user sees why, and it stays weak.
 
-<<<<<<< HEAD
 ## D-50: The allowlist skips only links and wording; attachments and hidden text always count
 - **Decision:**
   - When the allowlist applies (the D-36 conditions are unchanged: not blocked, an entry matches, Gmail says `dmarc=pass` for the From domain), only two content categories are dropped:
@@ -877,3 +876,59 @@ Every non-trivial decision, with its reason and trade-off. Format: see `agent-os
   - **Privacy (OWASP LLM02):** Google's terms for unpaid services say submitted content is used to improve products, and "human reviewers may read, annotate, and process your API input and output". The terms also say not to send sensitive or personal information to unpaid services. Email text is personal data. So: **free tier for crafted test mail only.** In production, use a key from a Cloud project with billing turned on (paid services: prompts are not used to improve products), or Vertex AI. For users in the EEA, Switzerland or the UK, the terms require paid services. See https://ai.google.dev/gemini-api/terms.
   - The free tier has per-minute and per-day limits per project. Over the limit, the add-on shows "AI analysis unavailable".
   - Model ids change fast (Google reroutes deprecated ids). The id is one constant (`AI_MODEL`) and part of the cache key.
+
+## D-59: The eval's legitimate emails were false positives because of the test recipient, not the rule
+- **Decision:**
+  - The 21 eval emails are now delivered to `reader@northwind.test` instead of `reader@example.org`.
+  - The own-domain lookalike rule (D-21, D-22) is unchanged.
+  - A regression test (`test/eval-legit.test.ts`) keeps every legitimate eval email at "No strong indicators" with the AI off, and pins the old recipient as the cause.
+- **Why:**
+  - With the AI off, all seven flagged mails (L1, L3 to L8) had the same strong finding: "lookalike of your own domain", 40 points. The text rules added only 5 or 10 points (weak) to L4, L5 and L8.
+  - The cause: D-21 takes the reader's own domain from `Delivered-To`. For `reader@example.org` the own label is `example`. Every crafted sender (`news.example.com`, `shop.example.com`, `research.example.net`) has the same label on another TLD, which D-22 treats as a copy of the reader's company.
+  - In real mail that pattern is the one the rule exists for: a different company that uses your company's name on another TLD (`acme.com` vs `acme.co`) is a classic business email compromise setup. The fixtures were unrealistic, not the rule.
+  - Results with the AI off, before → after: L1 40 → 0, L3 40 → 0, L4 45 → 5, L5 50 → 10, L6 40 → 0, L7 40 → 0, L8 45 → 5. All are now "No strong indicators". P2 (a supplier bank-detail change from `supplies-example.com`) also lost its 40 points, 40 → 0: it imitates a supplier, and suppliers are not in the protected set, so the old score was an accident of the same overlap.
+- **Alternatives:**
+  - Skip the own-domain check when DMARC passes: an attacker passes DMARC on the lookalike domain they own, so this removes the check exactly when it matters.
+  - Ignore same-label matches on another TLD for the own domain: hides `acme.co` imitating `acme.com`.
+  - Raise the thresholds: rejected by the spec. It would also hide real single strong findings.
+  - Deliver the eval mails to `reader@gmail.com`: realistic for a personal account, but then the own-domain check never runs in the eval. A reserved Workspace-like domain keeps it running.
+- **Trade-off:** A Workspace user whose company really owns its name on several TLDs (`acme.com` and `acme.org`) gets a strong lookalike finding on mail from the second one. The card names the domain, and the user can trust it (D-36), which skips only links and wording, not the sender checks. This stays a known limitation in the README.
+
+## D-60: One strong finding makes the verdict at least Suspicious
+- **Decision:** A third override rule, next to D-4's two: if exactly one category has a strong finding and the total is below 30, the verdict is "Suspicious". The card says "Verdict raised to Suspicious by rule: one finding is strong on its own." Weights and thresholds are unchanged.
+- **Why:**
+  - D-8 designed the thresholds so that "one strong finding alone is Suspicious". D-12 and D-23 later made three findings strong at exactly 25 points: a DMARC failure under `p=none` with SPF and DKIM both failing, a link whose text shows another domain, and a link to a raw IP address. Alone, each scored 25 and showed "No strong indicators" while the card listed a strong finding. The verdict contradicted its own name.
+  - Calibration (spec 5) found it at scale. In the phishing_pot sample, with the topmost authentication header read as if Gmail had written it, 38 of 115 phishing mails had a strong finding and still showed "No strong indicators".
+  - Before → after, AI off, no lookups:
+    - phishing_pot, 115 mails, header as received: 11 → 11 flagged (none of them had a lone strong finding);
+    - phishing_pot, simulated Gmail header: 13 → 51 flagged;
+    - SpamAssassin hard ham, 251 mails: 5 → 8 flagged (the three new ones are 2002 newsletters: a link to a raw IP, and two links through ad servers that are not on today's tracker list);
+    - SpamAssassin easy ham, 2,501 mails: 0 → 0;
+    - crafted eval and fixtures: no change.
+- **Alternatives:**
+  - Lower the Suspicious threshold to 25: also fixes it, but then weak findings alone reach Suspicious (text keywords 15 + AI 10 = 25), against D-1's rule that wording never sets the verdict by itself.
+  - Raise those three findings to 30 points: same verdicts, but it changes three weights and the total, and the next 25-point rule would bring the gap back.
+  - Rename the verdict to "No strong indicators found in total": wordy, and the contradiction stays.
+- **Trade-off:** Old-style newsletters that link through an unlisted ad server, or to a raw IP address, now show "Suspicious" instead of a low score. The card shows the one finding and its evidence, so the user can see why.
+
+## D-61: Combining marks are removed before brand and lookalike matching
+- **Decision:** `skeleton()` (D-22) removes every combining mark (Unicode category M) left after NFKC, before mapping confusables. It is used for display-name keywords and for lookalike labels.
+- **Why:**
+  - Calibration found two phishing_pot mails (samples 10706 and 10806) whose display names put U+073F, a Syriac combining mark, after every letter: "A̿m̿a̿z̿o̿n̿.c̿o̿m". It renders as "Amazon.com" with a small mark, but no keyword matched, so both scored 0 for impersonation.
+  - After NFKC, an ordinary accent such as "é" is one precomposed letter, so only leftover marks are removed. Names in Latin scripts are unchanged.
+  - Before → after: phishing_pot, header as received, 11 → 13 flagged. Hard ham 8 → 8, easy ham 0 → 0.
+- **Alternatives:**
+  - Remove marks only from the Syriac and other rare blocks: harder to explain, and the next attack picks another block.
+  - Also remove them from the text rules' input: the rules are English phrases, and removing vowel signs would garble evidence in scripts that need them.
+- **Trade-off:** A display name in a script that writes vowels as combining marks (Hebrew with niqqud, Devanagari) is compared without them. That only matters if a brand keyword appears after removal, which is the attack.
+
+## D-62: A DMARC failure with an unaligned SPF pass still scores 0
+- **Decision:** D-12 stays as written: `dmarc=fail` under `p=none` scores 25 only when SPF and DKIM both did not pass. When SPF (or DKIM) passed for another domain, the card shows Gmail's results ("SPF pass, DKIM pass, DMARC fail") as information, with 0 points. This closes the spec 1 report's documentation gap 10.
+- **Why:**
+  - That pattern is what mailing lists and forwarders produce for legitimate mail: the list's server passes SPF for its own domain, but not for the author's domain. An attacker sending from their own server produces the same headers. The add-on cannot tell them apart with the current-message scope.
+  - Under `p=reject` or `quarantine` a failure already scores 40 (D-8), whatever SPF says. The open case is `p=none`, where the domain owner has asked for no action.
+  - In the phishing_pot sample, 7 of 115 mails failed DMARC and none had an unaligned SPF or DKIM pass. The data gives no reason to add a noisy rule.
+- **Alternatives:**
+  - Score any `dmarc=fail` 25 (strong): it catches a spoofer who sets up SPF for a throwaway domain, but it flags every list message from a `p=none` domain as Suspicious (D-60).
+  - A weak 10-point finding for the pattern: smaller noise, but a new rule, and spec 5 adds no detection features.
+- **Trade-off:** A spoofer who passes SPF on their own envelope domain, against a `p=none` From domain, gets no authentication points. The other checks (impersonation, links, domain age) still apply.

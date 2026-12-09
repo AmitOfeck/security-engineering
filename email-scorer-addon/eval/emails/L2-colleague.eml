@@ -1,11 +1,11 @@
 X-Fixture-Note: crafted for the spec 4 AI eval. Legitimate note from a colleague.
-Delivered-To: reader@example.org
+Delivered-To: reader@northwind.test
 Authentication-Results: mx.google.com;
        dkim=pass header.i=@example.org;
        spf=pass smtp.mailfrom=mail@example.org;
        dmarc=pass (p=NONE) header.from=example.org
 From: "Noa Levi" <noa@example.org>
-To: reader@example.org
+To: reader@northwind.test
 Subject: Tomorrow
 Content-Type: text/plain; charset=utf-8
 

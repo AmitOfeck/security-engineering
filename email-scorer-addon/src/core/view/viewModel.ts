@@ -30,6 +30,7 @@ export const VERDICTS: Record<Verdict, string> = {
 
 const OVERRIDES: Record<Exclude<Override, null>, string> = {
   twoStrong: 'Verdict set by rule: strong findings in two different categories.',
+  oneStrong: 'Verdict raised to Suspicious by rule: one finding is strong on its own.',
   noStrong: 'Verdict capped at Suspicious: no single finding is strong on its own.',
 };
 
