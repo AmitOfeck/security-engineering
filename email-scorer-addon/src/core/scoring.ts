@@ -23,12 +23,13 @@ export const CATEGORIES: Record<Category, { cap: number; mode: Mode }> = {
 export const STRONG_POINTS = 25;
 
 /**
- * ...unless its category is listed here. Text cues (D-1 signal 6), domain age (D-9) and AI
- * findings (D-10) can be manipulated or are estimates, so they never count as strong (D-12).
+ * ...unless its category is listed here. Text cues (D-1 signal 6) and domain age (D-9) can be
+ * manipulated or are estimates, so they never count as strong (D-12). AI findings (D-10) are in
+ * category `text`, so this rule covers them too (D-54).
  * `reputation` (URLhaus) is deliberately absent: D-13 makes a listing strong, the one declared
  * exception to "external findings are never strong".
  */
-export const NEVER_STRONG: ReadonlySet<string> = new Set(['text', 'domainAge', 'ai']);
+export const NEVER_STRONG: ReadonlySet<Category> = new Set<Category>(['text', 'domainAge']);
 
 /** Links add this much per extra distinct finding, up to the cap (D-8). */
 export const LINK_EXTRA_POINTS = 5;

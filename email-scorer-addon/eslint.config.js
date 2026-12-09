@@ -62,7 +62,7 @@ export default tseslint.config(
     rules: { 'no-restricted-globals': ['error', 'CardService', 'console', 'Logger'] },
   },
   {
-    files: ['*.mjs', '*.js'],
+    files: ['*.mjs', '*.js', 'eval/*.mjs'],
     languageOptions: { globals: { console: 'readonly', process: 'readonly' } },
   },
 );

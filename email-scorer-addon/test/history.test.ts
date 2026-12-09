@@ -73,8 +73,8 @@ describe('stored data is untrusted (D-40, AC-18)', () => {
   });
 
   it('keeps the good keys when one key is corrupt', () => {
-    const data = parseUserData({ blocklist: '["evil.example.com"]', allowlist: null, history: '][' });
-    expect(data).toEqual({ blocklist: ['evil.example.com'], allowlist: [], history: [], unavailable: true });
+    const data = parseUserData({ blocklist: '["evil.example.com"]', allowlist: null, history: '][', ai: null });
+    expect(data).toEqual({ blocklist: ['evil.example.com'], allowlist: [], history: [], aiEnabled: false, unavailable: true });
     expect(parseUserData(null).unavailable).toBe(true);
   });
 });

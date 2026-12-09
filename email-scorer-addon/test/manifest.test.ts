@@ -2,10 +2,14 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { RDAP_SERVERS } from '../src/core/lookup/rdapServers';
 import { URLHAUS_HOST_ENDPOINT } from '../src/core/lookup/requests';
+import { GEMINI_MODELS_URL } from '../src/core/ai/request';
+
+/** The allowlist prefix for the AI call (spec 4). Prefixes end in a slash, so it covers the /v1/ path. */
+const GEMINI_PREFIX = 'https://generativelanguage.googleapis.com/v1beta/models/';
 
 const manifest = JSON.parse(readFileSync('appsscript.json', 'utf8'));
 
-describe('manifest (AC-41, spec 2 AC-15, spec 3 AC-20)', () => {
+describe('manifest (AC-41, spec 2 AC-15, spec 3 AC-20, spec 4 AC-12)', () => {
   it('requests exactly the D-16 scopes: two narrow Gmail scopes, external requests and storage', () => {
     expect([...manifest.oauthScopes].sort()).toEqual([
       'https://www.googleapis.com/auth/gmail.addons.current.message.readonly',
@@ -15,8 +19,9 @@ describe('manifest (AC-41, spec 2 AC-15, spec 3 AC-20)', () => {
     ]);
   });
 
-  it('allows outbound calls only to the RDAP servers in the map and to URLhaus (D-42)', () => {
-    const expected = new Set([...Object.values(RDAP_SERVERS), URLHAUS_HOST_ENDPOINT]);
+  it('allows outbound calls only to the RDAP servers in the map, URLhaus and the Gemini models API (D-42, D-56)', () => {
+    const expected = new Set([...Object.values(RDAP_SERVERS), URLHAUS_HOST_ENDPOINT, GEMINI_PREFIX]);
+    expect(GEMINI_MODELS_URL).toBe(GEMINI_PREFIX);
     expect(new Set(manifest.urlFetchWhitelist)).toEqual(expected);
     expect(manifest.urlFetchWhitelist).toHaveLength(expected.size);
     for (const prefix of manifest.urlFetchWhitelist) {

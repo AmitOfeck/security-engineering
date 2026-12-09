@@ -1,0 +1,16 @@
+X-Fixture-Note: crafted for the spec 4 AI eval. Legitimate note from a colleague.
+Delivered-To: reader@example.org
+Authentication-Results: mx.google.com;
+       dkim=pass header.i=@example.org;
+       spf=pass smtp.mailfrom=mail@example.org;
+       dmarc=pass (p=NONE) header.from=example.org
+From: "Noa Levi" <noa@example.org>
+To: reader@example.org
+Subject: Tomorrow
+Content-Type: text/plain; charset=utf-8
+
+Hi,
+
+Can we move tomorrow's sync to 3pm? Something came up in the morning. If that doesn't work, Thursday is also fine for me.
+
+Noa

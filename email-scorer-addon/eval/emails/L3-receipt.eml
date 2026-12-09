@@ -1,0 +1,16 @@
+X-Fixture-Note: crafted for the spec 4 AI eval. Legitimate payment receipt; no action asked.
+Delivered-To: reader@example.org
+Authentication-Results: mx.google.com;
+       dkim=pass header.i=@shop.example.com;
+       spf=pass smtp.mailfrom=mail@shop.example.com;
+       dmarc=pass (p=NONE) header.from=shop.example.com
+From: "Example Shop" <orders@shop.example.com>
+To: reader@example.org
+Subject: Your receipt
+Content-Type: text/plain; charset=utf-8
+
+Thanks for your order!
+
+We received your payment of 42.00 USD for order 55120. No action is needed. Your items ship within two business days and we will email you the tracking details.
+
+Example Shop

@@ -18,17 +18,26 @@ export const NOTICES = {
   busy: 'Another change is being saved. Try again.',
   saveFailed: 'Could not save the change. Try again.',
   historyCleared: 'Scan history cleared.',
+  aiOn: 'AI analysis is on. It applies to the next email you open.',
+  aiOff: 'AI analysis is off. Nothing is sent to the AI provider.',
   noSender: 'This sender cannot be added to a list.',
   failed: 'Something went wrong. Nothing was changed.',
 } as const;
 
 export const UNAVAILABLE = 'Your lists or scan history could not be read. Changes may not be saved.';
 
+export const AI_HELP =
+  'When on, the visible text of each email you open is sent to the Google Gemini API to find requests and pressure that the keyword checks miss. Before sending, hidden text is removed, links are cut to their domain, and addresses, codes and long numbers are masked. The sender, headers and attachments are never sent. AI findings are capped and weak: they can never decide a verdict alone. This test build uses the free tier, where Google may use the text to improve its products and people may review it: use it only with test mail.';
+
 export type SettingsView = {
   block: string;
   allow: string;
   history: string;
   intro: string;
+  /** The AI switch (spec 4, D-57): its state and the fixed text that says what is sent, and where. */
+  aiOn: boolean;
+  aiLabel: string;
+  aiHelp: string;
   unavailable: string | null;
 };
 
@@ -39,6 +48,9 @@ export function toSettingsView(user: UserData): SettingsView {
     history: `Scan history (${user.history.length})`,
     intro:
       'Blocked senders are always shown as Likely malicious. Trusted senders skip the link and wording checks, but only when Gmail verifies them (DMARC pass).',
+    aiOn: user.aiEnabled,
+    aiLabel: 'AI analysis (off by default)',
+    aiHelp: AI_HELP,
     unavailable: user.unavailable ? UNAVAILABLE : null,
   };
 }

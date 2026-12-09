@@ -10,7 +10,7 @@ const user = (u: Partial<UserData>): UserData => ({ ...EMPTY_USER_DATA, ...u });
 
 /** Applies an outcome's writes to stored strings, like the adapter would, and reads them back. */
 function roundTrip(start: UserData, writes: Record<string, string | null> | null): UserData {
-  const stored = { blocklist: JSON.stringify(start.blocklist), allowlist: JSON.stringify(start.allowlist), history: JSON.stringify(start.history) };
+  const stored = { blocklist: JSON.stringify(start.blocklist), allowlist: JSON.stringify(start.allowlist), history: JSON.stringify(start.history), ai: start.aiEnabled ? 'on' : null };
   return parseUserData({ ...stored, ...(writes ?? {}) });
 }
 
@@ -88,7 +88,7 @@ describe('settings screens show stored values as text (AC-9)', () => {
   });
 
   it('drops hostile entries when they come from storage', () => {
-    const data = parseUserData({ blocklist: JSON.stringify(['<b>x</b>.com', 'example.com']), allowlist: null, history: null });
+    const data = parseUserData({ blocklist: JSON.stringify(['<b>x</b>.com', 'example.com']), allowlist: null, history: null, ai: null });
     expect(toListView('block', data).entries).toEqual(['example[.]com']);
   });
 
@@ -112,5 +112,32 @@ describe('settings screens show stored values as text (AC-9)', () => {
       { label: '5 min ago', text: 'example[.]com — 70 / 100, Likely malicious' },
       { label: 'just now', text: '(unknown sender) — 0 / 100, No strong indicators' },
     ]);
+  });
+});
+
+// Spec 4: the AI switch (D-10 safeguard 1, D-57).
+describe('AI switch (spec 4 AC-1)', () => {
+  it('is off unless the stored value is exactly "on"', () => {
+    const raw = { blocklist: null, allowlist: null, history: null };
+    expect(parseUserData({ ...raw, ai: null }).aiEnabled).toBe(false);
+    expect(parseUserData({ ...raw, ai: 'off' }).aiEnabled).toBe(false);
+    for (const bad of ['ON', 'true', '1', ' on', '{"on":true}']) expect(parseUserData({ ...raw, ai: bad }).aiEnabled).toBe(false);
+    expect(parseUserData({ ...raw, ai: 'on' }).aiEnabled).toBe(true);
+    expect(parseUserData(null).aiEnabled).toBe(false);
+  });
+
+  it('writes "on" or "off" and says so with a fixed notice', () => {
+    expect(applyEdit(user({}), { kind: 'setAi', on: true })).toEqual({ write: { ai: 'on' }, notice: NOTICES.aiOn, refresh: true });
+    expect(applyEdit(user({ aiEnabled: true }), { kind: 'setAi', on: false })).toEqual({ write: { ai: 'off' }, notice: NOTICES.aiOff, refresh: true });
+    expect(roundTrip(user({}), { ai: 'on' }).aiEnabled).toBe(true);
+  });
+
+  it('the settings screen shows the switch state and says what is sent, and to whom', () => {
+    expect(toSettingsView(user({})).aiOn).toBe(false);
+    expect(toSettingsView(user({ aiEnabled: true })).aiOn).toBe(true);
+    const help = toSettingsView(user({})).aiHelp;
+    expect(help).toContain('Gemini');
+    expect(help).toContain('test mail');
+    expect(help).toContain('never sent');
   });
 });

@@ -21,7 +21,41 @@ export type MessageInput = {
   user?: UserData & { now: number };
   /** Domain age and URLhaus results, fetched before analysis (spec 2). Absent when nothing was looked up. */
   lookups?: Lookups;
+  /** The AI layer's outcome (spec 4, D-10). Absent when the user has not turned AI analysis on. */
+  ai?: AiResult;
 };
+
+/** What the AI may report (D-10, D-51): closed lists, each item with a quote checked against the email. */
+export const AI_REQUEST_TYPES = [
+  'credential_entry',
+  'payment_or_bank_change',
+  'gift_card',
+  'personal_data',
+  'open_attachment',
+  'call_or_message_offchannel',
+  'install_software',
+] as const;
+export const AI_PRESSURE_TYPES = ['deadline', 'threat_of_loss', 'secrecy', 'authority'] as const;
+export type AiRequestType = (typeof AI_REQUEST_TYPES)[number];
+export type AiPressureType = (typeof AI_PRESSURE_TYPES)[number];
+/** A finding whose quote was found, verbatim after normalization, in the text that was sent. */
+export type AiVerified = {
+  requests: { type: AiRequestType; quote: string }[];
+  pressure: { type: AiPressureType; quote: string }[];
+  /** Items the model returned that failed quote verification or the limits (D-53). */
+  dropped: number;
+};
+/**
+ * - `ok`: the call (or the cache) gave a valid answer; `sentChars` is how much cleaned text was sent.
+ * - `unavailable`: any failure after the request was built; the result equals the no-AI result.
+ * - `notConfigured`: no API key, nothing sent.
+ * - `skippedTrusted`: a verified trusted sender, whose wording checks are skipped anyway (D-50); nothing sent.
+ */
+export type AiResult =
+  | ({ status: 'ok'; sentChars: number } & AiVerified)
+  | { status: 'unavailable'; sentChars: number }
+  | { status: 'notConfigured' }
+  | { status: 'skippedTrusted' };
 
 /** RDAP registration date (D-9, D-46). `registered` is an ISO date-time that passed validation. */
 export type AgeResult = { status: 'ok'; registered: string } | { status: 'unavailable' };
@@ -54,8 +88,8 @@ export type Category =
   | 'reputation'
   | 'user';
 
-/** Where a reason comes from, shown on the card (D-6 refinement 3). Later: 'ai'. */
-export type Source = 'gmail' | 'builtin' | 'rdap' | 'urlhaus' | 'user';
+/** Where a reason comes from, shown on the card (D-6 refinement 3). */
+export type Source = 'gmail' | 'builtin' | 'rdap' | 'urlhaus' | 'user' | 'ai';
 
 export type RuleId =
   | 'auth.dmarcFailEnforced'
@@ -79,7 +113,9 @@ export type RuleId =
   | 'hidden.zeroWidthWords'
   | 'user.blocked'
   | 'domainAge.new'
-  | 'reputation.urlhaus';
+  | 'reputation.urlhaus'
+  | 'ai.request'
+  | 'ai.pressure';
 
 export type InfoId =
   | 'auth.verified'
@@ -94,7 +130,12 @@ export type InfoId =
   | 'lookup.skipped'
   | 'lookup.ageUnavailable'
   | 'lookup.urlhausUnavailable'
-  | 'lookup.urlhausNotConfigured';
+  | 'lookup.urlhausNotConfigured'
+  | 'ai.sent'
+  | 'ai.dropped'
+  | 'ai.unavailable'
+  | 'ai.notConfigured'
+  | 'ai.skippedTrusted';
 
 /** Evidence is raw email data. The view-model truncates, makes visible and escapes it (D-28). */
 export type Evidence = { kind: 'domain' | 'url' | 'text' | 'name'; value: string };
