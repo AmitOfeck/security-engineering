@@ -25,7 +25,7 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@types/google-apps-script": "2.0.18",
-    "@types/node": "22.20.7",
+    "@types/node": "26.6.11",
     "esbuild": "0.28.2",
     "eslint": "10.16.0",
     "postal-mime": "4.2.1",
